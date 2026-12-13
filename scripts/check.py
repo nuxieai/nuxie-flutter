@@ -22,20 +22,32 @@ def run(args, cwd=ROOT, env=None):
 def pool_cli():
     """Use the declared Flutter version in a writable, request-owned SDK copy."""
     if os.environ.get('_NUXIE_SDK_SNAPSHOT') != '1': return
+    config_home = ROOT / '.nuxie/config'
+    config_home.mkdir(parents=True, exist_ok=True)
+    os.environ['XDG_CONFIG_HOME'] = str(config_home)
+    os.environ['CI'] = 'true'
+    os.environ['FLUTTER_SUPPRESS_ANALYTICS'] = 'true'
     launcher = str(ROOT / 'scripts/bazel/bazel.sh')
-    execution = Path(subprocess.check_output([launcher, 'info', 'execution_root'], cwd=ROOT, text=True).strip())
-    files = subprocess.check_output([launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'], cwd=ROOT, text=True).splitlines()
+    files = [line.strip() for line in subprocess.check_output(
+        [launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'],
+        cwd=ROOT, text=True).splitlines() if line.strip()]
     if len(files) != 1: raise ValueError('Expected the declared host Flutter launcher')
     binary = Path(files[0])
-    if not binary.is_absolute(): binary = execution / binary
+    if not binary.is_absolute():
+        if binary.parts[:1] == ('external',):
+            base = Path(subprocess.check_output([launcher, 'info', 'output_base'], cwd=ROOT, text=True).strip())
+            binary = base / binary
+        else:
+            base = Path(subprocess.check_output([launcher, 'info', 'execution_root'], cwd=ROOT, text=True).strip())
+            binary = base / binary
+            if not binary.exists():
+                run([launcher, 'build', '@flutter_sdk//:flutter'])
     sdk = binary.resolve(strict=True).parents[1]
     destination = ROOT / '.nuxie/flutter-cli'
     shutil.copytree(sdk, destination, symlinks=True)
     for path in [destination, *destination.rglob('*')]:
         if not path.is_symlink(): path.chmod(path.stat().st_mode | 0o200)
-    os.environ['PATH'] = str(destination / 'bin') + os.pathsep + os.environ['PATH']
-    os.environ['CI'] = 'true'
-    os.environ['FLUTTER_SUPPRESS_ANALYTICS'] = 'true'
+    os.environ['PATH'] = os.pathsep.join(filter(None, [str(destination / 'bin'), os.environ.get('PATH', '')]))
 
 
 def check(selected='all', phase=False):
