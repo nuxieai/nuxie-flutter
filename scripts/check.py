@@ -22,12 +22,17 @@ def run(args, cwd=ROOT, env=None):
 def pool_cli():
     """Use the declared Flutter version in a writable, request-owned SDK copy."""
     if os.environ.get('_NUXIE_SDK_SNAPSHOT') != '1': return
+    config_home = ROOT / '.nuxie/config'
+    config_home.mkdir(parents=True, exist_ok=True)
+    os.environ['XDG_CONFIG_HOME'] = str(config_home)
     launcher = str(ROOT / 'scripts/bazel/bazel.sh')
-    execution = Path(subprocess.check_output([launcher, 'info', 'execution_root'], cwd=ROOT, text=True).strip())
     files = subprocess.check_output([launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'], cwd=ROOT, text=True).splitlines()
     if len(files) != 1: raise ValueError('Expected the declared host Flutter launcher')
     binary = Path(files[0])
-    if not binary.is_absolute(): binary = execution / binary
+    if not binary.is_absolute():
+        root_key = 'output_base' if binary.parts[:1] == ('external',) else 'execution_root'
+        base = Path(subprocess.check_output([launcher, 'info', root_key], cwd=ROOT, text=True).strip())
+        binary = base / binary
     sdk = binary.resolve(strict=True).parents[1]
     destination = ROOT / '.nuxie/flutter-cli'
     shutil.copytree(sdk, destination, symlinks=True)
