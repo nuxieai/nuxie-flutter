@@ -26,15 +26,26 @@ def pool_cli():
     config_home.mkdir(parents=True, exist_ok=True)
     os.environ['XDG_CONFIG_HOME'] = str(config_home)
     launcher = str(ROOT / 'scripts/bazel/bazel.sh')
-    files = subprocess.check_output([launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'], cwd=ROOT, text=True).splitlines()
+    files = [
+        line.strip()
+        for line in subprocess.check_output([launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'], cwd=ROOT, text=True).splitlines()
+        if line.strip()
+    ]
     if len(files) != 1: raise ValueError('Expected the declared host Flutter launcher')
     binary = Path(files[0])
     if not binary.is_absolute():
         root_key = 'output_base' if binary.parts[:1] == ('external',) else 'execution_root'
         base = Path(subprocess.check_output([launcher, 'info', root_key], cwd=ROOT, text=True).strip())
         binary = base / binary
-    sdk = binary.resolve(strict=True).parents[1]
+    resolved = binary.resolve(strict=True)
+    if not (resolved.is_file() and os.access(resolved, os.X_OK) and len(resolved.parents) >= 2):
+        raise ValueError(f'Expected an executable host Flutter launcher under an SDK root: {resolved}')
+    sdk = resolved.parents[1]
     destination = ROOT / '.nuxie/flutter-cli'
+    if destination.is_symlink() or destination.is_file():
+        destination.unlink()
+    elif destination.exists():
+        shutil.rmtree(destination)
     shutil.copytree(sdk, destination, symlinks=True)
     for path in [destination, *destination.rglob('*')]:
         if not path.is_symlink(): path.chmod(path.stat().st_mode | 0o200)
