@@ -67,9 +67,14 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
         if let owner = Self.owner, owner !== self {
           throw bridgeError("engineAlreadyAttached", "Nuxie is owned by another Flutter engine")
         }
-        let key = [apiKey, request.environment ?? "production", request.logLevel ?? "warning",
-          request.localeIdentifier ?? "", request.purchaseHandlingMode ?? "full",
-          String(request.usingPurchaseController ?? false)].joined(separator: "\u{0}")
+        let key = [
+          apiKey,
+          request.environment ?? "production",
+          request.logLevel ?? "warning",
+          String(request.experiencesEnabled ?? true),
+          request.purchaseHandlingMode ?? "full",
+          String(request.usingPurchaseController ?? false),
+        ].joined(separator: "\u{0}")
         if let previous = Self.configurationKey, previous != key {
           throw bridgeError("alreadyConfigured", "Native configuration differs; shutdown first")
         }
@@ -85,15 +90,22 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #endif
         NuxieSDK.shared.delegate = self.delegateBridge
         if NuxieSDK.shared.isSetup {
-          try NuxieSDK.shared.setPurchaseDelegate(configuration.purchaseDelegate)
+          NuxieSDK.shared.setPurchaseDelegate(configuration.purchaseDelegate)
         } else {
           try NuxieSDK.shared.setup(with: configuration)
         }
         Self.configurationKey = key
         self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink { [weak self] value in
+          let stateName = switch value.state {
+          case .unknown: "unknown"
+          case .reconciling: "reconciling"
+          case .ready: "ready"
+          }
           self?.flutterApi.onFeatureSnapshot(snapshot: PFeatureSnapshot(
-            session: session, identityGeneration: Int64(value.identityGeneration),
-            revision: Int64(value.revision), state: String(describing: value.state),
+            session: session,
+            identityGeneration: Int64(value.identityGeneration),
+            revision: Int64(value.revision),
+            state: stateName,
             all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
           )) { _ in }
         }
@@ -160,13 +172,12 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #endif
   }
 
-  func reset(
-    keepAnonymousId: Bool,
-    completion: @escaping (Result<Void, Error>) -> Void
-  ) {
+  func reset(completion: @escaping (Result<Void, Error>) -> Void) {
 #if canImport(Nuxie)
-    NuxieSDK.shared.reset(keepAnonymousId: keepAnonymousId)
-    completion(.success(()))
+    Task {
+      await NuxieSDK.shared.reset()
+      completion(.success(()))
+    }
 #else
     completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
 #endif
@@ -213,18 +224,14 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #endif
   }
 
-  func setLocaleIdentifier(
-    localeIdentifier: String?,
-    completion: @escaping (Result<Void, Error>) -> Void
-  ) {
+  func navigate(url: String, completion: @escaping (Result<Bool, Error>) -> Void) {
 #if canImport(Nuxie)
-    Task {
-      do {
-        try await NuxieSDK.shared.setLocaleIdentifier(localeIdentifier)
-        completion(.success(()))
-      } catch {
-        completion(.failure(error))
+    Task { @MainActor in
+      guard let parsed = URL(string: url) else {
+        completion(.success(false))
+        return
       }
+      completion(.success(NuxieSDK.shared.navigate(to: parsed)))
     }
 #else
     completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
@@ -233,9 +240,8 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 
   func hasFeature(
     featureId: String,
-    requiredBalance: Double,
-    entityId: String?,
-    policy: String,
+    requiredBalance: Int64,
+    refresh: Bool,
     completion: @escaping (Result<PFeatureAccess, Error>) -> Void
   ) {
 #if canImport(Nuxie)
@@ -243,9 +249,8 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
       do {
         let access = try await NuxieSDK.shared.hasFeature(
           featureId,
-          requiredBalance: requiredBalance,
-          entityId: entityId,
-          policy: policy == "remote" ? .remote : .cacheFirst
+          requiredBalance: Int(requiredBalance),
+          refresh: refresh
         )
         completion(.success(access.pigeon))
       } catch {
@@ -257,59 +262,45 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #endif
   }
 
-  func consumeFeature(featureId: String, quantity: Double, operationId: String, entityId: String?,
-    completion: @escaping (Result<PFeatureConsumptionResult, Error>) -> Void) {
+  func spendFeature(
+    featureId: String,
+    amount: Int64,
+    operation: String?,
+    completion: @escaping (Result<PSpendResult, Error>) -> Void
+  ) {
 #if canImport(Nuxie)
     Task {
       do {
-        let result = try await NuxieSDK.shared.consumeFeature(featureId, quantity: quantity,
-          operationId: operationId, entityId: entityId)
-        completion(.success(PFeatureConsumptionResult(operationId: result.operationId,
-          customerId: result.customerId, featureId: result.featureId, occurredAtMs: result.occurredAtMs, accepted: result.accepted,
-          code: result.code, quantity: result.quantity, balance: result.balance, unlimited: result.unlimited,
-          active: result.active, idempotentReplay: result.idempotentReplay)))
-      } catch { completion(.failure(error)) }
+        let result: SpendResult
+        if let operation {
+          result = try await NuxieSDK.shared.spendFeature(
+            featureId,
+            amount: Int(amount),
+            operation: operation
+          )
+        } else {
+          result = try await NuxieSDK.shared.spendFeature(
+            featureId,
+            amount: Int(amount)
+          )
+        }
+        completion(.success(result.pigeon))
+      } catch {
+        completion(.failure(error))
+      }
     }
 #else
     completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
 #endif
   }
 
-  func useFeature(
-    featureId: String,
-    amount: Double,
-    entityId: String?,
-    metadata: [String?: Any?]?
-  ) throws {
-#if canImport(Nuxie)
-    NuxieSDK.shared.useFeature(
-      featureId,
-      amount: amount,
-      entityId: entityId,
-      metadata: metadata?.stringKeyed
-    )
-#endif
-  }
-
-  func useFeatureAndWait(
-    featureId: String,
-    amount: Double,
-    entityId: String?,
-    setUsage: Bool,
-    metadata: [String?: Any?]?,
-    completion: @escaping (Result<PFeatureUsageResult, Error>) -> Void
-  ) {
+  func refreshFeatures(completion: @escaping (Result<[String?: PFeatureAccess?], Error>) -> Void) {
 #if canImport(Nuxie)
     Task {
       do {
-        let result = try await NuxieSDK.shared.useFeatureAndWait(
-          featureId,
-          amount: amount,
-          entityId: entityId,
-          setUsage: setUsage,
-          metadata: metadata?.stringKeyed
-        )
-        completion(.success(result.pigeon))
+        let features = try await NuxieSDK.shared.refreshFeatures()
+        let mapped = Dictionary(uniqueKeysWithValues: features.map { (Optional($0.key), Optional($0.value.pigeon)) })
+        completion(.success(mapped))
       } catch {
         completion(.failure(error))
       }
@@ -349,7 +340,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
       default: .warning
       }
     }
-    value.localeIdentifier = request.localeIdentifier
+    value.experiencesEnabled = request.experiencesEnabled ?? true
     value.purchaseHandlingMode = request.purchaseHandlingMode == "observer" ? .observer : .full
     if request.usingPurchaseController == true {
       value.purchaseDelegate = purchaseBridge
@@ -382,22 +373,6 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
     self.flutterApi = flutterApi
   }
 
-
-  func nuxieDidEmit(_ info: NuxieActivityInfo) {
-    flutterApi.onActivity(
-      activity: PActivityInfo(
-        schemaVersion: Int64(NuxieActivityInfo.schemaVersion),
-        id: info.id,
-        timestampMs: Int64(info.timestamp.timeIntervalSince1970 * 1_000),
-        receivedAtMs: Int64(info.receivedAt.timeIntervalSince1970 * 1_000),
-        name: info.name,
-        properties: info.properties.reduce(into: [:]) { result, entry in
-          result[entry.key] = entry.value.bridgeValue
-        }
-      )
-    ) { _ in }
-  }
-
   func nuxie(_ sdk: NuxieSDK, didRequestAppAction action: AppAction) {
     flutterApi.onAppAction(
       action: PAppAction(
@@ -407,8 +382,7 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
         },
         experience: PExperienceRef(
           experienceId: action.experience.experienceId,
-          experienceVersion: action.experience.experienceVersion,
-          journeyId: action.experience.journeyId
+          experienceVersion: action.experience.experienceVersion
         )
       )
     ) { _ in }
@@ -418,37 +392,28 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
 private extension FeatureAccess {
   var pigeon: PFeatureAccess {
     PFeatureAccess(
-      allowed: allowed,
-      unlimited: unlimited,
-      balance: balance,
-      type: type.rawValue
-    )
-  }
-}
-
-private extension FeatureUsageResult {
-  var pigeon: PFeatureUsageResult {
-    PFeatureUsageResult(
-      success: success,
       featureId: featureId,
-      amountUsed: amountUsed,
-      message: message,
-      usageCurrent: usage?.current,
-      usageLimit: usage?.limit,
-      usageRemaining: usage?.remaining,
-      authoritativeAccess: authoritativeAccess?.pigeon
+      allowed: allowed,
+      isMetered: isMetered,
+      unlimited: unlimited,
+      balance: balance.map(Int64.init),
+      endsAtMs: ends.map { Int64(($0.timeIntervalSince1970 * 1_000).rounded()) },
+      staleAtMs: staleAt.map { Int64(($0.timeIntervalSince1970 * 1_000).rounded()) }
     )
   }
 }
 
-private extension NuxieActivityValue {
-  var bridgeValue: Any {
-    switch self {
-    case .string(let value): value
-    case .int(let value): value
-    case .double(let value): value
-    case .bool(let value): value
-    }
+private extension SpendResult {
+  var pigeon: PSpendResult {
+    PSpendResult(
+      featureId: featureId,
+      operation: operation,
+      amount: Int64(amount),
+      spent: spent,
+      reason: reason,
+      balance: Int64(balance),
+      unlimited: unlimited
+    )
   }
 }
 
@@ -500,9 +465,14 @@ private final class FlutterPurchaseDelegateBridge: NuxiePurchaseDelegate, @unche
       period: product.period?.rawValue,
       periodCount: product.periodCount.map(Int64.init),
       introductoryTerms: product.introductoryTerms.map { terms in
-        PIntroductoryTerms(price: terms.price, period: terms.period.rawValue,
-          periodCount: Int64(terms.periodCount), cycles: Int64(terms.cycles),
-          paymentMode: terms.paymentMode.rawValue, displayDuration: terms.trialPeriodText)
+        PIntroductoryTerms(
+          price: terms.price,
+          period: terms.period.rawValue,
+          periodCount: Int64(terms.periodCount),
+          cycles: Int64(terms.cycles),
+          paymentMode: terms.paymentMode.rawValue,
+          displayDuration: terms.trialPeriodText
+        )
       },
       displayPrice: product.price,
       eligibilityJws: product.introductoryOfferEligibilityJWS,

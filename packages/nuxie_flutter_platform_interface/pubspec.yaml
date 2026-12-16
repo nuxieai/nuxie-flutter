@@ -1,6 +1,6 @@
 name: nuxie_flutter_platform_interface
 description: Platform interface and shared models for nuxie_flutter.
-version: 1.0.0
+version: 0.11.0
 repository: https://github.com/nuxieai/nuxie-flutter/tree/main/packages/nuxie_flutter_platform_interface
 
 environment:

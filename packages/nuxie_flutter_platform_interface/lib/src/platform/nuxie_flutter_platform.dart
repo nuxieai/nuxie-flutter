@@ -22,7 +22,6 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   }
 
   Stream<NativeFeatureSnapshot> get featureSnapshots;
-  Stream<NuxieActivityInfo> get activities;
   Stream<NuxieAppAction> get appActions;
   Stream<NuxiePurchaseRequest> get purchaseRequests;
   Stream<NuxieRestoreRequest> get restoreRequests;
@@ -44,7 +43,7 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
     Map<String, Object?>? userPropertiesSetOnce,
   });
 
-  Future<void> reset({bool keepAnonymousId = false});
+  Future<void> reset();
   Future<String> getDistinctId();
   Future<String> getAnonymousId();
   Future<bool> getIsIdentified();
@@ -52,36 +51,21 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   Future<void> trigger(String event, {Map<String, Object?>? properties});
 
   Future<void> dismiss();
-  Future<void> setLocaleIdentifier(String? localeIdentifier);
+  Future<bool> navigate(String url);
 
   Future<FeatureAccess> hasFeature(
     String featureId, {
-    double requiredBalance = 1,
-    String? entityId,
-    FeatureCheckPolicy policy = FeatureCheckPolicy.cacheFirst,
+    int requiredBalance = 1,
+    bool refresh = false,
   });
 
-  Future<FeatureConsumptionResult> consumeFeature(
+  Future<SpendResult> spendFeature(
     String featureId, {
-    double quantity = 1,
-    required String operationId,
-    String? entityId,
+    int amount = 1,
+    String? operation,
   });
 
-  Future<void> useFeature(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    Map<String, Object?>? metadata,
-  });
-
-  Future<FeatureUsageResult> useFeatureAndWait(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    bool setUsage = false,
-    Map<String, Object?>? metadata,
-  });
+  Future<Map<String, FeatureAccess>> refreshFeatures();
 
   Future<void> completePurchase(String requestId, PurchaseResult result);
   Future<void> completeRestore(String requestId, RestoreResult result);

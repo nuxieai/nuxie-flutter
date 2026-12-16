@@ -1,7 +1,7 @@
 # Native setup
 
-Install `nuxie_flutter: ^1.0.0` from pub.dev. The native plugin resolves the
-released iOS SDK through SwiftPM and Android SDK 1.0.0 through Maven Central.
+Install `nuxie_flutter: ^0.11.0` from pub.dev. The native plugin resolves the
+released iOS SDK through SwiftPM and Android SDK 0.11.0 through Maven Central.
 
 ## Repository development
 
@@ -23,11 +23,11 @@ flutter:
 
 The Flutter plugin exposes a Swift package; CocoaPods is not a supported integration path. The example includes Flutter's generated SwiftPM integration and UIScene host.
 
-For a local source checkout, set `NUXIE_IOS_SDK_PATH` to the matching nuxie-ios repository. Prepare that repository's runtime using its documented `make fetch-runtime-xcframework`, then build with `NUXIE_RUNTIME_USE_LOCAL=1`.
+For a local source checkout, set `NUXIE_IOS_SDK_PATH` to the matching nuxie-ios repository. Stage that repository's `Nux.xcframework` using its documented `make stage-runtime-xcframework`, then build with `NUX_RUNTIME_USE_LOCAL=1`.
 
 ```sh
 cd packages/nuxie_flutter/example
-NUXIE_IOS_SDK_PATH=/absolute/path/nuxie-ios NUXIE_RUNTIME_USE_LOCAL=1 \
+NUXIE_IOS_SDK_PATH=/absolute/path/nuxie-ios NUX_RUNTIME_USE_LOCAL=1 \
   flutter build ios --simulator --debug
 ```
 
@@ -35,7 +35,7 @@ NUXIE_IOS_SDK_PATH=/absolute/path/nuxie-ios NUXIE_RUNTIME_USE_LOCAL=1 \
 
 Use API 23+ devices, compile SDK 36, Java 21 and the Android SDK. The example uses `FlutterFragmentActivity` so the native SDK can present Experiences. Set `ANDROID_HOME` if your SDK is not automatically discovered.
 
-The plugin and example resolve `ai.nuxie:nuxie-android:1.0.0` from Maven Central.
+The plugin and example resolve `ai.nuxie:nuxie-android:0.11.0` from Maven Central.
 No repository checkout or native compilation is required by Flutter consumers.
 
 ```sh

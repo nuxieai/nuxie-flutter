@@ -115,7 +115,7 @@ class PConfigureRequest {
     this.usingPurchaseController,
     this.environment,
     this.logLevel,
-    this.localeIdentifier,
+    this.experiencesEnabled,
     this.purchaseHandlingMode,
   });
 
@@ -131,7 +131,7 @@ class PConfigureRequest {
 
   String? logLevel;
 
-  String? localeIdentifier;
+  bool? experiencesEnabled;
 
   String? purchaseHandlingMode;
 
@@ -143,7 +143,7 @@ class PConfigureRequest {
       usingPurchaseController,
       environment,
       logLevel,
-      localeIdentifier,
+      experiencesEnabled,
       purchaseHandlingMode,
     ];
   }
@@ -160,7 +160,7 @@ class PConfigureRequest {
       usingPurchaseController: result[3] as bool?,
       environment: result[4] as String?,
       logLevel: result[5] as String?,
-      localeIdentifier: result[6] as String?,
+      experiencesEnabled: result[6] as bool?,
       purchaseHandlingMode: result[7] as String?,
     );
   }
@@ -174,7 +174,7 @@ class PConfigureRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(session, other.session) && _deepEquals(apiKey, other.apiKey) && _deepEquals(wrapperVersion, other.wrapperVersion) && _deepEquals(usingPurchaseController, other.usingPurchaseController) && _deepEquals(environment, other.environment) && _deepEquals(logLevel, other.logLevel) && _deepEquals(localeIdentifier, other.localeIdentifier) && _deepEquals(purchaseHandlingMode, other.purchaseHandlingMode);
+    return _deepEquals(session, other.session) && _deepEquals(apiKey, other.apiKey) && _deepEquals(wrapperVersion, other.wrapperVersion) && _deepEquals(usingPurchaseController, other.usingPurchaseController) && _deepEquals(environment, other.environment) && _deepEquals(logLevel, other.logLevel) && _deepEquals(experiencesEnabled, other.experiencesEnabled) && _deepEquals(purchaseHandlingMode, other.purchaseHandlingMode);
   }
 
   @override
@@ -184,26 +184,38 @@ class PConfigureRequest {
 
 class PFeatureAccess {
   PFeatureAccess({
+    this.featureId,
     this.allowed,
+    this.isMetered,
     this.unlimited,
     this.balance,
-    this.type,
+    this.endsAtMs,
+    this.staleAtMs,
   });
+
+  String? featureId;
 
   bool? allowed;
 
+  bool? isMetered;
+
   bool? unlimited;
 
-  double? balance;
+  int? balance;
 
-  String? type;
+  int? endsAtMs;
+
+  int? staleAtMs;
 
   List<Object?> _toList() {
     return <Object?>[
+      featureId,
       allowed,
+      isMetered,
       unlimited,
       balance,
-      type,
+      endsAtMs,
+      staleAtMs,
     ];
   }
 
@@ -213,10 +225,13 @@ class PFeatureAccess {
   static PFeatureAccess decode(Object result) {
     result as List<Object?>;
     return PFeatureAccess(
-      allowed: result[0] as bool?,
-      unlimited: result[1] as bool?,
-      balance: result[2] as double?,
-      type: result[3] as String?,
+      featureId: result[0] as String?,
+      allowed: result[1] as bool?,
+      isMetered: result[2] as bool?,
+      unlimited: result[3] as bool?,
+      balance: result[4] as int?,
+      endsAtMs: result[5] as int?,
+      staleAtMs: result[6] as int?,
     );
   }
 
@@ -229,7 +244,7 @@ class PFeatureAccess {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(allowed, other.allowed) && _deepEquals(unlimited, other.unlimited) && _deepEquals(balance, other.balance) && _deepEquals(type, other.type);
+    return _deepEquals(featureId, other.featureId) && _deepEquals(allowed, other.allowed) && _deepEquals(isMetered, other.isMetered) && _deepEquals(unlimited, other.unlimited) && _deepEquals(balance, other.balance) && _deepEquals(endsAtMs, other.endsAtMs) && _deepEquals(staleAtMs, other.staleAtMs);
   }
 
   @override
@@ -237,164 +252,69 @@ class PFeatureAccess {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
-class PFeatureConsumptionResult {
-  PFeatureConsumptionResult({
-    this.operationId,
-    this.customerId,
+class PSpendResult {
+  PSpendResult({
     this.featureId,
-    this.occurredAtMs,
-    this.accepted,
-    this.code,
-    this.quantity,
+    this.operation,
+    this.amount,
+    this.spent,
+    this.reason,
     this.balance,
     this.unlimited,
-    this.active,
-    this.idempotentReplay,
   });
-
-  String? operationId;
-
-  String? customerId;
 
   String? featureId;
 
-  double? occurredAtMs;
+  String? operation;
 
-  bool? accepted;
+  int? amount;
 
-  String? code;
+  bool? spent;
 
-  double? quantity;
+  String? reason;
 
-  double? balance;
+  int? balance;
 
   bool? unlimited;
 
-  bool? active;
-
-  bool? idempotentReplay;
-
   List<Object?> _toList() {
     return <Object?>[
-      operationId,
-      customerId,
       featureId,
-      occurredAtMs,
-      accepted,
-      code,
-      quantity,
+      operation,
+      amount,
+      spent,
+      reason,
       balance,
       unlimited,
-      active,
-      idempotentReplay,
     ];
   }
 
   Object encode() {
     return _toList();  }
 
-  static PFeatureConsumptionResult decode(Object result) {
+  static PSpendResult decode(Object result) {
     result as List<Object?>;
-    return PFeatureConsumptionResult(
-      operationId: result[0] as String?,
-      customerId: result[1] as String?,
-      featureId: result[2] as String?,
-      occurredAtMs: result[3] as double?,
-      accepted: result[4] as bool?,
-      code: result[5] as String?,
-      quantity: result[6] as double?,
-      balance: result[7] as double?,
-      unlimited: result[8] as bool?,
-      active: result[9] as bool?,
-      idempotentReplay: result[10] as bool?,
+    return PSpendResult(
+      featureId: result[0] as String?,
+      operation: result[1] as String?,
+      amount: result[2] as int?,
+      spent: result[3] as bool?,
+      reason: result[4] as String?,
+      balance: result[5] as int?,
+      unlimited: result[6] as bool?,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! PFeatureConsumptionResult || other.runtimeType != runtimeType) {
+    if (other is! PSpendResult || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(operationId, other.operationId) && _deepEquals(customerId, other.customerId) && _deepEquals(featureId, other.featureId) && _deepEquals(occurredAtMs, other.occurredAtMs) && _deepEquals(accepted, other.accepted) && _deepEquals(code, other.code) && _deepEquals(quantity, other.quantity) && _deepEquals(balance, other.balance) && _deepEquals(unlimited, other.unlimited) && _deepEquals(active, other.active) && _deepEquals(idempotentReplay, other.idempotentReplay);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-}
-
-class PFeatureUsageResult {
-  PFeatureUsageResult({
-    this.success,
-    this.featureId,
-    this.amountUsed,
-    this.message,
-    this.usageCurrent,
-    this.usageLimit,
-    this.usageRemaining,
-    this.authoritativeAccess,
-  });
-
-  bool? success;
-
-  String? featureId;
-
-  double? amountUsed;
-
-  String? message;
-
-  double? usageCurrent;
-
-  double? usageLimit;
-
-  double? usageRemaining;
-
-  PFeatureAccess? authoritativeAccess;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      success,
-      featureId,
-      amountUsed,
-      message,
-      usageCurrent,
-      usageLimit,
-      usageRemaining,
-      authoritativeAccess,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static PFeatureUsageResult decode(Object result) {
-    result as List<Object?>;
-    return PFeatureUsageResult(
-      success: result[0] as bool?,
-      featureId: result[1] as String?,
-      amountUsed: result[2] as double?,
-      message: result[3] as String?,
-      usageCurrent: result[4] as double?,
-      usageLimit: result[5] as double?,
-      usageRemaining: result[6] as double?,
-      authoritativeAccess: result[7] as PFeatureAccess?,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! PFeatureUsageResult || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(success, other.success) && _deepEquals(featureId, other.featureId) && _deepEquals(amountUsed, other.amountUsed) && _deepEquals(message, other.message) && _deepEquals(usageCurrent, other.usageCurrent) && _deepEquals(usageLimit, other.usageLimit) && _deepEquals(usageRemaining, other.usageRemaining) && _deepEquals(authoritativeAccess, other.authoritativeAccess);
+    return _deepEquals(featureId, other.featureId) && _deepEquals(operation, other.operation) && _deepEquals(amount, other.amount) && _deepEquals(spent, other.spent) && _deepEquals(reason, other.reason) && _deepEquals(balance, other.balance) && _deepEquals(unlimited, other.unlimited);
   }
 
   @override
@@ -511,20 +431,16 @@ class PExperienceRef {
   PExperienceRef({
     this.experienceId,
     this.experienceVersion,
-    this.journeyId,
   });
 
   String? experienceId;
 
   String? experienceVersion;
 
-  String? journeyId;
-
   List<Object?> _toList() {
     return <Object?>[
       experienceId,
       experienceVersion,
-      journeyId,
     ];
   }
 
@@ -536,7 +452,6 @@ class PExperienceRef {
     return PExperienceRef(
       experienceId: result[0] as String?,
       experienceVersion: result[1] as String?,
-      journeyId: result[2] as String?,
     );
   }
 
@@ -549,7 +464,7 @@ class PExperienceRef {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(experienceId, other.experienceId) && _deepEquals(experienceVersion, other.experienceVersion) && _deepEquals(journeyId, other.journeyId);
+    return _deepEquals(experienceId, other.experienceId) && _deepEquals(experienceVersion, other.experienceVersion);
   }
 
   @override
@@ -600,71 +515,6 @@ class PAppAction {
       return true;
     }
     return _deepEquals(name, other.name) && _deepEquals(payload, other.payload) && _deepEquals(experience, other.experience);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-}
-
-class PActivityInfo {
-  PActivityInfo({
-    this.schemaVersion,
-    this.id,
-    this.timestampMs,
-    this.receivedAtMs,
-    this.name,
-    this.properties,
-  });
-
-  int? schemaVersion;
-
-  String? id;
-
-  int? timestampMs;
-
-  int? receivedAtMs;
-
-  String? name;
-
-  Map<String?, Object?>? properties;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      schemaVersion,
-      id,
-      timestampMs,
-      receivedAtMs,
-      name,
-      properties,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static PActivityInfo decode(Object result) {
-    result as List<Object?>;
-    return PActivityInfo(
-      schemaVersion: result[0] as int?,
-      id: result[1] as String?,
-      timestampMs: result[2] as int?,
-      receivedAtMs: result[3] as int?,
-      name: result[4] as String?,
-      properties: (result[5] as Map<Object?, Object?>?)?.cast<String?, Object?>(),
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! PActivityInfo || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(schemaVersion, other.schemaVersion) && _deepEquals(id, other.id) && _deepEquals(timestampMs, other.timestampMs) && _deepEquals(receivedAtMs, other.receivedAtMs) && _deepEquals(name, other.name) && _deepEquals(properties, other.properties);
   }
 
   @override
@@ -1016,41 +866,35 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PFeatureAccess) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    }    else if (value is PFeatureConsumptionResult) {
+    }    else if (value is PSpendResult) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is PFeatureUsageResult) {
+    }    else if (value is PFeatureSnapshot) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is PFeatureSnapshot) {
+    }    else if (value is PVersions) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is PVersions) {
+    }    else if (value is PExperienceRef) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is PExperienceRef) {
+    }    else if (value is PAppAction) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is PAppAction) {
+    }    else if (value is PPurchaseRequest) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is PActivityInfo) {
+    }    else if (value is PRestoreRequest) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is PPurchaseRequest) {
+    }    else if (value is PPurchaseResult) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is PRestoreRequest) {
+    }    else if (value is PRestoreResult) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is PPurchaseResult) {
-      buffer.putUint8(140);
-      writeValue(buffer, value.encode());
-    }    else if (value is PRestoreResult) {
-      buffer.putUint8(141);
-      writeValue(buffer, value.encode());
     }    else if (value is PIntroductoryTerms) {
-      buffer.putUint8(142);
+      buffer.putUint8(140);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1065,28 +909,24 @@ class _PigeonCodec extends StandardMessageCodec {
       case 130:
         return PFeatureAccess.decode(readValue(buffer)!);
       case 131:
-        return PFeatureConsumptionResult.decode(readValue(buffer)!);
+        return PSpendResult.decode(readValue(buffer)!);
       case 132:
-        return PFeatureUsageResult.decode(readValue(buffer)!);
-      case 133:
         return PFeatureSnapshot.decode(readValue(buffer)!);
-      case 134:
+      case 133:
         return PVersions.decode(readValue(buffer)!);
-      case 135:
+      case 134:
         return PExperienceRef.decode(readValue(buffer)!);
-      case 136:
+      case 135:
         return PAppAction.decode(readValue(buffer)!);
-      case 137:
-        return PActivityInfo.decode(readValue(buffer)!);
-      case 138:
+      case 136:
         return PPurchaseRequest.decode(readValue(buffer)!);
-      case 139:
+      case 137:
         return PRestoreRequest.decode(readValue(buffer)!);
-      case 140:
+      case 138:
         return PPurchaseResult.decode(readValue(buffer)!);
-      case 141:
+      case 139:
         return PRestoreResult.decode(readValue(buffer)!);
-      case 142:
+      case 140:
         return PIntroductoryTerms.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1181,14 +1021,14 @@ class PNuxieHostApi {
     ;
   }
 
-  Future<void> reset(bool keepAnonymousId) async {
+  Future<void> reset() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.reset$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[keepAnonymousId]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
@@ -1292,32 +1132,33 @@ class PNuxieHostApi {
     ;
   }
 
-  Future<void> setLocaleIdentifier(String? localeIdentifier) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.setLocaleIdentifier$pigeonVar_messageChannelSuffix';
+  Future<bool> navigate(String url) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.navigate$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[localeIdentifier]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[url]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
-    _extractReplyValueOrThrow(
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
         pigeonVar_channelName,
-        isNullValid: true,
+        isNullValid: false,
     )
     ;
+    return pigeonVar_replyValue! as bool;
   }
 
-  Future<PFeatureAccess> hasFeature(String featureId, double requiredBalance, String? entityId, String policy) async {
+  Future<PFeatureAccess> hasFeature(String featureId, int requiredBalance, bool refresh) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.hasFeature$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[featureId, requiredBalance, entityId, policy]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[featureId, requiredBalance, refresh]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1329,14 +1170,14 @@ class PNuxieHostApi {
     return pigeonVar_replyValue! as PFeatureAccess;
   }
 
-  Future<PFeatureConsumptionResult> consumeFeature(String featureId, double quantity, String operationId, String? entityId) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.consumeFeature$pigeonVar_messageChannelSuffix';
+  Future<PSpendResult> spendFeature(String featureId, int amount, String? operation) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.spendFeature$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[featureId, quantity, operationId, entityId]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[featureId, amount, operation]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1345,35 +1186,17 @@ class PNuxieHostApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as PFeatureConsumptionResult;
+    return pigeonVar_replyValue! as PSpendResult;
   }
 
-  Future<void> useFeature(String featureId, double amount, String? entityId, Map<String?, Object?>? metadata) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.useFeature$pigeonVar_messageChannelSuffix';
+  Future<Map<String?, PFeatureAccess?>> refreshFeatures() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.refreshFeatures$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[featureId, amount, entityId, metadata]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
-  }
-
-  Future<PFeatureUsageResult> useFeatureAndWait(String featureId, double amount, String? entityId, bool setUsage, Map<String?, Object?>? metadata) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.useFeatureAndWait$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[featureId, amount, entityId, setUsage, metadata]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -1382,7 +1205,7 @@ class PNuxieHostApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as PFeatureUsageResult;
+    return (pigeonVar_replyValue! as Map<Object?, Object?>).cast<String?, PFeatureAccess?>();
   }
 
   Future<void> completePurchase(String requestId, PPurchaseResult result) async {
@@ -1427,8 +1250,6 @@ abstract class PNuxieFlutterApi {
 
   void onFeatureSnapshot(PFeatureSnapshot snapshot);
 
-  void onActivity(PActivityInfo activity);
-
   void onAppAction(PAppAction action);
 
   void onPurchaseRequest(PPurchaseRequest request);
@@ -1449,27 +1270,6 @@ abstract class PNuxieFlutterApi {
           final PFeatureSnapshot arg_snapshot = args[0]! as PFeatureSnapshot;
           try {
             api.onFeatureSnapshot(arg_snapshot);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
-    }
-    {
-      final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onActivity$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          final List<Object?> args = message! as List<Object?>;
-          final PActivityInfo arg_activity = args[0]! as PActivityInfo;
-          try {
-            api.onActivity(arg_activity);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

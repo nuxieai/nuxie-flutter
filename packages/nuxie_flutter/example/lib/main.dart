@@ -54,8 +54,8 @@ class _SdkLabState extends State<SdkLab> {
     ),
   );
   final amount = TextEditingController(text: '1');
-  final entity = TextEditingController();
-  final locale = TextEditingController();
+  final operation = TextEditingController();
+  final deepLink = TextEditingController();
   final List<String> log = [];
   final List<StreamSubscription<dynamic>> subscriptions = [];
   bool busy = false;
@@ -66,12 +66,7 @@ class _SdkLabState extends State<SdkLab> {
   @override
   void initState() {
     super.initState();
-    // These listeners exist before configure, including startup delivery.
-    subscriptions.add(
-      nuxie.activities.listen((value) {
-        record('${value.name} · ${value.id}\n${value.properties}');
-      }, onError: (Object error) => record('Activity error: $error')),
-    );
+    // Subscribe before configure so early App Actions are never missed.
     subscriptions.add(
       nuxie.appActions.listen((value) {
         record('App Action: ${value.name}\n${value.payload ?? {}}');
@@ -141,12 +136,6 @@ class _SdkLabState extends State<SdkLab> {
     customerId: const String.fromEnvironment('NUXIE_CUSTOMER').isEmpty
         ? null
         : const String.fromEnvironment('NUXIE_CUSTOMER'),
-    entityA: const String.fromEnvironment('NUXIE_ENTITY_A').isEmpty
-        ? null
-        : const String.fromEnvironment('NUXIE_ENTITY_A'),
-    entityB: const String.fromEnvironment('NUXIE_ENTITY_B').isEmpty
-        ? null
-        : const String.fromEnvironment('NUXIE_ENTITY_B'),
     expectedAppAction:
         const String.fromEnvironment('NUXIE_VALIDATE_APP_ACTION').isEmpty
         ? null
@@ -200,7 +189,7 @@ class _SdkLabState extends State<SdkLab> {
           Text(
             [
               'Connect your app',
-              'Features & usage',
+              'Features & metering',
               'Events & callbacks',
             ][page],
             style: Theme.of(context).textTheme.headlineMedium,
@@ -255,17 +244,6 @@ class _SdkLabState extends State<SdkLab> {
                 }),
               ],
             ),
-            input(
-              'Locale override',
-              locale,
-              hint: 'Empty follows the device locale',
-            ),
-            action(
-              'Set locale',
-              () => nuxie.setLocaleIdentifier(
-                locale.text.isEmpty ? null : locale.text,
-              ),
-            ),
             action('Restore purchases', () async {
               final result = await nuxie.restorePurchases();
               return '${result.type.name}${result.message == null ? '' : ': ${result.message}'}';
@@ -290,7 +268,7 @@ class _SdkLabState extends State<SdkLab> {
                         const Text('No Features in the current snapshot.'),
                       for (final entry in snapshot.all.entries)
                         Text(
-                          '${entry.key}: ${entry.value.allowed ? 'allowed' : 'denied'} · ${entry.value.unlimited ? 'unlimited' : entry.value.balance ?? 'no balance'}',
+                          '${entry.key}: ${entry.value.allowed ? 'allowed' : 'denied'} · ${entry.value.unlimited ? 'unlimited' : entry.value.balance ?? 'boolean'}',
                         ),
                     ],
                   ),
@@ -301,50 +279,53 @@ class _SdkLabState extends State<SdkLab> {
             input('Feature ID', feature),
             input('Amount / required balance', amount),
             input(
-              'Entity ID',
-              entity,
-              hint: 'Optional; scoped checks never use global snapshot deltas',
+              'Operation ID',
+              operation,
+              hint: 'Optional idempotency key for spendFeature',
             ),
             Wrap(
               spacing: 8,
               children: [
-                for (final policy in FeatureCheckPolicy.values)
-                  action('Check ${policy.name}', () async {
-                    final value = await nuxie.hasFeature(
-                      feature.text,
-                      requiredBalance: double.parse(amount.text),
-                      entityId: entity.text.isEmpty ? null : entity.text,
-                      policy: policy,
-                    );
-                    return 'allowed=${value.allowed}, unlimited=${value.unlimited}, balance=${value.balance}';
-                  }),
-                action('Consume & wait', () async {
-                  final result = await nuxie.useFeatureAndWait(
+                action('Check cached', () async {
+                  final value = await nuxie.hasFeature(
                     feature.text,
-                    amount: double.parse(amount.text),
-                    entityId: entity.text.isEmpty ? null : entity.text,
-                    metadata: {'source': 'flutter_sdk_lab'},
+                    requiredBalance: int.parse(amount.text),
                   );
-                  return 'committed=${result.success}, used=${result.amountUsed}, remaining=${result.usage?.remaining}, authoritative=${result.authoritativeAccess?.allowed}\n${result.message ?? ''}';
+                  return 'allowed=${value.allowed}, metered=${value.isMetered}, unlimited=${value.unlimited}, balance=${value.balance}';
                 }),
-                action(
-                  'Report usage',
-                  () => nuxie.useFeature(
+                action('Check fresh', () async {
+                  final value = await nuxie.hasFeature(
                     feature.text,
-                    amount: double.parse(amount.text),
-                    entityId: entity.text.isEmpty ? null : entity.text,
-                  ),
-                ),
+                    requiredBalance: int.parse(amount.text),
+                    refresh: true,
+                  );
+                  return 'allowed=${value.allowed}, metered=${value.isMetered}, unlimited=${value.unlimited}, balance=${value.balance}';
+                }),
+                action('Spend feature', () async {
+                  final result = await nuxie.spendFeature(
+                    feature.text,
+                    amount: int.parse(amount.text),
+                    operation: operation.text.trim().isEmpty
+                        ? null
+                        : operation.text.trim(),
+                  );
+                  return 'spent=${result.spent}, amount=${result.amount}, balance=${result.balance}, unlimited=${result.unlimited}, op=${result.operation}${result.reason == null ? '' : '\nreason=${result.reason}'}';
+                }),
+                action('Refresh all', () async {
+                  final all = await nuxie.refreshFeatures();
+                  return 'features=${all.length}';
+                }),
               ],
             ),
             const Text(
-              'Usage spends positive whole credits. An entity can spend only its assigned grants. A final-credit command can succeed with no credits remaining.',
+              'spendFeature deducts positive whole units atomically via POST /v1/spend. Reuse an operation ID for idempotent retries.',
             ),
           ],
           if (page == 2) ...[
             input('Trigger event', event),
+            input('Deep link URL', deepLink),
             const Text(
-              'Use an event authored as a Journey entry condition to test native presentation. An App Action named open_library selects the Features tab.',
+              'Use an event authored as a published Experience trigger to test native presentation. An App Action named open_library selects the Features tab.',
             ),
             Wrap(
               spacing: 8,
@@ -356,13 +337,17 @@ class _SdkLabState extends State<SdkLab> {
                     properties: {'source': 'flutter_sdk_lab'},
                   ),
                 ),
+                action('Navigate', () async {
+                  final handled = await nuxie.navigate(deepLink.text.trim());
+                  return 'handled=$handled';
+                }),
                 action('Dismiss Experience', nuxie.dismiss),
               ],
             ),
           ],
           const Divider(height: 32),
           Text(
-            'Activity & results',
+            'Results & callbacks',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (log.isEmpty)
@@ -404,8 +389,8 @@ class _SdkLabState extends State<SdkLab> {
       event,
       feature,
       amount,
-      entity,
-      locale,
+      operation,
+      deepLink,
     ]) {
       controller.dispose();
     }

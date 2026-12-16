@@ -25,8 +25,6 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   final PNuxieHostApi _hostApi;
   final StreamController<NativeFeatureSnapshot> _featureSnapshots =
       StreamController<NativeFeatureSnapshot>.broadcast();
-  final StreamController<NuxieActivityInfo> _activities =
-      StreamController<NuxieActivityInfo>.broadcast();
   final StreamController<NuxieAppAction> _appActions =
       StreamController<NuxieAppAction>.broadcast();
   final StreamController<NuxiePurchaseRequest> _purchases =
@@ -37,7 +35,6 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   late final _NuxieFlutterCallbacks _callbacks = _NuxieFlutterCallbacks(
     onFeatureSnapshotCallback: _featureSnapshots.add,
     onFeatureError: _featureSnapshots.addError,
-    onActivityCallback: _activities.add,
     onAppActionCallback: _appActions.add,
     onPurchaseRequestCallback: _purchases.add,
     onRestoreRequestCallback: _restores.add,
@@ -46,9 +43,6 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   @override
   Stream<NativeFeatureSnapshot> get featureSnapshots =>
       _featureSnapshots.stream;
-
-  @override
-  Stream<NuxieActivityInfo> get activities => _activities.stream;
 
   @override
   Stream<NuxieAppAction> get appActions => _appActions.stream;
@@ -100,8 +94,7 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   }
 
   @override
-  Future<void> reset({bool keepAnonymousId = false}) =>
-      _hostApi.reset(keepAnonymousId);
+  Future<void> reset() => _hostApi.reset();
 
   @override
   Future<String> getDistinctId() => _hostApi.getDistinctId();
@@ -121,69 +114,33 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   Future<void> dismiss() => _hostApi.dismiss();
 
   @override
-  Future<void> setLocaleIdentifier(String? localeIdentifier) =>
-      _hostApi.setLocaleIdentifier(localeIdentifier);
+  Future<bool> navigate(String url) => _hostApi.navigate(url);
 
   @override
   Future<FeatureAccess> hasFeature(
     String featureId, {
-    double requiredBalance = 1,
-    String? entityId,
-    FeatureCheckPolicy policy = FeatureCheckPolicy.cacheFirst,
+    int requiredBalance = 1,
+    bool refresh = false,
   }) async {
     return fromFeatureAccess(
-      await _hostApi.hasFeature(
-        featureId,
-        requiredBalance,
-        entityId,
-        policy.name,
-      ),
+      await _hostApi.hasFeature(featureId, requiredBalance, refresh),
     );
   }
 
   @override
-  Future<FeatureConsumptionResult> consumeFeature(
+  Future<SpendResult> spendFeature(
     String featureId, {
-    double quantity = 1,
-    required String operationId,
-    String? entityId,
+    int amount = 1,
+    String? operation,
   }) async {
-    final result = await _hostApi.consumeFeature(
-      featureId,
-      quantity,
-      operationId,
-      entityId,
+    return fromSpendResult(
+      await _hostApi.spendFeature(featureId, amount, operation),
     );
-    return fromFeatureConsumptionResult(result);
   }
 
   @override
-  Future<void> useFeature(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    Map<String, Object?>? metadata,
-  }) {
-    return _hostApi.useFeature(featureId, amount, entityId, metadata);
-  }
-
-  @override
-  Future<FeatureUsageResult> useFeatureAndWait(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    bool setUsage = false,
-    Map<String, Object?>? metadata,
-  }) async {
-    return fromFeatureUsageResult(
-      await _hostApi.useFeatureAndWait(
-        featureId,
-        amount,
-        entityId,
-        setUsage,
-        metadata,
-      ),
-    );
+  Future<Map<String, FeatureAccess>> refreshFeatures() async {
+    return fromFeatureMap(await _hostApi.refreshFeatures());
   }
 
   @override
@@ -201,7 +158,6 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   _NuxieFlutterCallbacks({
     required this.onFeatureSnapshotCallback,
     required this.onFeatureError,
-    required this.onActivityCallback,
     required this.onAppActionCallback,
     required this.onPurchaseRequestCallback,
     required this.onRestoreRequestCallback,
@@ -209,7 +165,6 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
 
   final void Function(NativeFeatureSnapshot) onFeatureSnapshotCallback;
   final void Function(Object, StackTrace) onFeatureError;
-  final void Function(NuxieActivityInfo) onActivityCallback;
   final void Function(NuxieAppAction) onAppActionCallback;
   final void Function(NuxiePurchaseRequest) onPurchaseRequestCallback;
   final void Function(NuxieRestoreRequest) onRestoreRequestCallback;
@@ -221,11 +176,6 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
     } catch (error, stack) {
       onFeatureError(error, stack);
     }
-  }
-
-  @override
-  void onActivity(PActivityInfo activity) {
-    onActivityCallback(fromActivityInfo(activity));
   }
 
   @override

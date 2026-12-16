@@ -3,7 +3,7 @@
   "packages": [
     {
       "name": "nuxie_flutter_native",
-      "version": "1.0.0",
+      "version": "0.11.0",
       "kind": "root",
       "source": "root",
       "dependencies": [
@@ -687,7 +687,7 @@
     },
     {
       "name": "nuxie_flutter_platform_interface",
-      "version": "1.0.0",
+      "version": "0.11.0",
       "kind": "direct",
       "source": "path",
       "dependencies": [

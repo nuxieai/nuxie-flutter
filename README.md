@@ -12,7 +12,7 @@ maintain Feature access. Dart gives you a small, typed interface and reactive st
 Use Flutter 3.41+ / Dart 3.11+, iOS 15+, and Android API 23+. Install the SDK:
 
 ```sh
-flutter pub add nuxie_flutter:^1.0.0
+flutter pub add nuxie_flutter:^0.11.0
 ```
 
 iOS uses Swift Package Manager. Android resolves Nuxie's native SDK from Maven
@@ -27,10 +27,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final nuxie = Nuxie.instance;
 
-  // Subscribe before configuration if you need startup activity.
-  nuxie.activities.listen((activity) {
-    // Forward activity.name and activity.properties to your analytics tool.
-  });
+  // Subscribe before configuration if you need early App Actions.
   nuxie.appActions.listen((action) {
     // Route authored actions into your app using action.name and action.payload.
   });
@@ -114,65 +111,38 @@ The widgets in the builder are your own UI. For more control, use
 The snapshot is immutable and globally scoped. Unknown is not an access denial, and
 an empty ready snapshot is valid. Logout invalidates the old customer's state.
 
-For entity-scoped access, a particular threshold, or fresh server authority, query explicitly:
+For a particular threshold or fresh server authority, query explicitly:
 
 ```dart
 final access = await nuxie.hasFeature(
   'exports',
   requiredBalance: 1,
-  policy: FeatureCheckPolicy.remote,
+  refresh: true,
 );
 ```
 
-A remote failure is an error, not a synthesized denial. Global snapshot updates must
-not be used as answers to entity-scoped queries.
+A remote failure is an error, not a synthesized denial.
 
-## Consume metered Features
-
-**Backend qualification is pending:** the current ingest rejects the native usage
-command and entity-scoped queries. These interfaces are preserved from the native
-SDKs, but are not production-qualified in this preview. Track the coordinated fix in
-[UNIV-3135](https://universe.basis.dev/issue/UNIV-3135). The example reports the error;
-it never invents a successful spend.
+## Spend metered Features
 
 ```dart
-final result = await nuxie.useFeatureAndWait('exports', amount: 1);
-if (result.success) {
+final result = await nuxie.spendFeature(
+  'exports',
+  amount: 1,
+  operation: persistedActionId,
+);
+if (result.spent) {
   await exportDocument();
 } else {
-  showMessage(result.message ?? 'Export is unavailable.');
+  showMessage(result.reason ?? 'Export is unavailable.');
 }
 ```
 
-`success` means the usage command committed. Spending the final unit still succeeds;
-do not reject that action because the returned remaining balance is now zero.
-`authoritativeAccess`, `usage`, and `amountUsed` are preserved in the result.
-Usage quantities must be positive whole units. Fractional or unsafe quantities fail before delivery.
-Entity IDs restrict access to explicitly assigned grants.
+`spent` means the server deducted the requested units (or an unlimited source covered the spend).
+Spending the final unit still succeeds with `result.balance == 0`.
+Persist a stable `operation` ID with your action and reuse it across retries for idempotency.
 
-Use `useFeature` when reporting usage without waiting for server confirmation. Call
-one of these methods per action, not both. Native code owns durable commands and retry
-identity. A disconnected channel or a Dart timeout does not cancel a committed command:
-never automatically issue another usage command after an ambiguous failure.
-
-For an explicit retry identity, persist an operation ID with the action and reuse it:
-
-```dart
-final receipt = await nuxie.consumeFeature(
-  'exports',
-  quantity: 1,
-  operationId: persistedActionId,
-  entityId: 'project-a',
-);
-if (receipt.accepted) {
-  // The command committed, even when receipt.active is false after the last unit.
-}
-```
-
-Cumulative `setUsage` reports only charge increases: 20 then 25 consumes 25 total;
-a later report of 10 restores no credits.
-
-Your host action and the usage command are separate operations. Server-side work still
+Your host action and the spend command are separate operations. Server-side work still
 needs your backend's own authorization and idempotency.
 
 ## Purchases work natively by default
@@ -224,12 +194,11 @@ Advanced native integrations can select `NuxieBilling.native(handling:
 PurchaseHandlingMode.observer)` when the host owns transaction finishing. This is
 separate from external billing ownership.
 
-## Identity, locale, and lifecycle
+## Identity and lifecycle
 
 ```dart
 await nuxie.identify('customer_123', userProperties: {'plan': 'free'});
-await nuxie.setLocaleIdentifier('en-GB');
-await nuxie.reset(); // Logout; rotates the anonymous ID by default.
+await nuxie.reset(); // Logout; clears cached Sync state and mints a fresh anonymous ID.
 ```
 
 Configuration is immutable while running. Concurrent identical configuration calls
@@ -237,8 +206,8 @@ share setup; a different configuration fails rather than partially reconfiguring
 billing. `shutdown()` is available for explicit teardown; normal applications let the
 native SDK manage their lifecycle.
 
-Cancel subscriptions when their owner is disposed. App Actions and activities are
-live, non-replaying streams. Attach navigation handlers to a router that can accept or
+Cancel subscriptions when their owner is disposed. App Actions are a live,
+non-replaying stream. Attach navigation handlers to a router that can accept or
 queue an action before its navigator is mounted.
 
 ## Run the SDK Lab
@@ -246,9 +215,9 @@ queue an action before its navigator is mounted.
 The [example app](packages/nuxie_flutter/example) runs on both iOS and Android. It has
 three screens, an automated validation action, and displays command results alongside real native callbacks:
 
-- **Connect:** configure, inspect versions/identity, identify/reset, locale, restore, shutdown.
-- **Features:** observe readiness and balances, query cache/server access, consume usage.
-- **Events:** trigger authored Journeys, dismiss native presentation, inspect activities and App Actions.
+- **Connect:** configure, inspect versions/identity, identify/reset, restore, shutdown.
+- **Features:** observe readiness and balances, query cached/fresh access, spend metered units, refresh all features.
+- **Events:** trigger published Experiences, route deep links with `navigate`, dismiss native presentation, inspect App Actions.
 
 ```sh
 cd packages/nuxie_flutter/example

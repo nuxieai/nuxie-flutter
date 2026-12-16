@@ -203,7 +203,7 @@ data class PConfigureRequest (
   val usingPurchaseController: Boolean? = null,
   val environment: String? = null,
   val logLevel: String? = null,
-  val localeIdentifier: String? = null,
+  val experiencesEnabled: Boolean? = null,
   val purchaseHandlingMode: String? = null
 )
  {
@@ -215,9 +215,9 @@ data class PConfigureRequest (
       val usingPurchaseController = pigeonVar_list[3] as Boolean?
       val environment = pigeonVar_list[4] as String?
       val logLevel = pigeonVar_list[5] as String?
-      val localeIdentifier = pigeonVar_list[6] as String?
+      val experiencesEnabled = pigeonVar_list[6] as Boolean?
       val purchaseHandlingMode = pigeonVar_list[7] as String?
-      return PConfigureRequest(session, apiKey, wrapperVersion, usingPurchaseController, environment, logLevel, localeIdentifier, purchaseHandlingMode)
+      return PConfigureRequest(session, apiKey, wrapperVersion, usingPurchaseController, environment, logLevel, experiencesEnabled, purchaseHandlingMode)
     }
   }
   fun toList(): List<Any?> {
@@ -228,7 +228,7 @@ data class PConfigureRequest (
       usingPurchaseController,
       environment,
       logLevel,
-      localeIdentifier,
+      experiencesEnabled,
       purchaseHandlingMode,
     )
   }
@@ -240,7 +240,7 @@ data class PConfigureRequest (
       return true
     }
     val other = other as PConfigureRequest
-    return NuxieBridgePigeonUtils.deepEquals(this.session, other.session) && NuxieBridgePigeonUtils.deepEquals(this.apiKey, other.apiKey) && NuxieBridgePigeonUtils.deepEquals(this.wrapperVersion, other.wrapperVersion) && NuxieBridgePigeonUtils.deepEquals(this.usingPurchaseController, other.usingPurchaseController) && NuxieBridgePigeonUtils.deepEquals(this.environment, other.environment) && NuxieBridgePigeonUtils.deepEquals(this.logLevel, other.logLevel) && NuxieBridgePigeonUtils.deepEquals(this.localeIdentifier, other.localeIdentifier) && NuxieBridgePigeonUtils.deepEquals(this.purchaseHandlingMode, other.purchaseHandlingMode)
+    return NuxieBridgePigeonUtils.deepEquals(this.session, other.session) && NuxieBridgePigeonUtils.deepEquals(this.apiKey, other.apiKey) && NuxieBridgePigeonUtils.deepEquals(this.wrapperVersion, other.wrapperVersion) && NuxieBridgePigeonUtils.deepEquals(this.usingPurchaseController, other.usingPurchaseController) && NuxieBridgePigeonUtils.deepEquals(this.environment, other.environment) && NuxieBridgePigeonUtils.deepEquals(this.logLevel, other.logLevel) && NuxieBridgePigeonUtils.deepEquals(this.experiencesEnabled, other.experiencesEnabled) && NuxieBridgePigeonUtils.deepEquals(this.purchaseHandlingMode, other.purchaseHandlingMode)
   }
 
   override fun hashCode(): Int {
@@ -251,7 +251,7 @@ data class PConfigureRequest (
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.usingPurchaseController)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.environment)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.logLevel)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.localeIdentifier)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experiencesEnabled)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.purchaseHandlingMode)
     return result
   }
@@ -259,27 +259,36 @@ data class PConfigureRequest (
 
 /** Generated class from Pigeon that represents data sent in messages. */
 data class PFeatureAccess (
+  val featureId: String? = null,
   val allowed: Boolean? = null,
+  val isMetered: Boolean? = null,
   val unlimited: Boolean? = null,
-  val balance: Double? = null,
-  val type: String? = null
+  val balance: Long? = null,
+  val endsAtMs: Long? = null,
+  val staleAtMs: Long? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): PFeatureAccess {
-      val allowed = pigeonVar_list[0] as Boolean?
-      val unlimited = pigeonVar_list[1] as Boolean?
-      val balance = pigeonVar_list[2] as Double?
-      val type = pigeonVar_list[3] as String?
-      return PFeatureAccess(allowed, unlimited, balance, type)
+      val featureId = pigeonVar_list[0] as String?
+      val allowed = pigeonVar_list[1] as Boolean?
+      val isMetered = pigeonVar_list[2] as Boolean?
+      val unlimited = pigeonVar_list[3] as Boolean?
+      val balance = pigeonVar_list[4] as Long?
+      val endsAtMs = pigeonVar_list[5] as Long?
+      val staleAtMs = pigeonVar_list[6] as Long?
+      return PFeatureAccess(featureId, allowed, isMetered, unlimited, balance, endsAtMs, staleAtMs)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
+      featureId,
       allowed,
+      isMetered,
       unlimited,
       balance,
-      type,
+      endsAtMs,
+      staleAtMs,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -290,63 +299,54 @@ data class PFeatureAccess (
       return true
     }
     val other = other as PFeatureAccess
-    return NuxieBridgePigeonUtils.deepEquals(this.allowed, other.allowed) && NuxieBridgePigeonUtils.deepEquals(this.unlimited, other.unlimited) && NuxieBridgePigeonUtils.deepEquals(this.balance, other.balance) && NuxieBridgePigeonUtils.deepEquals(this.type, other.type)
+    return NuxieBridgePigeonUtils.deepEquals(this.featureId, other.featureId) && NuxieBridgePigeonUtils.deepEquals(this.allowed, other.allowed) && NuxieBridgePigeonUtils.deepEquals(this.isMetered, other.isMetered) && NuxieBridgePigeonUtils.deepEquals(this.unlimited, other.unlimited) && NuxieBridgePigeonUtils.deepEquals(this.balance, other.balance) && NuxieBridgePigeonUtils.deepEquals(this.endsAtMs, other.endsAtMs) && NuxieBridgePigeonUtils.deepEquals(this.staleAtMs, other.staleAtMs)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.featureId)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.allowed)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.isMetered)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.unlimited)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.balance)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.type)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.endsAtMs)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.staleAtMs)
     return result
   }
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
-data class PFeatureConsumptionResult (
-  val operationId: String? = null,
-  val customerId: String? = null,
+data class PSpendResult (
   val featureId: String? = null,
-  val occurredAtMs: Double? = null,
-  val accepted: Boolean? = null,
-  val code: String? = null,
-  val quantity: Double? = null,
-  val balance: Double? = null,
-  val unlimited: Boolean? = null,
-  val active: Boolean? = null,
-  val idempotentReplay: Boolean? = null
+  val operation: String? = null,
+  val amount: Long? = null,
+  val spent: Boolean? = null,
+  val reason: String? = null,
+  val balance: Long? = null,
+  val unlimited: Boolean? = null
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): PFeatureConsumptionResult {
-      val operationId = pigeonVar_list[0] as String?
-      val customerId = pigeonVar_list[1] as String?
-      val featureId = pigeonVar_list[2] as String?
-      val occurredAtMs = pigeonVar_list[3] as Double?
-      val accepted = pigeonVar_list[4] as Boolean?
-      val code = pigeonVar_list[5] as String?
-      val quantity = pigeonVar_list[6] as Double?
-      val balance = pigeonVar_list[7] as Double?
-      val unlimited = pigeonVar_list[8] as Boolean?
-      val active = pigeonVar_list[9] as Boolean?
-      val idempotentReplay = pigeonVar_list[10] as Boolean?
-      return PFeatureConsumptionResult(operationId, customerId, featureId, occurredAtMs, accepted, code, quantity, balance, unlimited, active, idempotentReplay)
+    fun fromList(pigeonVar_list: List<Any?>): PSpendResult {
+      val featureId = pigeonVar_list[0] as String?
+      val operation = pigeonVar_list[1] as String?
+      val amount = pigeonVar_list[2] as Long?
+      val spent = pigeonVar_list[3] as Boolean?
+      val reason = pigeonVar_list[4] as String?
+      val balance = pigeonVar_list[5] as Long?
+      val unlimited = pigeonVar_list[6] as Boolean?
+      return PSpendResult(featureId, operation, amount, spent, reason, balance, unlimited)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
-      operationId,
-      customerId,
       featureId,
-      occurredAtMs,
-      accepted,
-      code,
-      quantity,
+      operation,
+      amount,
+      spent,
+      reason,
       balance,
       unlimited,
-      active,
-      idempotentReplay,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -356,85 +356,19 @@ data class PFeatureConsumptionResult (
     if (this === other) {
       return true
     }
-    val other = other as PFeatureConsumptionResult
-    return NuxieBridgePigeonUtils.deepEquals(this.operationId, other.operationId) && NuxieBridgePigeonUtils.deepEquals(this.customerId, other.customerId) && NuxieBridgePigeonUtils.deepEquals(this.featureId, other.featureId) && NuxieBridgePigeonUtils.deepEquals(this.occurredAtMs, other.occurredAtMs) && NuxieBridgePigeonUtils.deepEquals(this.accepted, other.accepted) && NuxieBridgePigeonUtils.deepEquals(this.code, other.code) && NuxieBridgePigeonUtils.deepEquals(this.quantity, other.quantity) && NuxieBridgePigeonUtils.deepEquals(this.balance, other.balance) && NuxieBridgePigeonUtils.deepEquals(this.unlimited, other.unlimited) && NuxieBridgePigeonUtils.deepEquals(this.active, other.active) && NuxieBridgePigeonUtils.deepEquals(this.idempotentReplay, other.idempotentReplay)
+    val other = other as PSpendResult
+    return NuxieBridgePigeonUtils.deepEquals(this.featureId, other.featureId) && NuxieBridgePigeonUtils.deepEquals(this.operation, other.operation) && NuxieBridgePigeonUtils.deepEquals(this.amount, other.amount) && NuxieBridgePigeonUtils.deepEquals(this.spent, other.spent) && NuxieBridgePigeonUtils.deepEquals(this.reason, other.reason) && NuxieBridgePigeonUtils.deepEquals(this.balance, other.balance) && NuxieBridgePigeonUtils.deepEquals(this.unlimited, other.unlimited)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.operationId)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.customerId)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.featureId)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.occurredAtMs)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.accepted)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.code)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.quantity)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.operation)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.amount)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.spent)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.reason)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.balance)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.unlimited)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.active)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.idempotentReplay)
-    return result
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class PFeatureUsageResult (
-  val success: Boolean? = null,
-  val featureId: String? = null,
-  val amountUsed: Double? = null,
-  val message: String? = null,
-  val usageCurrent: Double? = null,
-  val usageLimit: Double? = null,
-  val usageRemaining: Double? = null,
-  val authoritativeAccess: PFeatureAccess? = null
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): PFeatureUsageResult {
-      val success = pigeonVar_list[0] as Boolean?
-      val featureId = pigeonVar_list[1] as String?
-      val amountUsed = pigeonVar_list[2] as Double?
-      val message = pigeonVar_list[3] as String?
-      val usageCurrent = pigeonVar_list[4] as Double?
-      val usageLimit = pigeonVar_list[5] as Double?
-      val usageRemaining = pigeonVar_list[6] as Double?
-      val authoritativeAccess = pigeonVar_list[7] as PFeatureAccess?
-      return PFeatureUsageResult(success, featureId, amountUsed, message, usageCurrent, usageLimit, usageRemaining, authoritativeAccess)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      success,
-      featureId,
-      amountUsed,
-      message,
-      usageCurrent,
-      usageLimit,
-      usageRemaining,
-      authoritativeAccess,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as PFeatureUsageResult
-    return NuxieBridgePigeonUtils.deepEquals(this.success, other.success) && NuxieBridgePigeonUtils.deepEquals(this.featureId, other.featureId) && NuxieBridgePigeonUtils.deepEquals(this.amountUsed, other.amountUsed) && NuxieBridgePigeonUtils.deepEquals(this.message, other.message) && NuxieBridgePigeonUtils.deepEquals(this.usageCurrent, other.usageCurrent) && NuxieBridgePigeonUtils.deepEquals(this.usageLimit, other.usageLimit) && NuxieBridgePigeonUtils.deepEquals(this.usageRemaining, other.usageRemaining) && NuxieBridgePigeonUtils.deepEquals(this.authoritativeAccess, other.authoritativeAccess)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.success)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.featureId)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.amountUsed)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.message)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.usageCurrent)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.usageLimit)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.usageRemaining)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.authoritativeAccess)
     return result
   }
 }
@@ -530,23 +464,20 @@ data class PVersions (
 /** Generated class from Pigeon that represents data sent in messages. */
 data class PExperienceRef (
   val experienceId: String? = null,
-  val experienceVersion: String? = null,
-  val journeyId: String? = null
+  val experienceVersion: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): PExperienceRef {
       val experienceId = pigeonVar_list[0] as String?
       val experienceVersion = pigeonVar_list[1] as String?
-      val journeyId = pigeonVar_list[2] as String?
-      return PExperienceRef(experienceId, experienceVersion, journeyId)
+      return PExperienceRef(experienceId, experienceVersion)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       experienceId,
       experienceVersion,
-      journeyId,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -557,14 +488,13 @@ data class PExperienceRef (
       return true
     }
     val other = other as PExperienceRef
-    return NuxieBridgePigeonUtils.deepEquals(this.experienceId, other.experienceId) && NuxieBridgePigeonUtils.deepEquals(this.experienceVersion, other.experienceVersion) && NuxieBridgePigeonUtils.deepEquals(this.journeyId, other.journeyId)
+    return NuxieBridgePigeonUtils.deepEquals(this.experienceId, other.experienceId) && NuxieBridgePigeonUtils.deepEquals(this.experienceVersion, other.experienceVersion)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experienceId)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experienceVersion)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.journeyId)
     return result
   }
 }
@@ -607,60 +537,6 @@ data class PAppAction (
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.name)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.payload)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experience)
-    return result
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class PActivityInfo (
-  val schemaVersion: Long? = null,
-  val id: String? = null,
-  val timestampMs: Long? = null,
-  val receivedAtMs: Long? = null,
-  val name: String? = null,
-  val properties: Map<String?, Any?>? = null
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): PActivityInfo {
-      val schemaVersion = pigeonVar_list[0] as Long?
-      val id = pigeonVar_list[1] as String?
-      val timestampMs = pigeonVar_list[2] as Long?
-      val receivedAtMs = pigeonVar_list[3] as Long?
-      val name = pigeonVar_list[4] as String?
-      val properties = pigeonVar_list[5] as Map<String?, Any?>?
-      return PActivityInfo(schemaVersion, id, timestampMs, receivedAtMs, name, properties)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      schemaVersion,
-      id,
-      timestampMs,
-      receivedAtMs,
-      name,
-      properties,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as PActivityInfo
-    return NuxieBridgePigeonUtils.deepEquals(this.schemaVersion, other.schemaVersion) && NuxieBridgePigeonUtils.deepEquals(this.id, other.id) && NuxieBridgePigeonUtils.deepEquals(this.timestampMs, other.timestampMs) && NuxieBridgePigeonUtils.deepEquals(this.receivedAtMs, other.receivedAtMs) && NuxieBridgePigeonUtils.deepEquals(this.name, other.name) && NuxieBridgePigeonUtils.deepEquals(this.properties, other.properties)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.schemaVersion)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.id)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.timestampMs)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.receivedAtMs)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.name)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.properties)
     return result
   }
 }
@@ -953,60 +829,50 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
       }
       131.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PFeatureConsumptionResult.fromList(it)
+          PSpendResult.fromList(it)
         }
       }
       132.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PFeatureUsageResult.fromList(it)
+          PFeatureSnapshot.fromList(it)
         }
       }
       133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PFeatureSnapshot.fromList(it)
+          PVersions.fromList(it)
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PVersions.fromList(it)
+          PExperienceRef.fromList(it)
         }
       }
       135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PExperienceRef.fromList(it)
+          PAppAction.fromList(it)
         }
       }
       136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PAppAction.fromList(it)
+          PPurchaseRequest.fromList(it)
         }
       }
       137.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PActivityInfo.fromList(it)
+          PRestoreRequest.fromList(it)
         }
       }
       138.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PPurchaseRequest.fromList(it)
+          PPurchaseResult.fromList(it)
         }
       }
       139.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PRestoreRequest.fromList(it)
-        }
-      }
-      140.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          PPurchaseResult.fromList(it)
-        }
-      }
-      141.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
           PRestoreResult.fromList(it)
         }
       }
-      142.toByte() -> {
+      140.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           PIntroductoryTerms.fromList(it)
         }
@@ -1024,52 +890,44 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
         stream.write(130)
         writeValue(stream, value.toList())
       }
-      is PFeatureConsumptionResult -> {
+      is PSpendResult -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is PFeatureUsageResult -> {
+      is PFeatureSnapshot -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is PFeatureSnapshot -> {
+      is PVersions -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is PVersions -> {
+      is PExperienceRef -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is PExperienceRef -> {
+      is PAppAction -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is PAppAction -> {
+      is PPurchaseRequest -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is PActivityInfo -> {
+      is PRestoreRequest -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is PPurchaseRequest -> {
+      is PPurchaseResult -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is PRestoreRequest -> {
+      is PRestoreResult -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is PPurchaseResult -> {
-        stream.write(140)
-        writeValue(stream, value.toList())
-      }
-      is PRestoreResult -> {
-        stream.write(141)
-        writeValue(stream, value.toList())
-      }
       is PIntroductoryTerms -> {
-        stream.write(142)
+        stream.write(140)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1084,17 +942,16 @@ interface PNuxieHostApi {
   fun restorePurchases(callback: (Result<PRestoreResult>) -> Unit)
   fun shutdown(callback: (Result<Unit>) -> Unit)
   fun identify(distinctId: String, userProperties: Map<String?, Any?>?, userPropertiesSetOnce: Map<String?, Any?>?, callback: (Result<Unit>) -> Unit)
-  fun reset(keepAnonymousId: Boolean, callback: (Result<Unit>) -> Unit)
+  fun reset(callback: (Result<Unit>) -> Unit)
   fun getDistinctId(callback: (Result<String>) -> Unit)
   fun getAnonymousId(callback: (Result<String>) -> Unit)
   fun getIsIdentified(callback: (Result<Boolean>) -> Unit)
   fun trigger(event: String, properties: Map<String?, Any?>?)
   fun dismiss(callback: (Result<Unit>) -> Unit)
-  fun setLocaleIdentifier(localeIdentifier: String?, callback: (Result<Unit>) -> Unit)
-  fun hasFeature(featureId: String, requiredBalance: Double, entityId: String?, policy: String, callback: (Result<PFeatureAccess>) -> Unit)
-  fun consumeFeature(featureId: String, quantity: Double, operationId: String, entityId: String?, callback: (Result<PFeatureConsumptionResult>) -> Unit)
-  fun useFeature(featureId: String, amount: Double, entityId: String?, metadata: Map<String?, Any?>?)
-  fun useFeatureAndWait(featureId: String, amount: Double, entityId: String?, setUsage: Boolean, metadata: Map<String?, Any?>?, callback: (Result<PFeatureUsageResult>) -> Unit)
+  fun navigate(url: String, callback: (Result<Boolean>) -> Unit)
+  fun hasFeature(featureId: String, requiredBalance: Long, refresh: Boolean, callback: (Result<PFeatureAccess>) -> Unit)
+  fun spendFeature(featureId: String, amount: Long, operation: String?, callback: (Result<PSpendResult>) -> Unit)
+  fun refreshFeatures(callback: (Result<Map<String?, PFeatureAccess?>>) -> Unit)
   fun completePurchase(requestId: String, result: PPurchaseResult)
   fun completeRestore(requestId: String, result: PRestoreResult)
 
@@ -1186,10 +1043,8 @@ interface PNuxieHostApi {
       run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.reset$separatedMessageChannelSuffix", codec)
         if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val keepAnonymousIdArg = args[0] as Boolean
-            api.reset(keepAnonymousIdArg) { result: Result<Unit> ->
+          channel.setMessageHandler { _, reply ->
+            api.reset{ result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(NuxieBridgePigeonUtils.wrapError(error))
@@ -1293,17 +1148,18 @@ interface PNuxieHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.setLocaleIdentifier$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.navigate$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val localeIdentifierArg = args[0] as String?
-            api.setLocaleIdentifier(localeIdentifierArg) { result: Result<Unit> ->
+            val urlArg = args[0] as String
+            api.navigate(urlArg) { result: Result<Boolean> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(NuxieBridgePigeonUtils.wrapError(error))
               } else {
-                reply.reply(NuxieBridgePigeonUtils.wrapResult(null))
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
               }
             }
           }
@@ -1317,10 +1173,9 @@ interface PNuxieHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val featureIdArg = args[0] as String
-            val requiredBalanceArg = args[1] as Double
-            val entityIdArg = args[2] as String?
-            val policyArg = args[3] as String
-            api.hasFeature(featureIdArg, requiredBalanceArg, entityIdArg, policyArg) { result: Result<PFeatureAccess> ->
+            val requiredBalanceArg = args[1] as Long
+            val refreshArg = args[2] as Boolean
+            api.hasFeature(featureIdArg, requiredBalanceArg, refreshArg) { result: Result<PFeatureAccess> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(NuxieBridgePigeonUtils.wrapError(error))
@@ -1335,15 +1190,14 @@ interface PNuxieHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.consumeFeature$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.spendFeature$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val featureIdArg = args[0] as String
-            val quantityArg = args[1] as Double
-            val operationIdArg = args[2] as String
-            val entityIdArg = args[3] as String?
-            api.consumeFeature(featureIdArg, quantityArg, operationIdArg, entityIdArg) { result: Result<PFeatureConsumptionResult> ->
+            val amountArg = args[1] as Long
+            val operationArg = args[2] as String?
+            api.spendFeature(featureIdArg, amountArg, operationArg) { result: Result<PSpendResult> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(NuxieBridgePigeonUtils.wrapError(error))
@@ -1358,37 +1212,10 @@ interface PNuxieHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.useFeature$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.refreshFeatures$separatedMessageChannelSuffix", codec)
         if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val featureIdArg = args[0] as String
-            val amountArg = args[1] as Double
-            val entityIdArg = args[2] as String?
-            val metadataArg = args[3] as Map<String?, Any?>?
-            val wrapped: List<Any?> = try {
-              api.useFeature(featureIdArg, amountArg, entityIdArg, metadataArg)
-              listOf(null)
-            } catch (exception: Throwable) {
-              NuxieBridgePigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.useFeatureAndWait$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val featureIdArg = args[0] as String
-            val amountArg = args[1] as Double
-            val entityIdArg = args[2] as String?
-            val setUsageArg = args[3] as Boolean
-            val metadataArg = args[4] as Map<String?, Any?>?
-            api.useFeatureAndWait(featureIdArg, amountArg, entityIdArg, setUsageArg, metadataArg) { result: Result<PFeatureUsageResult> ->
+          channel.setMessageHandler { _, reply ->
+            api.refreshFeatures{ result: Result<Map<String?, PFeatureAccess?>> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(NuxieBridgePigeonUtils.wrapError(error))
@@ -1457,23 +1284,6 @@ class PNuxieFlutterApi(private val binaryMessenger: BinaryMessenger, private val
     val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onFeatureSnapshot$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
     channel.send(listOf(snapshotArg)) {
-      if (it is List<*>) {
-        if (it.size > 1) {
-          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
-        } else {
-          callback(Result.success(Unit))
-        }
-      } else {
-        callback(Result.failure(NuxieBridgePigeonUtils.createConnectionError(channelName)))
-      } 
-    }
-  }
-  fun onActivity(activityArg: PActivityInfo, callback: (Result<Unit>) -> Unit)
-{
-    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onActivity$separatedMessageChannelSuffix"
-    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-    channel.send(listOf(activityArg)) {
       if (it is List<*>) {
         if (it.size > 1) {
           callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))

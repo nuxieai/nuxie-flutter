@@ -11,15 +11,32 @@ void main() {
         all: values,
       );
       values['later'] = const FeatureAccess(
+        featureId: 'later',
         allowed: true,
         unlimited: true,
-        type: FeatureType.boolean,
       );
       expect(snapshot.all, isEmpty);
       expect(snapshot.state, FeatureState.ready);
       expect(() => snapshot.all.clear(), throwsUnsupportedError);
     },
   );
+  test('FeatureAccess affordability and balance helpers reflect Sync semantics', () {
+    const metered = FeatureAccess(
+      featureId: 'credits',
+      allowed: true,
+      isMetered: true,
+      unlimited: false,
+      balance: 3,
+    );
+    expect(metered.hasAccess, isTrue);
+    expect(metered.hasBalance, isTrue);
+    expect(metered.canAfford(3), isTrue);
+    expect(metered.canAfford(4), isFalse);
+
+    const boolean = FeatureAccess(featureId: 'pro', allowed: true);
+    expect(boolean.hasAccess, isTrue);
+    expect(boolean.canAfford(10), isTrue);
+  });
   test('configuration compares native ownership and controller identity', () {
     const keys = NuxieApiKeys(ios: 'ios', android: 'android');
     const native = NuxieConfiguration(apiKeys: keys);
@@ -27,7 +44,12 @@ void main() {
       apiKeys: keys,
       billing: NuxieBilling.native(handling: PurchaseHandlingMode.observer),
     );
+    const noExperiences = NuxieConfiguration(
+      apiKeys: keys,
+      experiencesEnabled: false,
+    );
     expect(native.equivalentTo(const NuxieConfiguration(apiKeys: keys)), true);
     expect(native.equivalentTo(observer), false);
+    expect(native.equivalentTo(noExperiences), false);
   });
 }

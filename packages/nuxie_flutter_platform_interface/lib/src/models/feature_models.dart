@@ -1,61 +1,108 @@
 import 'package:flutter/foundation.dart';
 
-enum FeatureCheckPolicy { cacheFirst, remote }
-
-enum FeatureType { boolean, metered, creditSystem }
-
 class FeatureAccess {
   const FeatureAccess({
+    required this.featureId,
     required this.allowed,
-    required this.unlimited,
-    required this.type,
+    this.isMetered = false,
+    this.unlimited = false,
     this.balance,
+    this.endsAtMs,
+    this.staleAtMs,
   });
 
+  final String featureId;
   final bool allowed;
+  final bool isMetered;
   final bool unlimited;
-  final double? balance;
-  final FeatureType type;
+  final int? balance;
+  final int? endsAtMs;
+  final int? staleAtMs;
+
+  bool get hasAccess => allowed;
+  bool get hasBalance => unlimited || (balance ?? 0) > 0;
+  DateTime? get endsAt => endsAtMs == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(endsAtMs!, isUtc: true);
+  DateTime? get staleAt => staleAtMs == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(staleAtMs!, isUtc: true);
+
+  bool canAfford([int requiredBalance = 1]) {
+    if (!allowed) return false;
+    if (!isMetered || unlimited) return true;
+    return (balance ?? 0) >= (requiredBalance < 1 ? 1 : requiredBalance);
+  }
+
   @override
   bool operator ==(Object other) =>
       other is FeatureAccess &&
+      featureId == other.featureId &&
       allowed == other.allowed &&
+      isMetered == other.isMetered &&
       unlimited == other.unlimited &&
       balance == other.balance &&
-      type == other.type;
+      endsAtMs == other.endsAtMs &&
+      staleAtMs == other.staleAtMs;
+
   @override
-  int get hashCode => Object.hash(allowed, unlimited, balance, type);
+  int get hashCode => Object.hash(
+    featureId,
+    allowed,
+    isMetered,
+    unlimited,
+    balance,
+    endsAtMs,
+    staleAtMs,
+  );
 }
 
-class FeatureUsageInfo {
-  const FeatureUsageInfo({required this.current, this.limit, this.remaining});
-
-  final double current;
-  final double? limit;
-  final double? remaining;
-}
-
-class FeatureUsageResult {
-  const FeatureUsageResult({
-    required this.success,
+/// Authoritative server outcome for spending units of a metered feature.
+class SpendResult {
+  const SpendResult({
     required this.featureId,
-    required this.amountUsed,
-    this.message,
-    this.usage,
-    this.authoritativeAccess,
+    required this.operation,
+    required this.amount,
+    required this.spent,
+    this.reason,
+    required this.balance,
+    required this.unlimited,
   });
 
-  final bool success;
   final String featureId;
-  final double amountUsed;
-  final String? message;
-  final FeatureUsageInfo? usage;
-  final FeatureAccess? authoritativeAccess;
+  final String operation;
+  final int amount;
+  final bool spent;
+  final String? reason;
+  final int balance;
+  final bool unlimited;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpendResult &&
+      featureId == other.featureId &&
+      operation == other.operation &&
+      amount == other.amount &&
+      spent == other.spent &&
+      reason == other.reason &&
+      balance == other.balance &&
+      unlimited == other.unlimited;
+
+  @override
+  int get hashCode => Object.hash(
+    featureId,
+    operation,
+    amount,
+    spent,
+    reason,
+    balance,
+    unlimited,
+  );
 }
 
 enum FeatureState { unknown, reconciling, ready }
 
-/// One immutable native publication. This map is globally scoped.
+/// One immutable native publication.
 final class NuxieFeatureSnapshot {
   NuxieFeatureSnapshot({
     required this.state,
@@ -91,32 +138,4 @@ final class NativeFeatureSnapshot {
   final int identityGeneration;
   final int revision;
   final NuxieFeatureSnapshot value;
-}
-
-/// A committed decision; accepted remains true when the final unit was spent.
-class FeatureConsumptionResult {
-  const FeatureConsumptionResult({
-    required this.operationId,
-    required this.customerId,
-    required this.featureId,
-    this.occurredAtMs,
-    required this.accepted,
-    required this.code,
-    required this.quantity,
-    this.balance,
-    required this.unlimited,
-    required this.active,
-    required this.idempotentReplay,
-  });
-  final String operationId;
-  final String customerId;
-  final String featureId;
-  final double? occurredAtMs;
-  final bool accepted;
-  final String code;
-  final double quantity;
-  final double? balance;
-  final bool unlimited;
-  final bool active;
-  final bool idempotentReplay;
 }

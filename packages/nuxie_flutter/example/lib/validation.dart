@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:nuxie_flutter/nuxie_flutter.dart';
 
 /// Runs against the real native SDK and the app/environment configured by the Lab.
-/// Use a disposable development customer: this changes identity and reports usage.
+/// Use a disposable development customer: this changes identity and spends usage.
 Future<void> validateSdk(
   NuxieClient client,
   NuxieConfiguration configuration,
@@ -10,8 +10,6 @@ Future<void> validateSdk(
   required String event,
   required String featureId,
   String? customerId,
-  String? entityA,
-  String? entityB,
   String? expectedAppAction,
 }) async {
   void check(bool condition, String message) {
@@ -46,10 +44,7 @@ Future<void> validateSdk(
   }
 
   await waitForReady();
-  report("PASS: Native profile admitted");
-  await client.setLocaleIdentifier('en-GB');
-  await client.setLocaleIdentifier(null);
-  report('PASS: Locale override and clear');
+  report('PASS: Native Sync facts admitted');
   final customer =
       customerId ?? 'flutter-lab-${DateTime.now().microsecondsSinceEpoch}';
   await client.identify(customer, userProperties: {'validation': true});
@@ -58,114 +53,37 @@ Future<void> validateSdk(
     'Identify updates native customer',
   );
   await waitForReady();
-  report("PASS: Identified profile is ready");
+  report('PASS: Identified customer facts are ready');
 
   final access = await client.hasFeature(
     featureId,
     requiredBalance: 1,
-    policy: FeatureCheckPolicy.remote,
+    refresh: true,
   );
   report(
-    'PASS: Remote Feature query returned ${access.allowed}, balance ${access.balance}',
+    'PASS: Fresh Feature query returned allowed=${access.allowed}, balance=${access.balance}',
   );
-  if (entityA != null && entityB != null) {
-    final a = await client.hasFeature(featureId, entityId: entityA);
-    final b = await client.hasFeature(featureId, entityId: entityB);
-    check(
-      a.allowed && a.balance == 100 && b.balance == 100,
-      'Both assigned entities have 100 credits',
-    );
-    final operationId =
-        'flutter-final-${DateTime.now().microsecondsSinceEpoch}';
-    final finalUnit = await client.consumeFeature(
-      featureId,
-      quantity: 100,
-      operationId: operationId,
-      entityId: entityA,
-    );
-    check(
-      finalUnit.accepted && !finalUnit.active && finalUnit.balance == 0,
-      'Final credit consumption accepted with zero remaining',
-    );
-    check(
-      finalUnit.customerId == customer &&
-          finalUnit.featureId == featureId &&
-          finalUnit.occurredAtMs != null,
-      'Receipt preserves customer, Feature, and commit time',
-    );
-    final replay = await client.consumeFeature(
-      featureId,
-      quantity: 100,
-      operationId: operationId,
-      entityId: entityA,
-    );
-    check(
-      replay.accepted &&
-          replay.idempotentReplay &&
-          replay.balance == 0 &&
-          replay.occurredAtMs == finalUnit.occurredAtMs,
-      'Same operation replays without another spend',
-    );
-    final denied = await client.consumeFeature(
-      featureId,
-      operationId: '$operationId-empty',
-      entityId: entityA,
-    );
-    check(!denied.accepted, 'Empty entity cannot spend another credit');
-    final untouched = await client.hasFeature(
-      featureId,
-      entityId: entityB,
-      policy: FeatureCheckPolicy.remote,
-    );
-    check(untouched.balance == 100, 'Entity B retains its assigned credits');
-    final unknown = await client.hasFeature(
-      featureId,
-      entityId: 'unknown-entity',
-      policy: FeatureCheckPolicy.remote,
-    );
-    check(!unknown.allowed, 'Unknown entity is denied');
-    await client.useFeatureAndWait(featureId, amount: 20, entityId: entityB);
-    final increased = await client.useFeatureAndWait(
-      featureId,
-      amount: 25,
-      entityId: entityB,
-      setUsage: true,
-    );
-    check(
-      increased.success && increased.authoritativeAccess?.balance == 75,
-      'Cumulative report charges only the increase',
-    );
-    final lower = await client.useFeatureAndWait(
-      featureId,
-      amount: 10,
-      entityId: entityB,
-      setUsage: true,
-    );
-    check(
-      lower.success && lower.authoritativeAccess?.balance == 75,
-      'Lower cumulative report restores no credits',
-    );
-  } else {
-    final usage = await client.useFeatureAndWait(
-      featureId,
-      amount: 1,
-      metadata: {'source': 'flutter_sdk_lab_validation'},
-    );
-    check(
-      usage.featureId == featureId,
-      'Usage receipt preserves Feature identity',
-    );
-    report('Usage committed=${usage.success}, amount=${usage.amountUsed}');
-  }
+  final operationId = 'flutter-spend-${DateTime.now().microsecondsSinceEpoch}';
+  final spend = await client.spendFeature(
+    featureId,
+    amount: 1,
+    operation: operationId,
+  );
+  check(
+    spend.featureId == featureId && spend.operation == operationId,
+    'Spend receipt preserves Feature and operation identity',
+  );
+  report('Spend spent=${spend.spent}, balance=${spend.balance}');
+  final refreshed = await client.refreshFeatures();
+  report('PASS: Refreshed ${refreshed.length} features');
+
   final appAction = expectedAppAction == null
       ? null
       : client.appActions
             .firstWhere((action) => action.name == expectedAppAction)
             .timeout(const Duration(minutes: 2));
   await client.trigger(event, properties: {'source': 'sdk_lab_validation'});
-  report(
-    'PASS: Authored event invoked; inspect presentation and activity separately',
-  );
+  report('PASS: Authored event invoked');
   if (appAction != null) {
     await appAction;
     report('PASS: Authored App Action delivered: $expectedAppAction');
@@ -173,16 +91,16 @@ Future<void> validateSdk(
     await Future<void>.delayed(const Duration(seconds: 3));
   }
   await client.dismiss();
-  await client.reset(keepAnonymousId: true);
+  await client.reset();
   check(!await client.getIsIdentified(), 'Reset clears identified state');
   check(
-    await client.getAnonymousId() == anonymous,
-    'Reset retains requested anonymous identity',
+    await client.getAnonymousId() != anonymous,
+    'Reset mints a fresh anonymous identity',
   );
   await waitForReady();
   await client.identify(customer);
   await waitForReady();
-  report("PASS: Reset and reidentify restore profile readiness");
+  report('PASS: Reset and reidentify restore Sync readiness');
   await client.shutdown();
   check(
     !client.isConfigured && client.features.value.state == FeatureState.unknown,

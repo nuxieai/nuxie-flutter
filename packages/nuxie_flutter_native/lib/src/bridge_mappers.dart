@@ -15,7 +15,7 @@ PConfigureRequest toConfigureRequest({
   usingPurchaseController: usingPurchaseController,
   environment: options.environment.name,
   logLevel: options.logLevel.name,
-  localeIdentifier: options.localeIdentifier,
+  experiencesEnabled: options.experiencesEnabled,
   purchaseHandlingMode: options.billing is NativeBilling
       ? (options.billing as NativeBilling).handling.name
       : 'full',
@@ -33,46 +33,34 @@ T requiredField<T>(T? value, String name) {
 
 FeatureAccess fromFeatureAccess(PFeatureAccess value) {
   return FeatureAccess(
+    featureId: requiredField(value.featureId, 'featureId'),
     allowed: requiredField(value.allowed, 'allowed'),
+    isMetered: requiredField(value.isMetered, 'isMetered'),
     unlimited: requiredField(value.unlimited, 'unlimited'),
     balance: value.balance,
-    type: FeatureType.values.byName(requiredField(value.type, 'type')),
+    endsAtMs: value.endsAtMs,
+    staleAtMs: value.staleAtMs,
   );
 }
 
-FeatureConsumptionResult fromFeatureConsumptionResult(
-  PFeatureConsumptionResult value,
-) => FeatureConsumptionResult(
-  operationId: requiredField(value.operationId, 'operationId'),
-  customerId: requiredField(value.customerId, 'customerId'),
+SpendResult fromSpendResult(PSpendResult value) => SpendResult(
   featureId: requiredField(value.featureId, 'featureId'),
-  occurredAtMs: value.occurredAtMs,
-  accepted: requiredField(value.accepted, 'accepted'),
-  code: requiredField(value.code, 'code'),
-  quantity: requiredField(value.quantity, 'quantity'),
-  balance: value.balance,
+  operation: requiredField(value.operation, 'operation'),
+  amount: requiredField(value.amount, 'amount'),
+  spent: requiredField(value.spent, 'spent'),
+  reason: value.reason,
+  balance: requiredField(value.balance, 'balance'),
   unlimited: requiredField(value.unlimited, 'unlimited'),
-  active: requiredField(value.active, 'active'),
-  idempotentReplay: requiredField(value.idempotentReplay, 'idempotentReplay'),
 );
 
-FeatureUsageResult fromFeatureUsageResult(PFeatureUsageResult value) {
-  final usage = value.usageCurrent == null
-      ? null
-      : FeatureUsageInfo(
-          current: value.usageCurrent!,
-          limit: value.usageLimit,
-          remaining: value.usageRemaining,
-        );
-  return FeatureUsageResult(
-    success: requiredField(value.success, 'success'),
-    featureId: requiredField(value.featureId, 'featureId'),
-    amountUsed: requiredField(value.amountUsed, 'amountUsed'),
-    message: value.message,
-    usage: usage,
-    authoritativeAccess: value.authoritativeAccess == null
-        ? null
-        : fromFeatureAccess(value.authoritativeAccess!),
+Map<String, FeatureAccess> fromFeatureMap(Map<String?, PFeatureAccess?> values) {
+  return Map.unmodifiable(
+    values.map(
+      (key, access) => MapEntry(
+        requiredField(key, 'featureId'),
+        fromFeatureAccess(requiredField(access, 'access')),
+      ),
+    ),
   );
 }
 
@@ -86,12 +74,7 @@ NativeFeatureSnapshot fromFeatureSnapshot(PFeatureSnapshot value) =>
       revision: requiredField(value.revision, 'revision'),
       value: NuxieFeatureSnapshot(
         state: FeatureState.values.byName(requiredField(value.state, 'state')),
-        all: requiredField(value.all, 'all').map(
-          (key, access) => MapEntry(
-            requiredField(key, 'featureId'),
-            fromFeatureAccess(requiredField(access, 'access')),
-          ),
-        ),
+        all: fromFeatureMap(requiredField(value.all, 'all')),
       ),
     );
 
@@ -105,17 +88,6 @@ RestoreResult fromRestoreResult(PRestoreResult value) => switch (value.type) {
   ),
 };
 
-NuxieActivityInfo fromActivityInfo(PActivityInfo value) {
-  return NuxieActivityInfo(
-    schemaVersion: requiredField(value.schemaVersion, 'schemaVersion'),
-    id: requiredField(value.id, 'id'),
-    timestampMs: requiredField(value.timestampMs, 'timestampMs'),
-    receivedAtMs: requiredField(value.receivedAtMs, 'receivedAtMs'),
-    name: requiredField(value.name, 'name'),
-    properties: _scalarMap(value.properties),
-  );
-}
-
 NuxieAppAction fromAppAction(PAppAction value) {
   final experience = value.experience;
   if (experience == null) {
@@ -127,7 +99,6 @@ NuxieAppAction fromAppAction(PAppAction value) {
     experience: ExperienceRef(
       experienceId: requiredField(experience.experienceId, 'experienceId'),
       experienceVersion: experience.experienceVersion,
-      journeyId: experience.journeyId,
     ),
   );
 }

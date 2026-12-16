@@ -4,8 +4,6 @@ import ai.nuxie.sdk.AppAction
 import ai.nuxie.sdk.AppActionValue
 import ai.nuxie.sdk.LogLevel
 import ai.nuxie.sdk.Nuxie
-import ai.nuxie.sdk.NuxieActivityInfo
-import ai.nuxie.sdk.NuxieActivityValue
 import ai.nuxie.sdk.NuxieConfiguration
 import ai.nuxie.sdk.NuxieEnvironment
 import ai.nuxie.sdk.NuxieListener
@@ -15,25 +13,23 @@ import ai.nuxie.sdk.billing.PurchaseResult
 import ai.nuxie.sdk.billing.RestoreResult
 import ai.nuxie.sdk.billing.StoreProduct
 import ai.nuxie.sdk.features.FeatureAccess
-import ai.nuxie.sdk.features.FeatureCheckPolicy
-import ai.nuxie.sdk.features.FeatureType
-import ai.nuxie.sdk.features.FeatureUsageResult
-import android.content.Context
+import ai.nuxie.sdk.features.FeatureInfo
+import ai.nuxie.sdk.features.SpendResult
 import android.app.Activity
+import android.content.Context
+import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
-import io.flutter.embedding.engine.plugins.FlutterPlugin
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
@@ -58,10 +54,6 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     },
   )
   private val sdkListener = object : NuxieListener {
-    override fun onActivityEmitted(sdk: Nuxie, info: NuxieActivityInfo) {
-      scope.launch { flutterApi?.onActivity(info.toPigeon()) { } }
-    }
-
     override fun onAppActionRequested(sdk: Nuxie, action: AppAction) {
       scope.launch { flutterApi?.onAppAction(action.toPigeon()) { } }
     }
@@ -97,11 +89,23 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     runCatching {
       val apiKey = requireNotNull(request.apiKey).also { require(it.isNotBlank()) }
       val session = requireNotNull(request.session)
-      if (owner != null && owner !== this) throw FlutterError("engineAlreadyAttached", "Nuxie is owned by another engine", null)
-      val key = listOf(apiKey, request.environment, request.logLevel, request.localeIdentifier,
-        request.purchaseHandlingMode, request.usingPurchaseController)
-      if (configurationKey != null && configurationKey != key) throw FlutterError("alreadyConfigured", "Shutdown before changing configuration", null)
-      if (Nuxie.isSetup && configurationKey == null) throw FlutterError("alreadyConfigured", "Native SDK was configured outside this bridge", null)
+      if (owner != null && owner !== this) {
+        throw FlutterError("engineAlreadyAttached", "Nuxie is owned by another engine", null)
+      }
+      val key = listOf(
+        apiKey,
+        request.environment,
+        request.logLevel,
+        request.experiencesEnabled ?: true,
+        request.purchaseHandlingMode,
+        request.usingPurchaseController,
+      )
+      if (configurationKey != null && configurationKey != key) {
+        throw FlutterError("alreadyConfigured", "Shutdown before changing configuration", null)
+      }
+      if (Nuxie.isSetup && configurationKey == null) {
+        throw FlutterError("alreadyConfigured", "Native SDK was configured outside this bridge", null)
+      }
       owner = this
       purchaseBridge.cancelPending("session_replaced")
       snapshotJob?.cancel()
@@ -110,19 +114,27 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
       if ((applicationContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
         configureDevelopmentHost?.invoke(config)
       }
-      if (Nuxie.isSetup) Nuxie.setPurchaseDelegate(config.purchaseDelegate)
-      else Nuxie.setup(activity ?: applicationContext, config)
+      if (Nuxie.isSetup) {
+        Nuxie.setPurchaseDelegate(config.purchaseDelegate)
+      } else {
+        Nuxie.setup(activity ?: applicationContext, config)
+      }
       configurationKey = key
       snapshotJob = scope.launch {
         Nuxie.features.snapshot.collect { value ->
-          flutterApi?.onFeatureSnapshot(PFeatureSnapshot(
-            session = session, identityGeneration = value.identityGeneration,
-            revision = value.revision, state = when (value.state) {
-              ai.nuxie.sdk.features.FeatureInfo.State.Unknown -> "unknown"
-              ai.nuxie.sdk.features.FeatureInfo.State.Ready -> "ready"
-              ai.nuxie.sdk.features.FeatureInfo.State.Reconciling -> "reconciling"
-            }, all = value.all.mapValues { it.value.toPigeon() }
-          )) { }
+          flutterApi?.onFeatureSnapshot(
+            PFeatureSnapshot(
+              session = session,
+              identityGeneration = value.identityGeneration,
+              revision = value.revision,
+              state = when (value.state) {
+                FeatureInfo.State.Unknown -> "unknown"
+                FeatureInfo.State.Ready -> "ready"
+                FeatureInfo.State.Reconciling -> "reconciling"
+              },
+              all = value.all.entries.associate { (k, v) -> k as String? to v.toPigeon() as PFeatureAccess? },
+            ),
+          ) { }
         }
       }
       PVersions(Nuxie.version, 2)
@@ -138,11 +150,13 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
 
   override fun restorePurchases(callback: (Result<PRestoreResult>) -> Unit) {
     scope.launch {
-      runCatching { when (Nuxie.restorePurchases()) {
-        RestoreResult.Restored -> PRestoreResult(type = "restored")
-        RestoreResult.NoPurchases -> PRestoreResult(type = "no_purchases")
-        is RestoreResult.Failed -> PRestoreResult(type = "failed", message = "restoreFailed")
-      } }.let(callback)
+      runCatching {
+        when (Nuxie.restorePurchases()) {
+          RestoreResult.Restored -> PRestoreResult(type = "restored")
+          RestoreResult.NoPurchases -> PRestoreResult(type = "no_purchases")
+          is RestoreResult.Failed -> PRestoreResult(type = "failed", message = "restoreFailed")
+        }
+      }.let(callback)
     }
   }
 
@@ -153,7 +167,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     purchaseBridge.cancelPending("sdk_shutdown")
     scope.launch {
       runCatching {
-        withContext(Dispatchers.Default) { Nuxie.shutdown() }
+        Nuxie.shutdownAndAwait()
         if (Nuxie.listener === sdkListener) {
           Nuxie.listener = null
         }
@@ -182,10 +196,12 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     }.onFailure { callback(Result.failure(it)) }
   }
 
-  override fun reset(keepAnonymousId: Boolean, callback: (Result<Unit>) -> Unit) {
-    runCatching { Nuxie.reset(keepAnonymousId) }
-      .onSuccess { callback(Result.success(Unit)) }
-      .onFailure { callback(Result.failure(it)) }
+  override fun reset(callback: (Result<Unit>) -> Unit) {
+    scope.launch {
+      runCatching { Nuxie.reset() }
+        .onSuccess { callback(Result.success(Unit)) }
+        .onFailure { callback(Result.failure(it)) }
+    }
   }
 
   override fun getDistinctId(callback: (Result<String>) -> Unit) {
@@ -212,85 +228,52 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     }
   }
 
-  override fun setLocaleIdentifier(
-    localeIdentifier: String?,
-    callback: (Result<Unit>) -> Unit,
-  ) {
-    scope.launch {
-      runCatching { Nuxie.setLocaleIdentifier(localeIdentifier) }
-        .onSuccess { callback(Result.success(Unit)) }
-        .onFailure { callback(Result.failure(it)) }
-    }
+  override fun navigate(url: String, callback: (Result<Boolean>) -> Unit) {
+    runCatching { Nuxie.navigate(url) }.let(callback)
   }
 
   override fun hasFeature(
     featureId: String,
-    requiredBalance: Double,
-    entityId: String?,
-    policy: String,
+    requiredBalance: Long,
+    refresh: Boolean,
     callback: (Result<PFeatureAccess>) -> Unit,
   ) {
     scope.launch {
       runCatching {
         Nuxie.hasFeature(
           featureId = featureId,
-          requiredBalance = requiredBalance,
-          entityId = entityId,
-          policy = if (policy == "remote") {
-            FeatureCheckPolicy.REMOTE
-          } else {
-            FeatureCheckPolicy.CACHE_FIRST
-          },
+          requiredBalance = requiredBalance.toInt(),
+          refresh = refresh,
         ).toPigeon()
       }.onSuccess { callback(Result.success(it)) }
         .onFailure { callback(Result.failure(it)) }
     }
   }
 
-  override fun consumeFeature(featureId: String, quantity: Double, operationId: String, entityId: String?,
-    callback: (Result<PFeatureConsumptionResult>) -> Unit) {
+  override fun spendFeature(
+    featureId: String,
+    amount: Long,
+    operation: String?,
+    callback: (Result<PSpendResult>) -> Unit,
+  ) {
     scope.launch {
       runCatching {
-        val result = Nuxie.consumeFeature(featureId, quantity, operationId, entityId)
-        PFeatureConsumptionResult(operationId = result.operationId,
-          customerId = result.customerId, featureId = result.featureId, occurredAtMs = result.occurredAtMs?.toDouble(), accepted = result.accepted, code = result.code,
-          quantity = result.quantity, balance = result.balance, unlimited = result.unlimited,
-          active = result.active, idempotentReplay = result.idempotentReplay)
-      }.onSuccess { callback(Result.success(it)) }.onFailure { callback(Result.failure(it)) }
+        Nuxie.spendFeature(
+          featureId = featureId,
+          amount = amount.toInt(),
+          operationId = operation,
+        ).toPigeon()
+      }.onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(it)) }
     }
   }
 
-  override fun useFeature(
-    featureId: String,
-    amount: Double,
-    entityId: String?,
-    metadata: Map<String?, Any?>?,
-  ) {
-    Nuxie.useFeature(
-      featureId = featureId,
-      amount = amount,
-      entityId = entityId,
-      metadata = metadata.stringKeyed(),
-    )
-  }
-
-  override fun useFeatureAndWait(
-    featureId: String,
-    amount: Double,
-    entityId: String?,
-    setUsage: Boolean,
-    metadata: Map<String?, Any?>?,
-    callback: (Result<PFeatureUsageResult>) -> Unit,
-  ) {
+  override fun refreshFeatures(callback: (Result<Map<String?, PFeatureAccess?>>) -> Unit) {
     scope.launch {
       runCatching {
-        Nuxie.useFeatureAndWait(
-          featureId = featureId,
-          amount = amount,
-          entityId = entityId,
-          setUsage = setUsage,
-          metadata = metadata.stringKeyed(),
-        ).toPigeon()
+        Nuxie.refreshFeatures().entries.associate { (k, v) ->
+          k as String? to v.toPigeon() as PFeatureAccess?
+        }
       }.onSuccess { callback(Result.success(it)) }
         .onFailure { callback(Result.failure(it)) }
     }
@@ -314,13 +297,14 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
       NuxieEnvironment.PRODUCTION
     }
     logLevel = when (request.logLevel) {
-      "verbose", "debug" -> LogLevel.DEBUG
+      "verbose" -> LogLevel.VERBOSE
+      "debug" -> LogLevel.DEBUG
       "info" -> LogLevel.INFO
       "error" -> LogLevel.ERROR
       "none" -> LogLevel.NONE
       else -> LogLevel.WARN
     }
-    request.localeIdentifier?.let { localeIdentifier = it }
+    experiencesEnabled = request.experiencesEnabled ?: true
     purchaseHandlingMode = if (request.purchaseHandlingMode == "observer") {
       PurchaseHandlingMode.APP_MANAGED
     } else {
@@ -336,43 +320,24 @@ private fun Map<String?, Any?>?.stringKeyed(): Map<String, Any?>? =
   this?.entries?.mapNotNull { (key, value) -> key?.let { it to value } }?.toMap()
 
 private fun FeatureAccess.toPigeon(): PFeatureAccess = PFeatureAccess(
-  allowed = allowed,
-  unlimited = unlimited,
-  balance = balance,
-  type = when (type) {
-    FeatureType.BOOLEAN -> "boolean"
-    FeatureType.METERED -> "metered"
-    FeatureType.CREDIT_SYSTEM -> "creditSystem"
-  },
-)
-
-private fun FeatureUsageResult.toPigeon(): PFeatureUsageResult = PFeatureUsageResult(
-  success = success,
   featureId = featureId,
-  amountUsed = amountUsed,
-  message = message,
-  usageCurrent = usage?.current,
-  usageLimit = usage?.limit,
-  usageRemaining = usage?.remaining,
-  authoritativeAccess = authoritativeAccess?.toPigeon(),
+  allowed = allowed,
+  isMetered = isMetered,
+  unlimited = unlimited,
+  balance = balance?.toLong(),
+  endsAtMs = endsAtMillis,
+  staleAtMs = staleAtMillis,
 )
 
-private fun NuxieActivityInfo.toPigeon(): PActivityInfo = PActivityInfo(
-  schemaVersion = NuxieActivityInfo.SCHEMA_VERSION.toLong(),
-  id = id,
-  timestampMs = timestampMillis,
-  receivedAtMs = receivedAtMillis,
-  name = name,
-  properties = properties.mapValues { (_, value) -> value.bridgeValue },
+private fun SpendResult.toPigeon(): PSpendResult = PSpendResult(
+  featureId = featureId,
+  operation = operation,
+  amount = amount.toLong(),
+  spent = spent,
+  reason = reason,
+  balance = balance.toLong(),
+  unlimited = unlimited,
 )
-
-private val NuxieActivityValue.bridgeValue: Any
-  get() = when (this) {
-    is NuxieActivityValue.String -> value
-    is NuxieActivityValue.Int -> value
-    is NuxieActivityValue.Double -> value
-    is NuxieActivityValue.Bool -> value
-  }
 
 private fun AppAction.toPigeon(): PAppAction = PAppAction(
   name = name,
@@ -380,7 +345,6 @@ private fun AppAction.toPigeon(): PAppAction = PAppAction(
   experience = PExperienceRef(
     experienceId = experience.experienceId,
     experienceVersion = experience.experienceVersion,
-    journeyId = experience.journeyId,
   ),
 )
 
