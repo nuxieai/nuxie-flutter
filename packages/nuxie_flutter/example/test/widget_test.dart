@@ -13,7 +13,7 @@ void main() {
       await tester.tap(find.text('Features'));
       await tester.pumpAndSettle();
       expect(find.text('Native state: unknown'), findsOneWidget);
-      expect(find.text('Consume & wait'), findsOneWidget);
+      expect(find.text('Spend feature'), findsOneWidget);
     },
   );
 }

@@ -10,46 +10,30 @@ abstract interface class NuxieClient {
   bool get isConfigured;
   NuxieVersions get versions;
   ValueListenable<NuxieFeatureSnapshot> get features;
-  Stream<NuxieActivityInfo> get activities;
   Stream<NuxieAppAction> get appActions;
   Future<void> identify(
     String distinctId, {
     Map<String, Object?>? userProperties,
     Map<String, Object?>? userPropertiesSetOnce,
   });
-  Future<void> reset({bool keepAnonymousId = false});
+  Future<void> reset();
   Future<String> getDistinctId();
   Future<String> getAnonymousId();
   Future<bool> getIsIdentified();
   Future<void> trigger(String event, {Map<String, Object?>? properties});
   Future<void> dismiss();
-  Future<void> setLocaleIdentifier(String? localeIdentifier);
+  Future<bool> navigate(String url);
   Future<FeatureAccess> hasFeature(
     String featureId, {
-    double requiredBalance = 1,
-    String? entityId,
-    FeatureCheckPolicy policy = FeatureCheckPolicy.cacheFirst,
+    int requiredBalance = 1,
+    bool refresh = false,
   });
-  Future<FeatureConsumptionResult> consumeFeature(
+  Future<SpendResult> spendFeature(
     String featureId, {
-    double quantity = 1,
-    required String operationId,
-    String? entityId,
+    int amount = 1,
+    String? operation,
   });
-
-  Future<void> useFeature(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    Map<String, Object?>? metadata,
-  });
-  Future<FeatureUsageResult> useFeatureAndWait(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    bool setUsage = false,
-    Map<String, Object?>? metadata,
-  });
+  Future<Map<String, FeatureAccess>> refreshFeatures();
   Future<RestoreResult> restorePurchases();
   Future<void> shutdown();
 }
@@ -60,7 +44,6 @@ final class Nuxie implements NuxieClient {
   static final Nuxie instance = Nuxie._();
   NuxieFlutterPlatform? _platform;
   final _features = ValueNotifier(NuxieFeatureSnapshot.unknown());
-  final _activities = StreamController<NuxieActivityInfo>.broadcast();
   final _actions = StreamController<NuxieAppAction>.broadcast();
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   NuxieConfiguration? _configuration;
@@ -70,15 +53,13 @@ final class Nuxie implements NuxieClient {
   String? _session;
   int _revision = -1;
   int _identityGeneration = -1;
-  NuxieVersions _versions = const NuxieVersions(wrapper: '1.0.0');
+  NuxieVersions _versions = const NuxieVersions(wrapper: '0.11.0');
   @override
   bool get isConfigured => _configured;
   @override
   NuxieVersions get versions => _versions;
   @override
   ValueListenable<NuxieFeatureSnapshot> get features => _features;
-  @override
-  Stream<NuxieActivityInfo> get activities => _activities.stream;
   @override
   Stream<NuxieAppAction> get appActions => _actions.stream;
 
@@ -159,10 +140,6 @@ final class Nuxie implements NuxieClient {
           _identityGeneration = packet.identityGeneration;
           _features.value = packet.value;
         }, onError: _featuresError),
-        platform.activities.listen(
-          _activities.add,
-          onError: _activities.addError,
-        ),
         platform.appActions.listen(_actions.add, onError: _actions.addError),
         platform.purchaseRequests.listen((request) {
           unawaited(_purchase(platform, session, configuration, request));
@@ -176,7 +153,7 @@ final class Nuxie implements NuxieClient {
           apiKey: apiKey,
           options: configuration,
           usingPurchaseController: configuration.billing is ExternalBilling,
-          wrapperVersion: '1.0.0',
+          wrapperVersion: '0.11.0',
           session: session,
         ),
       );
@@ -304,8 +281,7 @@ final class Nuxie implements NuxieClient {
     ),
   );
   @override
-  Future<void> reset({bool keepAnonymousId = false}) =>
-      _call((p) => p.reset(keepAnonymousId: keepAnonymousId));
+  Future<void> reset() => _call((p) => p.reset());
   @override
   Future<String> getDistinctId() => _call((p) => p.getDistinctId());
   @override
@@ -313,7 +289,7 @@ final class Nuxie implements NuxieClient {
   @override
   Future<bool> getIsIdentified() => _call((p) => p.getIsIdentified());
 
-  /// Acknowledges invocation, not durable capture or Journey completion.
+  /// Acknowledges invocation, not durable capture or Experience presentation.
   @override
   Future<void> trigger(String event, {Map<String, Object?>? properties}) =>
       _call((p) {
@@ -325,66 +301,34 @@ final class Nuxie implements NuxieClient {
   @override
   Future<void> dismiss() => _call((p) => p.dismiss());
   @override
-  Future<void> setLocaleIdentifier(String? localeIdentifier) =>
-      _call((p) => p.setLocaleIdentifier(localeIdentifier));
+  Future<bool> navigate(String url) => _call((p) => p.navigate(_name(url)));
   @override
   Future<FeatureAccess> hasFeature(
     String featureId, {
-    double requiredBalance = 1,
-    String? entityId,
-    FeatureCheckPolicy policy = FeatureCheckPolicy.cacheFirst,
+    int requiredBalance = 1,
+    bool refresh = false,
   }) => _call(
     (p) => p.hasFeature(
       _name(featureId),
-      requiredBalance: _amount(requiredBalance),
-      entityId: entityId,
-      policy: policy,
+      requiredBalance: _positiveInt(requiredBalance, 'requiredBalance'),
+      refresh: refresh,
     ),
   );
   @override
-  Future<void> useFeature(
+  Future<SpendResult> spendFeature(
     String featureId, {
-    double amount = 1,
-    String? entityId,
-    Map<String, Object?>? metadata,
+    int amount = 1,
+    String? operation,
   }) => _call(
-    (p) => p.useFeature(
+    (p) => p.spendFeature(
       _name(featureId),
-      amount: _quantity(amount),
-      entityId: entityId,
-      metadata: _json(metadata),
+      amount: _positiveInt(amount, 'amount'),
+      operation: operation == null ? null : _name(operation),
     ),
   );
   @override
-  Future<FeatureUsageResult> useFeatureAndWait(
-    String featureId, {
-    double amount = 1,
-    String? entityId,
-    bool setUsage = false,
-    Map<String, Object?>? metadata,
-  }) => _call(
-    (p) => p.useFeatureAndWait(
-      _name(featureId),
-      amount: _quantity(amount),
-      entityId: entityId,
-      setUsage: setUsage,
-      metadata: _json(metadata),
-    ),
-  );
-  @override
-  Future<FeatureConsumptionResult> consumeFeature(
-    String featureId, {
-    double quantity = 1,
-    required String operationId,
-    String? entityId,
-  }) => _call(
-    (p) => p.consumeFeature(
-      _name(featureId),
-      quantity: _quantity(quantity),
-      operationId: _name(operationId),
-      entityId: entityId,
-    ),
-  );
+  Future<Map<String, FeatureAccess>> refreshFeatures() =>
+      _call((p) => p.refreshFeatures());
 
   @override
   Future<RestoreResult> restorePurchases() =>
@@ -424,12 +368,12 @@ String _name(String value) {
   return value;
 }
 
-double _amount(double value) {
-  if (!value.isFinite || value < 0) {
+int _positiveInt(int value, String name) {
+  if (value <= 0 || value > 2147483647) {
     throw ArgumentError.value(
       value,
-      'amount',
-      'Must be finite and nonnegative',
+      name,
+      'Must be a positive 32-bit integer',
     );
   }
   return value;
@@ -466,18 +410,4 @@ Map<String, Object?>? _json(Map<String, Object?>? input) {
   return input == null
       ? null
       : copy(input, r'$', Set.identity()) as Map<String, Object?>;
-}
-
-double _quantity(double value) {
-  if (!value.isFinite ||
-      value <= 0 ||
-      value > 9007199254740991 ||
-      value.truncateToDouble() != value) {
-    throw ArgumentError.value(
-      value,
-      'quantity',
-      'Must be a positive exact integer',
-    );
-  }
-  return value;
 }

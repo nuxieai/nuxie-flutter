@@ -70,7 +70,10 @@ if name == 'flutter' and sys.argv[1:] == ['--version', '--machine']:
         result, commands = self.check('android')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([item['args'] for item in commands if item['command'] == 'sdk.py'], [['check'], ['build-native', '--platform', 'android']])
-        self.assertEqual([item['args'] for item in commands if item['command'] == 'gradlew'], [['--no-daemon', '--max-workers=2', ':app:assembleDebug']])
+        self.assertEqual([item['args'] for item in commands if item['command'] == 'gradlew'],
+                         [['--no-daemon', '--max-workers=2',
+                           '--init-script', str(self.root / 'scripts/gradle/prepared-native-sdk.init.gradle'),
+                           '-DnuxieFlutterRepoRoot=' + str(self.root), ':app:assembleDebug']])
         self.assertFalse(any(item['command'] == 'xcodebuild' or item['args'][:2] == ['build', 'ios'] for item in commands))
 
     def test_v2_android_honors_installed_single_gradle_worker(self):

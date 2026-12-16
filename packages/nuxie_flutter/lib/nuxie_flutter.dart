@@ -14,11 +14,7 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         NuxieFeatureSnapshot,
         FeatureState,
         FeatureAccess,
-        FeatureType,
-        FeatureUsageInfo,
-        FeatureUsageResult,
-        FeatureConsumptionResult,
-        FeatureCheckPolicy,
+        SpendResult,
         NuxiePurchaseController,
         NuxieStoreProduct,
         NuxieIntroductoryTerms,
@@ -35,5 +31,4 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         RestoreFailed,
         NuxieAppAction,
         ExperienceRef,
-        NuxieActivityInfo,
         NuxieException;

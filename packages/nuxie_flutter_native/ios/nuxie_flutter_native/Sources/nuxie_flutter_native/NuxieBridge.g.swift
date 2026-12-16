@@ -186,7 +186,7 @@ struct PConfigureRequest: Hashable {
   var usingPurchaseController: Bool? = nil
   var environment: String? = nil
   var logLevel: String? = nil
-  var localeIdentifier: String? = nil
+  var experiencesEnabled: Bool? = nil
   var purchaseHandlingMode: String? = nil
 
 
@@ -198,7 +198,7 @@ struct PConfigureRequest: Hashable {
     let usingPurchaseController: Bool? = nilOrValue(pigeonVar_list[3])
     let environment: String? = nilOrValue(pigeonVar_list[4])
     let logLevel: String? = nilOrValue(pigeonVar_list[5])
-    let localeIdentifier: String? = nilOrValue(pigeonVar_list[6])
+    let experiencesEnabled: Bool? = nilOrValue(pigeonVar_list[6])
     let purchaseHandlingMode: String? = nilOrValue(pigeonVar_list[7])
 
     return PConfigureRequest(
@@ -208,7 +208,7 @@ struct PConfigureRequest: Hashable {
       usingPurchaseController: usingPurchaseController,
       environment: environment,
       logLevel: logLevel,
-      localeIdentifier: localeIdentifier,
+      experiencesEnabled: experiencesEnabled,
       purchaseHandlingMode: purchaseHandlingMode
     )
   }
@@ -220,7 +220,7 @@ struct PConfigureRequest: Hashable {
       usingPurchaseController,
       environment,
       logLevel,
-      localeIdentifier,
+      experiencesEnabled,
       purchaseHandlingMode,
     ]
   }
@@ -228,7 +228,7 @@ struct PConfigureRequest: Hashable {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return deepEqualsNuxieBridge(lhs.session, rhs.session) && deepEqualsNuxieBridge(lhs.apiKey, rhs.apiKey) && deepEqualsNuxieBridge(lhs.wrapperVersion, rhs.wrapperVersion) && deepEqualsNuxieBridge(lhs.usingPurchaseController, rhs.usingPurchaseController) && deepEqualsNuxieBridge(lhs.environment, rhs.environment) && deepEqualsNuxieBridge(lhs.logLevel, rhs.logLevel) && deepEqualsNuxieBridge(lhs.localeIdentifier, rhs.localeIdentifier) && deepEqualsNuxieBridge(lhs.purchaseHandlingMode, rhs.purchaseHandlingMode)
+    return deepEqualsNuxieBridge(lhs.session, rhs.session) && deepEqualsNuxieBridge(lhs.apiKey, rhs.apiKey) && deepEqualsNuxieBridge(lhs.wrapperVersion, rhs.wrapperVersion) && deepEqualsNuxieBridge(lhs.usingPurchaseController, rhs.usingPurchaseController) && deepEqualsNuxieBridge(lhs.environment, rhs.environment) && deepEqualsNuxieBridge(lhs.logLevel, rhs.logLevel) && deepEqualsNuxieBridge(lhs.experiencesEnabled, rhs.experiencesEnabled) && deepEqualsNuxieBridge(lhs.purchaseHandlingMode, rhs.purchaseHandlingMode)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -239,201 +239,130 @@ struct PConfigureRequest: Hashable {
     deepHashNuxieBridge(value: usingPurchaseController, hasher: &hasher)
     deepHashNuxieBridge(value: environment, hasher: &hasher)
     deepHashNuxieBridge(value: logLevel, hasher: &hasher)
-    deepHashNuxieBridge(value: localeIdentifier, hasher: &hasher)
+    deepHashNuxieBridge(value: experiencesEnabled, hasher: &hasher)
     deepHashNuxieBridge(value: purchaseHandlingMode, hasher: &hasher)
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct PFeatureAccess: Hashable {
+  var featureId: String? = nil
   var allowed: Bool? = nil
+  var isMetered: Bool? = nil
   var unlimited: Bool? = nil
-  var balance: Double? = nil
-  var type: String? = nil
+  var balance: Int64? = nil
+  var endsAtMs: Int64? = nil
+  var staleAtMs: Int64? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> PFeatureAccess? {
-    let allowed: Bool? = nilOrValue(pigeonVar_list[0])
-    let unlimited: Bool? = nilOrValue(pigeonVar_list[1])
-    let balance: Double? = nilOrValue(pigeonVar_list[2])
-    let type: String? = nilOrValue(pigeonVar_list[3])
+    let featureId: String? = nilOrValue(pigeonVar_list[0])
+    let allowed: Bool? = nilOrValue(pigeonVar_list[1])
+    let isMetered: Bool? = nilOrValue(pigeonVar_list[2])
+    let unlimited: Bool? = nilOrValue(pigeonVar_list[3])
+    let balance: Int64? = nilOrValue(pigeonVar_list[4])
+    let endsAtMs: Int64? = nilOrValue(pigeonVar_list[5])
+    let staleAtMs: Int64? = nilOrValue(pigeonVar_list[6])
 
     return PFeatureAccess(
+      featureId: featureId,
       allowed: allowed,
+      isMetered: isMetered,
       unlimited: unlimited,
       balance: balance,
-      type: type
+      endsAtMs: endsAtMs,
+      staleAtMs: staleAtMs
     )
   }
   func toList() -> [Any?] {
     return [
+      featureId,
       allowed,
+      isMetered,
       unlimited,
       balance,
-      type,
+      endsAtMs,
+      staleAtMs,
     ]
   }
   static func == (lhs: PFeatureAccess, rhs: PFeatureAccess) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return deepEqualsNuxieBridge(lhs.allowed, rhs.allowed) && deepEqualsNuxieBridge(lhs.unlimited, rhs.unlimited) && deepEqualsNuxieBridge(lhs.balance, rhs.balance) && deepEqualsNuxieBridge(lhs.type, rhs.type)
+    return deepEqualsNuxieBridge(lhs.featureId, rhs.featureId) && deepEqualsNuxieBridge(lhs.allowed, rhs.allowed) && deepEqualsNuxieBridge(lhs.isMetered, rhs.isMetered) && deepEqualsNuxieBridge(lhs.unlimited, rhs.unlimited) && deepEqualsNuxieBridge(lhs.balance, rhs.balance) && deepEqualsNuxieBridge(lhs.endsAtMs, rhs.endsAtMs) && deepEqualsNuxieBridge(lhs.staleAtMs, rhs.staleAtMs)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("PFeatureAccess")
+    deepHashNuxieBridge(value: featureId, hasher: &hasher)
     deepHashNuxieBridge(value: allowed, hasher: &hasher)
+    deepHashNuxieBridge(value: isMetered, hasher: &hasher)
     deepHashNuxieBridge(value: unlimited, hasher: &hasher)
     deepHashNuxieBridge(value: balance, hasher: &hasher)
-    deepHashNuxieBridge(value: type, hasher: &hasher)
+    deepHashNuxieBridge(value: endsAtMs, hasher: &hasher)
+    deepHashNuxieBridge(value: staleAtMs, hasher: &hasher)
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct PFeatureConsumptionResult: Hashable {
-  var operationId: String? = nil
-  var customerId: String? = nil
+struct PSpendResult: Hashable {
   var featureId: String? = nil
-  var occurredAtMs: Double? = nil
-  var accepted: Bool? = nil
-  var code: String? = nil
-  var quantity: Double? = nil
-  var balance: Double? = nil
+  var operation: String? = nil
+  var amount: Int64? = nil
+  var spent: Bool? = nil
+  var reason: String? = nil
+  var balance: Int64? = nil
   var unlimited: Bool? = nil
-  var active: Bool? = nil
-  var idempotentReplay: Bool? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> PFeatureConsumptionResult? {
-    let operationId: String? = nilOrValue(pigeonVar_list[0])
-    let customerId: String? = nilOrValue(pigeonVar_list[1])
-    let featureId: String? = nilOrValue(pigeonVar_list[2])
-    let occurredAtMs: Double? = nilOrValue(pigeonVar_list[3])
-    let accepted: Bool? = nilOrValue(pigeonVar_list[4])
-    let code: String? = nilOrValue(pigeonVar_list[5])
-    let quantity: Double? = nilOrValue(pigeonVar_list[6])
-    let balance: Double? = nilOrValue(pigeonVar_list[7])
-    let unlimited: Bool? = nilOrValue(pigeonVar_list[8])
-    let active: Bool? = nilOrValue(pigeonVar_list[9])
-    let idempotentReplay: Bool? = nilOrValue(pigeonVar_list[10])
+  static func fromList(_ pigeonVar_list: [Any?]) -> PSpendResult? {
+    let featureId: String? = nilOrValue(pigeonVar_list[0])
+    let operation: String? = nilOrValue(pigeonVar_list[1])
+    let amount: Int64? = nilOrValue(pigeonVar_list[2])
+    let spent: Bool? = nilOrValue(pigeonVar_list[3])
+    let reason: String? = nilOrValue(pigeonVar_list[4])
+    let balance: Int64? = nilOrValue(pigeonVar_list[5])
+    let unlimited: Bool? = nilOrValue(pigeonVar_list[6])
 
-    return PFeatureConsumptionResult(
-      operationId: operationId,
-      customerId: customerId,
+    return PSpendResult(
       featureId: featureId,
-      occurredAtMs: occurredAtMs,
-      accepted: accepted,
-      code: code,
-      quantity: quantity,
+      operation: operation,
+      amount: amount,
+      spent: spent,
+      reason: reason,
       balance: balance,
-      unlimited: unlimited,
-      active: active,
-      idempotentReplay: idempotentReplay
+      unlimited: unlimited
     )
   }
   func toList() -> [Any?] {
     return [
-      operationId,
-      customerId,
       featureId,
-      occurredAtMs,
-      accepted,
-      code,
-      quantity,
+      operation,
+      amount,
+      spent,
+      reason,
       balance,
       unlimited,
-      active,
-      idempotentReplay,
     ]
   }
-  static func == (lhs: PFeatureConsumptionResult, rhs: PFeatureConsumptionResult) -> Bool {
+  static func == (lhs: PSpendResult, rhs: PSpendResult) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return deepEqualsNuxieBridge(lhs.operationId, rhs.operationId) && deepEqualsNuxieBridge(lhs.customerId, rhs.customerId) && deepEqualsNuxieBridge(lhs.featureId, rhs.featureId) && deepEqualsNuxieBridge(lhs.occurredAtMs, rhs.occurredAtMs) && deepEqualsNuxieBridge(lhs.accepted, rhs.accepted) && deepEqualsNuxieBridge(lhs.code, rhs.code) && deepEqualsNuxieBridge(lhs.quantity, rhs.quantity) && deepEqualsNuxieBridge(lhs.balance, rhs.balance) && deepEqualsNuxieBridge(lhs.unlimited, rhs.unlimited) && deepEqualsNuxieBridge(lhs.active, rhs.active) && deepEqualsNuxieBridge(lhs.idempotentReplay, rhs.idempotentReplay)
+    return deepEqualsNuxieBridge(lhs.featureId, rhs.featureId) && deepEqualsNuxieBridge(lhs.operation, rhs.operation) && deepEqualsNuxieBridge(lhs.amount, rhs.amount) && deepEqualsNuxieBridge(lhs.spent, rhs.spent) && deepEqualsNuxieBridge(lhs.reason, rhs.reason) && deepEqualsNuxieBridge(lhs.balance, rhs.balance) && deepEqualsNuxieBridge(lhs.unlimited, rhs.unlimited)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("PFeatureConsumptionResult")
-    deepHashNuxieBridge(value: operationId, hasher: &hasher)
-    deepHashNuxieBridge(value: customerId, hasher: &hasher)
+    hasher.combine("PSpendResult")
     deepHashNuxieBridge(value: featureId, hasher: &hasher)
-    deepHashNuxieBridge(value: occurredAtMs, hasher: &hasher)
-    deepHashNuxieBridge(value: accepted, hasher: &hasher)
-    deepHashNuxieBridge(value: code, hasher: &hasher)
-    deepHashNuxieBridge(value: quantity, hasher: &hasher)
+    deepHashNuxieBridge(value: operation, hasher: &hasher)
+    deepHashNuxieBridge(value: amount, hasher: &hasher)
+    deepHashNuxieBridge(value: spent, hasher: &hasher)
+    deepHashNuxieBridge(value: reason, hasher: &hasher)
     deepHashNuxieBridge(value: balance, hasher: &hasher)
     deepHashNuxieBridge(value: unlimited, hasher: &hasher)
-    deepHashNuxieBridge(value: active, hasher: &hasher)
-    deepHashNuxieBridge(value: idempotentReplay, hasher: &hasher)
-  }
-}
-
-/// Generated class from Pigeon that represents data sent in messages.
-struct PFeatureUsageResult: Hashable {
-  var success: Bool? = nil
-  var featureId: String? = nil
-  var amountUsed: Double? = nil
-  var message: String? = nil
-  var usageCurrent: Double? = nil
-  var usageLimit: Double? = nil
-  var usageRemaining: Double? = nil
-  var authoritativeAccess: PFeatureAccess? = nil
-
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> PFeatureUsageResult? {
-    let success: Bool? = nilOrValue(pigeonVar_list[0])
-    let featureId: String? = nilOrValue(pigeonVar_list[1])
-    let amountUsed: Double? = nilOrValue(pigeonVar_list[2])
-    let message: String? = nilOrValue(pigeonVar_list[3])
-    let usageCurrent: Double? = nilOrValue(pigeonVar_list[4])
-    let usageLimit: Double? = nilOrValue(pigeonVar_list[5])
-    let usageRemaining: Double? = nilOrValue(pigeonVar_list[6])
-    let authoritativeAccess: PFeatureAccess? = nilOrValue(pigeonVar_list[7])
-
-    return PFeatureUsageResult(
-      success: success,
-      featureId: featureId,
-      amountUsed: amountUsed,
-      message: message,
-      usageCurrent: usageCurrent,
-      usageLimit: usageLimit,
-      usageRemaining: usageRemaining,
-      authoritativeAccess: authoritativeAccess
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      success,
-      featureId,
-      amountUsed,
-      message,
-      usageCurrent,
-      usageLimit,
-      usageRemaining,
-      authoritativeAccess,
-    ]
-  }
-  static func == (lhs: PFeatureUsageResult, rhs: PFeatureUsageResult) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return deepEqualsNuxieBridge(lhs.success, rhs.success) && deepEqualsNuxieBridge(lhs.featureId, rhs.featureId) && deepEqualsNuxieBridge(lhs.amountUsed, rhs.amountUsed) && deepEqualsNuxieBridge(lhs.message, rhs.message) && deepEqualsNuxieBridge(lhs.usageCurrent, rhs.usageCurrent) && deepEqualsNuxieBridge(lhs.usageLimit, rhs.usageLimit) && deepEqualsNuxieBridge(lhs.usageRemaining, rhs.usageRemaining) && deepEqualsNuxieBridge(lhs.authoritativeAccess, rhs.authoritativeAccess)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("PFeatureUsageResult")
-    deepHashNuxieBridge(value: success, hasher: &hasher)
-    deepHashNuxieBridge(value: featureId, hasher: &hasher)
-    deepHashNuxieBridge(value: amountUsed, hasher: &hasher)
-    deepHashNuxieBridge(value: message, hasher: &hasher)
-    deepHashNuxieBridge(value: usageCurrent, hasher: &hasher)
-    deepHashNuxieBridge(value: usageLimit, hasher: &hasher)
-    deepHashNuxieBridge(value: usageRemaining, hasher: &hasher)
-    deepHashNuxieBridge(value: authoritativeAccess, hasher: &hasher)
   }
 }
 
@@ -528,40 +457,35 @@ struct PVersions: Hashable {
 struct PExperienceRef: Hashable {
   var experienceId: String? = nil
   var experienceVersion: String? = nil
-  var journeyId: String? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> PExperienceRef? {
     let experienceId: String? = nilOrValue(pigeonVar_list[0])
     let experienceVersion: String? = nilOrValue(pigeonVar_list[1])
-    let journeyId: String? = nilOrValue(pigeonVar_list[2])
 
     return PExperienceRef(
       experienceId: experienceId,
-      experienceVersion: experienceVersion,
-      journeyId: journeyId
+      experienceVersion: experienceVersion
     )
   }
   func toList() -> [Any?] {
     return [
       experienceId,
       experienceVersion,
-      journeyId,
     ]
   }
   static func == (lhs: PExperienceRef, rhs: PExperienceRef) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return deepEqualsNuxieBridge(lhs.experienceId, rhs.experienceId) && deepEqualsNuxieBridge(lhs.experienceVersion, rhs.experienceVersion) && deepEqualsNuxieBridge(lhs.journeyId, rhs.journeyId)
+    return deepEqualsNuxieBridge(lhs.experienceId, rhs.experienceId) && deepEqualsNuxieBridge(lhs.experienceVersion, rhs.experienceVersion)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("PExperienceRef")
     deepHashNuxieBridge(value: experienceId, hasher: &hasher)
     deepHashNuxieBridge(value: experienceVersion, hasher: &hasher)
-    deepHashNuxieBridge(value: journeyId, hasher: &hasher)
   }
 }
 
@@ -603,62 +527,6 @@ struct PAppAction: Hashable {
     deepHashNuxieBridge(value: name, hasher: &hasher)
     deepHashNuxieBridge(value: payload, hasher: &hasher)
     deepHashNuxieBridge(value: experience, hasher: &hasher)
-  }
-}
-
-/// Generated class from Pigeon that represents data sent in messages.
-struct PActivityInfo: Hashable {
-  var schemaVersion: Int64? = nil
-  var id: String? = nil
-  var timestampMs: Int64? = nil
-  var receivedAtMs: Int64? = nil
-  var name: String? = nil
-  var properties: [String?: Any?]? = nil
-
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> PActivityInfo? {
-    let schemaVersion: Int64? = nilOrValue(pigeonVar_list[0])
-    let id: String? = nilOrValue(pigeonVar_list[1])
-    let timestampMs: Int64? = nilOrValue(pigeonVar_list[2])
-    let receivedAtMs: Int64? = nilOrValue(pigeonVar_list[3])
-    let name: String? = nilOrValue(pigeonVar_list[4])
-    let properties: [String?: Any?]? = nilOrValue(pigeonVar_list[5])
-
-    return PActivityInfo(
-      schemaVersion: schemaVersion,
-      id: id,
-      timestampMs: timestampMs,
-      receivedAtMs: receivedAtMs,
-      name: name,
-      properties: properties
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      schemaVersion,
-      id,
-      timestampMs,
-      receivedAtMs,
-      name,
-      properties,
-    ]
-  }
-  static func == (lhs: PActivityInfo, rhs: PActivityInfo) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return deepEqualsNuxieBridge(lhs.schemaVersion, rhs.schemaVersion) && deepEqualsNuxieBridge(lhs.id, rhs.id) && deepEqualsNuxieBridge(lhs.timestampMs, rhs.timestampMs) && deepEqualsNuxieBridge(lhs.receivedAtMs, rhs.receivedAtMs) && deepEqualsNuxieBridge(lhs.name, rhs.name) && deepEqualsNuxieBridge(lhs.properties, rhs.properties)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("PActivityInfo")
-    deepHashNuxieBridge(value: schemaVersion, hasher: &hasher)
-    deepHashNuxieBridge(value: id, hasher: &hasher)
-    deepHashNuxieBridge(value: timestampMs, hasher: &hasher)
-    deepHashNuxieBridge(value: receivedAtMs, hasher: &hasher)
-    deepHashNuxieBridge(value: name, hasher: &hasher)
-    deepHashNuxieBridge(value: properties, hasher: &hasher)
   }
 }
 
@@ -955,28 +823,24 @@ private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
     case 130:
       return PFeatureAccess.fromList(self.readValue() as! [Any?])
     case 131:
-      return PFeatureConsumptionResult.fromList(self.readValue() as! [Any?])
+      return PSpendResult.fromList(self.readValue() as! [Any?])
     case 132:
-      return PFeatureUsageResult.fromList(self.readValue() as! [Any?])
-    case 133:
       return PFeatureSnapshot.fromList(self.readValue() as! [Any?])
-    case 134:
+    case 133:
       return PVersions.fromList(self.readValue() as! [Any?])
-    case 135:
+    case 134:
       return PExperienceRef.fromList(self.readValue() as! [Any?])
-    case 136:
+    case 135:
       return PAppAction.fromList(self.readValue() as! [Any?])
-    case 137:
-      return PActivityInfo.fromList(self.readValue() as! [Any?])
-    case 138:
+    case 136:
       return PPurchaseRequest.fromList(self.readValue() as! [Any?])
-    case 139:
+    case 137:
       return PRestoreRequest.fromList(self.readValue() as! [Any?])
-    case 140:
+    case 138:
       return PPurchaseResult.fromList(self.readValue() as! [Any?])
-    case 141:
+    case 139:
       return PRestoreResult.fromList(self.readValue() as! [Any?])
-    case 142:
+    case 140:
       return PIntroductoryTerms.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -992,41 +856,35 @@ private class NuxieBridgePigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PFeatureAccess {
       super.writeByte(130)
       super.writeValue(value.toList())
-    } else if let value = value as? PFeatureConsumptionResult {
+    } else if let value = value as? PSpendResult {
       super.writeByte(131)
       super.writeValue(value.toList())
-    } else if let value = value as? PFeatureUsageResult {
+    } else if let value = value as? PFeatureSnapshot {
       super.writeByte(132)
       super.writeValue(value.toList())
-    } else if let value = value as? PFeatureSnapshot {
+    } else if let value = value as? PVersions {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? PVersions {
+    } else if let value = value as? PExperienceRef {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? PExperienceRef {
+    } else if let value = value as? PAppAction {
       super.writeByte(135)
       super.writeValue(value.toList())
-    } else if let value = value as? PAppAction {
+    } else if let value = value as? PPurchaseRequest {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? PActivityInfo {
+    } else if let value = value as? PRestoreRequest {
       super.writeByte(137)
       super.writeValue(value.toList())
-    } else if let value = value as? PPurchaseRequest {
+    } else if let value = value as? PPurchaseResult {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? PRestoreRequest {
+    } else if let value = value as? PRestoreResult {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? PPurchaseResult {
-      super.writeByte(140)
-      super.writeValue(value.toList())
-    } else if let value = value as? PRestoreResult {
-      super.writeByte(141)
-      super.writeValue(value.toList())
     } else if let value = value as? PIntroductoryTerms {
-      super.writeByte(142)
+      super.writeByte(140)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1055,17 +913,16 @@ protocol PNuxieHostApi {
   func restorePurchases(completion: @escaping (Result<PRestoreResult, Error>) -> Void)
   func shutdown(completion: @escaping (Result<Void, Error>) -> Void)
   func identify(distinctId: String, userProperties: [String?: Any?]?, userPropertiesSetOnce: [String?: Any?]?, completion: @escaping (Result<Void, Error>) -> Void)
-  func reset(keepAnonymousId: Bool, completion: @escaping (Result<Void, Error>) -> Void)
+  func reset(completion: @escaping (Result<Void, Error>) -> Void)
   func getDistinctId(completion: @escaping (Result<String, Error>) -> Void)
   func getAnonymousId(completion: @escaping (Result<String, Error>) -> Void)
   func getIsIdentified(completion: @escaping (Result<Bool, Error>) -> Void)
   func trigger(event: String, properties: [String?: Any?]?) throws
   func dismiss(completion: @escaping (Result<Void, Error>) -> Void)
-  func setLocaleIdentifier(localeIdentifier: String?, completion: @escaping (Result<Void, Error>) -> Void)
-  func hasFeature(featureId: String, requiredBalance: Double, entityId: String?, policy: String, completion: @escaping (Result<PFeatureAccess, Error>) -> Void)
-  func consumeFeature(featureId: String, quantity: Double, operationId: String, entityId: String?, completion: @escaping (Result<PFeatureConsumptionResult, Error>) -> Void)
-  func useFeature(featureId: String, amount: Double, entityId: String?, metadata: [String?: Any?]?) throws
-  func useFeatureAndWait(featureId: String, amount: Double, entityId: String?, setUsage: Bool, metadata: [String?: Any?]?, completion: @escaping (Result<PFeatureUsageResult, Error>) -> Void)
+  func navigate(url: String, completion: @escaping (Result<Bool, Error>) -> Void)
+  func hasFeature(featureId: String, requiredBalance: Int64, refresh: Bool, completion: @escaping (Result<PFeatureAccess, Error>) -> Void)
+  func spendFeature(featureId: String, amount: Int64, operation: String?, completion: @escaping (Result<PSpendResult, Error>) -> Void)
+  func refreshFeatures(completion: @escaping (Result<[String?: PFeatureAccess?], Error>) -> Void)
   func completePurchase(requestId: String, result: PPurchaseResult) throws
   func completeRestore(requestId: String, result: PRestoreResult) throws
 }
@@ -1144,10 +1001,8 @@ class PNuxieHostApiSetup {
     }
     let resetChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.reset\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      resetChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let keepAnonymousIdArg = args[0] as! Bool
-        api.reset(keepAnonymousId: keepAnonymousIdArg) { result in
+      resetChannel.setMessageHandler { _, reply in
+        api.reset { result in
           switch result {
           case .success:
             reply(wrapResult(nil))
@@ -1235,32 +1090,31 @@ class PNuxieHostApiSetup {
     } else {
       dismissChannel.setMessageHandler(nil)
     }
-    let setLocaleIdentifierChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.setLocaleIdentifier\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let navigateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.navigate\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      setLocaleIdentifierChannel.setMessageHandler { message, reply in
+      navigateChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let localeIdentifierArg: String? = nilOrValue(args[0])
-        api.setLocaleIdentifier(localeIdentifier: localeIdentifierArg) { result in
+        let urlArg = args[0] as! String
+        api.navigate(url: urlArg) { result in
           switch result {
-          case .success:
-            reply(wrapResult(nil))
+          case .success(let res):
+            reply(wrapResult(res))
           case .failure(let error):
             reply(wrapError(error))
           }
         }
       }
     } else {
-      setLocaleIdentifierChannel.setMessageHandler(nil)
+      navigateChannel.setMessageHandler(nil)
     }
     let hasFeatureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.hasFeature\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       hasFeatureChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let featureIdArg = args[0] as! String
-        let requiredBalanceArg = args[1] as! Double
-        let entityIdArg: String? = nilOrValue(args[2])
-        let policyArg = args[3] as! String
-        api.hasFeature(featureId: featureIdArg, requiredBalance: requiredBalanceArg, entityId: entityIdArg, policy: policyArg) { result in
+        let requiredBalanceArg = args[1] as! Int64
+        let refreshArg = args[2] as! Bool
+        api.hasFeature(featureId: featureIdArg, requiredBalance: requiredBalanceArg, refresh: refreshArg) { result in
           switch result {
           case .success(let res):
             reply(wrapResult(res))
@@ -1272,15 +1126,14 @@ class PNuxieHostApiSetup {
     } else {
       hasFeatureChannel.setMessageHandler(nil)
     }
-    let consumeFeatureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.consumeFeature\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let spendFeatureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.spendFeature\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      consumeFeatureChannel.setMessageHandler { message, reply in
+      spendFeatureChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let featureIdArg = args[0] as! String
-        let quantityArg = args[1] as! Double
-        let operationIdArg = args[2] as! String
-        let entityIdArg: String? = nilOrValue(args[3])
-        api.consumeFeature(featureId: featureIdArg, quantity: quantityArg, operationId: operationIdArg, entityId: entityIdArg) { result in
+        let amountArg = args[1] as! Int64
+        let operationArg: String? = nilOrValue(args[2])
+        api.spendFeature(featureId: featureIdArg, amount: amountArg, operation: operationArg) { result in
           switch result {
           case .success(let res):
             reply(wrapResult(res))
@@ -1290,36 +1143,12 @@ class PNuxieHostApiSetup {
         }
       }
     } else {
-      consumeFeatureChannel.setMessageHandler(nil)
+      spendFeatureChannel.setMessageHandler(nil)
     }
-    let useFeatureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.useFeature\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let refreshFeaturesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.refreshFeatures\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      useFeatureChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let featureIdArg = args[0] as! String
-        let amountArg = args[1] as! Double
-        let entityIdArg: String? = nilOrValue(args[2])
-        let metadataArg: [String?: Any?]? = nilOrValue(args[3])
-        do {
-          try api.useFeature(featureId: featureIdArg, amount: amountArg, entityId: entityIdArg, metadata: metadataArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      useFeatureChannel.setMessageHandler(nil)
-    }
-    let useFeatureAndWaitChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.useFeatureAndWait\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-    if let api = api {
-      useFeatureAndWaitChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let featureIdArg = args[0] as! String
-        let amountArg = args[1] as! Double
-        let entityIdArg: String? = nilOrValue(args[2])
-        let setUsageArg = args[3] as! Bool
-        let metadataArg: [String?: Any?]? = nilOrValue(args[4])
-        api.useFeatureAndWait(featureId: featureIdArg, amount: amountArg, entityId: entityIdArg, setUsage: setUsageArg, metadata: metadataArg) { result in
+      refreshFeaturesChannel.setMessageHandler { _, reply in
+        api.refreshFeatures { result in
           switch result {
           case .success(let res):
             reply(wrapResult(res))
@@ -1329,7 +1158,7 @@ class PNuxieHostApiSetup {
         }
       }
     } else {
-      useFeatureAndWaitChannel.setMessageHandler(nil)
+      refreshFeaturesChannel.setMessageHandler(nil)
     }
     let completePurchaseChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completePurchase\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
@@ -1368,7 +1197,6 @@ class PNuxieHostApiSetup {
 /// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
 protocol PNuxieFlutterApiProtocol {
   func onFeatureSnapshot(snapshot snapshotArg: PFeatureSnapshot, completion: @escaping (Result<Void, PigeonError>) -> Void)
-  func onActivity(activity activityArg: PActivityInfo, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onAppAction(action actionArg: PAppAction, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onPurchaseRequest(request requestArg: PPurchaseRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onRestoreRequest(request requestArg: PRestoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
@@ -1387,24 +1215,6 @@ class PNuxieFlutterApi: PNuxieFlutterApiProtocol {
     let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onFeatureSnapshot\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
     channel.sendMessage([snapshotArg] as [Any?]) { response in
-      guard let listResponse = response as? [Any?] else {
-        completion(.failure(createConnectionError(withChannelName: channelName)))
-        return
-      }
-      if listResponse.count > 1 {
-        let code: String = listResponse[0] as! String
-        let message: String? = nilOrValue(listResponse[1])
-        let details: String? = nilOrValue(listResponse[2])
-        completion(.failure(PigeonError(code: code, message: message, details: details)))
-      } else {
-        completion(.success(()))
-      }
-    }
-  }
-  func onActivity(activity activityArg: PActivityInfo, completion: @escaping (Result<Void, PigeonError>) -> Void) {
-    let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onActivity\(messageChannelSuffix)"
-    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([activityArg] as [Any?]) { response in
       guard let listResponse = response as? [Any?] else {
         completion(.failure(createConnectionError(withChannelName: channelName)))
         return

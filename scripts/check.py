@@ -84,7 +84,7 @@ def check(selected='all', phase=False):
     run([sys.executable, 'scripts/bazel/sdk.py', 'build-native', '--platform', selected])
     example = ROOT / 'packages/nuxie_flutter/example'
     env = dict(os.environ)
-    for key in ('NUXIE_IOS_SDK_PATH', 'NUXIE_RUNTIME_USE_LOCAL', 'NUXIE_ANDROID_SDK_PATH'):
+    for key in ('NUXIE_IOS_SDK_PATH', 'NUX_RUNTIME_USE_LOCAL', 'NUX_MACHINE_USE_LOCAL', 'NUXIE_ANDROID_SDK_PATH'):
         env.pop(key, None)
     run(['flutter', 'pub', 'get'], example, env)
     if ios:
@@ -109,7 +109,9 @@ def check(selected='all', phase=False):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(wrapper / relative, target)
         (example / 'android/gradlew').chmod(0o755)
-        run(['./gradlew', '--no-daemon', '--max-workers=' + ('1' if os.environ.get('NUXIE_CI_RUNNER_POLICY_VERSION') == '2' else '2'), ':app:assembleDebug'], example / 'android', env)
+        run(['./gradlew', '--no-daemon', '--max-workers=' + ('1' if os.environ.get('NUXIE_CI_RUNNER_POLICY_VERSION') == '2' else '2'),
+             '--init-script', str(ROOT / 'scripts/gradle/prepared-native-sdk.init.gradle'),
+             '-DnuxieFlutterRepoRoot=' + str(ROOT), ':app:assembleDebug'], example / 'android', env)
 
 
 def main():

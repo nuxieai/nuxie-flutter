@@ -18,7 +18,7 @@ class GradleNativeSdkTests(unittest.TestCase):
     def test_kotlin_example_resolves_the_public_sdk_without_repo_helpers(self):
         with tempfile.TemporaryDirectory(prefix="flutter-kotlin-maven-consumer-") as directory:
             project = Path(directory).resolve()
-            aar, _, _ = self.product_fixture(project, version="1.0.0")
+            aar, _, _ = self.product_fixture(project, version="0.11.0")
             app = project / "packages/nuxie_flutter/example/android/app"
             app.mkdir(parents=True)
             (project / "settings.gradle.kts").write_text(
@@ -110,6 +110,48 @@ class GradleNativeSdkTests(unittest.TestCase):
             manifest.write_text(json.dumps(receipt))
             data = bytearray(aar.read_bytes())
             data[0] ^= 1  # Preserve size, so only the independently recorded hash can reject it.
+            aar.write_bytes(data)
+            result = resolve()
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("artifact checksum changed", result.stdout)
+
+    def test_prepared_init_script_substitutes_published_coordinate_and_rejects_drift(self):
+        with tempfile.TemporaryDirectory(prefix="flutter-init-script-consumer-") as directory:
+            project = Path(directory).resolve()
+            aar, manifest, receipt = self.product_fixture(project)
+            revision = receipt["sourceRevision"]
+            (project / "settings.gradle").write_text("rootProject.name = 'init-script-consumer'\n")
+            (project / "build.gradle").write_text(
+                "configurations { nativeSdk }\n"
+                "dependencies { nativeSdk 'ai.nuxie:nuxie-android:0.11.0' }\n"
+                "tasks.register('verifyProduct') { doLast { assert configurations.nativeSdk.singleFile.name == '"
+                + aar.name + "'; println 'Substituted verified prepared AAR' } }\n"
+            )
+            init_script = str(ROOT / "scripts/gradle/prepared-native-sdk.init.gradle")
+            environment = dict(os.environ)
+            environment.pop("NUXIE_ANDROID_ARTIFACTS", None)
+            command = [
+                os.environ["GRADLE_BIN"], "--no-daemon", "--offline", "--max-workers=1",
+                "--init-script", init_script, "-DnuxieFlutterRepoRoot=" + str(project),
+                "verifyProduct",
+            ]
+
+            def resolve():
+                return subprocess.run(command, cwd=project, env=environment, text=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+            result = resolve()
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Substituted verified prepared AAR", result.stdout)
+            receipt["sourceRevision"] = "2" * 40
+            manifest.write_text(json.dumps(receipt))
+            result = resolve()
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("does not match NATIVE-PINS.json", result.stdout)
+            receipt["sourceRevision"] = revision
+            manifest.write_text(json.dumps(receipt))
+            data = bytearray(aar.read_bytes())
+            data[0] ^= 1
             aar.write_bytes(data)
             result = resolve()
             self.assertNotEqual(result.returncode, 0, result.stdout)

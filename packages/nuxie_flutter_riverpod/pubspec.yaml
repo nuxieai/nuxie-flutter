@@ -1,6 +1,6 @@
 name: nuxie_flutter_riverpod
 description: Optional Riverpod adapters for nuxie_flutter.
-version: 1.0.0
+version: 0.11.0
 repository: https://github.com/nuxieai/nuxie-flutter/tree/main/packages/nuxie_flutter_riverpod
 
 environment:
@@ -10,7 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  nuxie_flutter: ^1.0.0
+  nuxie_flutter: ^0.11.0
   riverpod: ^2.6.1
 
 dev_dependencies:

@@ -37,6 +37,10 @@ args = sys.argv[1:]
 out = Path(args[args.index('--output') + 1])
 out.mkdir(parents=True, exist_ok=True)
 (out / 'invocation.json').write_text(json.dumps(args))
+(out / 'env.json').write_text(json.dumps({
+    'NUX_RUNTIME_USE_LOCAL': os.environ.get('NUX_RUNTIME_USE_LOCAL'),
+    'NUX_MACHINE_USE_LOCAL': os.environ.get('NUX_MACHINE_USE_LOCAL'),
+}))
 import subprocess
 revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
 sdk = 'ios' if '--configuration' in args else 'android'
@@ -68,6 +72,10 @@ if sdk == 'ios':
         args = json.loads((output / 'invocation.json').read_text())
         self.assertIn('0.2.0-' + self.revision, args)
         self.assertIn(str(output), args)
+        self.assertEqual(json.loads((output / 'env.json').read_text()), {
+            'NUX_RUNTIME_USE_LOCAL': '0',
+            'NUX_MACHINE_USE_LOCAL': '0',
+        })
         self.assertFalse((self.upstream / '.native').exists())
 
     def test_modified_native_source_is_preserved(self):

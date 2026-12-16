@@ -20,7 +20,6 @@ void main() {
           experience: PExperienceRef(
             experienceId: experience['experienceId'] as String,
             experienceVersion: experience['experienceVersion'] as String?,
-            journeyId: experience['journeyId'] as String?,
           ),
         ),
       );
@@ -31,79 +30,40 @@ void main() {
         result.experience.experienceVersion,
         experience['experienceVersion'],
       );
-      expect(result.experience.journeyId, experience['journeyId']);
     });
   }
-  final consumptions =
-      jsonDecode(
-            File('test/fixtures/feature-consumption.json').readAsStringSync(),
-          )
-          as Map;
-  for (final vector in consumptions['vectors'] as List) {
-    test('native consumption fixture: ${vector['name']}', () {
-      final response = vector['response'] as Map;
-      final result = fromFeatureConsumptionResult(
-        PFeatureConsumptionResult(
-          operationId: response['operationId'] as String,
-          customerId: response['customerId'] as String,
-          featureId: response['featureId'] as String,
-          occurredAtMs: (response['occurredAtMs'] as num?)?.toDouble(),
-          accepted: response['accepted'] as bool,
-          code: response['code'] as String,
-          quantity: (response['quantity'] as num).toDouble(),
-          balance: (response['balance'] as num?)?.toDouble(),
-          unlimited: response['unlimited'] as bool,
-          active: response['active'] as bool,
-          idempotentReplay: response['idempotentReplay'] as bool,
-        ),
-      );
-      expect(result.accepted, response['accepted']);
-      expect(result.active, response['active']);
-      expect(result.balance, response['balance']);
-      expect(result.idempotentReplay, response['idempotentReplay']);
-      expect(result.operationId, response['operationId']);
-      expect(result.customerId, response['customerId']);
-      expect(result.featureId, response['featureId']);
-      expect(result.occurredAtMs, response['occurredAtMs']);
-      expect(result.quantity, response['quantity']);
-    });
-  }
-  test('consumption receipt retains a missing historical timestamp', () {
-    final result = fromFeatureConsumptionResult(
-      PFeatureConsumptionResult(
-        operationId: 'historical',
-        customerId: 'customer',
-        featureId: 'credits',
-        accepted: true,
-        code: 'consumed',
-        quantity: 1,
-        balance: 0,
-        unlimited: false,
-        active: false,
-        idempotentReplay: true,
-      ),
-    );
-    expect(result.occurredAtMs, isNull);
-  });
-  test('consumption receipt requires customer and Feature identity', () {
-    for (final missingCustomer in [true, false]) {
+  test('spend receipt requires feature, operation, and outcome fields', () {
+    for (final missingFeature in [true, false]) {
       expect(
-        () => fromFeatureConsumptionResult(
-          PFeatureConsumptionResult(
-            operationId: 'incomplete',
-            customerId: missingCustomer ? null : 'customer',
-            featureId: missingCustomer ? 'credits' : null,
-            accepted: true,
-            code: 'consumed',
-            quantity: 1,
+        () => fromSpendResult(
+          PSpendResult(
+            featureId: missingFeature ? null : 'credits',
+            operation: missingFeature ? 'op-1' : null,
+            amount: 1,
+            spent: true,
+            balance: 0,
             unlimited: false,
-            active: false,
-            idempotentReplay: false,
           ),
         ),
         throwsA(isA<NuxieException>()),
       );
     }
+  });
+  test('spend receipt preserves refusal reason on unsuccessful spend', () {
+    final result = fromSpendResult(
+      PSpendResult(
+        featureId: 'credits',
+        operation: 'op-2',
+        amount: 5,
+        spent: false,
+        reason: 'not_enough',
+        balance: 2,
+        unlimited: false,
+      ),
+    );
+    expect(result.spent, isFalse);
+    expect(result.reason, 'not_enough');
+    expect(result.balance, 2);
   });
   test('malformed snapshot cannot masquerade as denied ready state', () {
     expect(
@@ -113,7 +73,7 @@ void main() {
           revision: 1,
           identityGeneration: 0,
           state: 'ready',
-          all: {'credits': PFeatureAccess(type: 'metered')},
+          all: {'credits': PFeatureAccess(featureId: 'credits')},
         ),
       ),
       throwsA(isA<NuxieException>()),

@@ -2,7 +2,7 @@ import 'purchase_models.dart';
 
 enum NuxieEnvironment { production, development }
 
-enum NuxieLogLevel { debug, info, warning, error, none }
+enum NuxieLogLevel { verbose, debug, info, warning, error, none }
 
 enum PurchaseHandlingMode { full, observer }
 
@@ -36,13 +36,13 @@ final class NuxieConfiguration {
     required this.apiKeys,
     this.environment = NuxieEnvironment.production,
     this.logLevel = NuxieLogLevel.warning,
-    this.localeIdentifier,
+    this.experiencesEnabled = true,
     this.billing = const NuxieBilling.native(),
   });
   final NuxieApiKeys apiKeys;
   final NuxieEnvironment environment;
   final NuxieLogLevel logLevel;
-  final String? localeIdentifier;
+  final bool experiencesEnabled;
   final NuxieBilling billing;
 
   bool equivalentTo(NuxieConfiguration other) =>
@@ -50,7 +50,7 @@ final class NuxieConfiguration {
       apiKeys.android == other.apiKeys.android &&
       environment == other.environment &&
       logLevel == other.logLevel &&
-      localeIdentifier == other.localeIdentifier &&
+      experiencesEnabled == other.experiencesEnabled &&
       switch ((billing, other.billing)) {
         (NativeBilling a, NativeBilling b) => a.handling == b.handling,
         (ExternalBilling a, ExternalBilling b) => identical(

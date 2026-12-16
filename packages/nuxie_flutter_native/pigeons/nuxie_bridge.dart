@@ -20,40 +20,28 @@ class PConfigureRequest {
   bool? usingPurchaseController;
   String? environment;
   String? logLevel;
-  String? localeIdentifier;
+  bool? experiencesEnabled;
   String? purchaseHandlingMode;
 }
 
 class PFeatureAccess {
+  String? featureId;
   bool? allowed;
+  bool? isMetered;
   bool? unlimited;
-  double? balance;
-  String? type;
+  int? balance;
+  int? endsAtMs;
+  int? staleAtMs;
 }
 
-class PFeatureConsumptionResult {
-  String? operationId;
-  String? customerId;
+class PSpendResult {
   String? featureId;
-  double? occurredAtMs;
-  bool? accepted;
-  String? code;
-  double? quantity;
-  double? balance;
+  String? operation;
+  int? amount;
+  bool? spent;
+  String? reason;
+  int? balance;
   bool? unlimited;
-  bool? active;
-  bool? idempotentReplay;
-}
-
-class PFeatureUsageResult {
-  bool? success;
-  String? featureId;
-  double? amountUsed;
-  String? message;
-  double? usageCurrent;
-  double? usageLimit;
-  double? usageRemaining;
-  PFeatureAccess? authoritativeAccess;
 }
 
 class PFeatureSnapshot {
@@ -72,22 +60,12 @@ class PVersions {
 class PExperienceRef {
   String? experienceId;
   String? experienceVersion;
-  String? journeyId;
 }
 
 class PAppAction {
   String? name;
   Map<String?, Object?>? payload;
   PExperienceRef? experience;
-}
-
-class PActivityInfo {
-  int? schemaVersion;
-  String? id;
-  int? timestampMs;
-  int? receivedAtMs;
-  String? name;
-  Map<String?, Object?>? properties;
 }
 
 class PPurchaseRequest {
@@ -146,7 +124,7 @@ abstract class PNuxieHostApi {
   );
 
   @async
-  void reset(bool keepAnonymousId);
+  void reset();
 
   @async
   String getDistinctId();
@@ -163,39 +141,16 @@ abstract class PNuxieHostApi {
   void dismiss();
 
   @async
-  void setLocaleIdentifier(String? localeIdentifier);
+  bool navigate(String url);
 
   @async
-  PFeatureAccess hasFeature(
-    String featureId,
-    double requiredBalance,
-    String? entityId,
-    String policy,
-  );
+  PFeatureAccess hasFeature(String featureId, int requiredBalance, bool refresh);
 
   @async
-  PFeatureConsumptionResult consumeFeature(
-    String featureId,
-    double quantity,
-    String operationId,
-    String? entityId,
-  );
-
-  void useFeature(
-    String featureId,
-    double amount,
-    String? entityId,
-    Map<String?, Object?>? metadata,
-  );
+  PSpendResult spendFeature(String featureId, int amount, String? operation);
 
   @async
-  PFeatureUsageResult useFeatureAndWait(
-    String featureId,
-    double amount,
-    String? entityId,
-    bool setUsage,
-    Map<String?, Object?>? metadata,
-  );
+  Map<String?, PFeatureAccess?> refreshFeatures();
 
   void completePurchase(String requestId, PPurchaseResult result);
 
@@ -205,8 +160,6 @@ abstract class PNuxieHostApi {
 @FlutterApi()
 abstract class PNuxieFlutterApi {
   void onFeatureSnapshot(PFeatureSnapshot snapshot);
-
-  void onActivity(PActivityInfo activity);
 
   void onAppAction(PAppAction action);
 
