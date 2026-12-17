@@ -7,6 +7,7 @@ import ai.nuxie.sdk.Nuxie
 import ai.nuxie.sdk.NuxieConfiguration
 import ai.nuxie.sdk.NuxieEnvironment
 import ai.nuxie.sdk.NuxieListener
+import ai.nuxie.sdk.WebCheckoutRouting
 import ai.nuxie.sdk.billing.NuxiePurchaseDelegate
 import ai.nuxie.sdk.billing.PurchaseHandlingMode
 import ai.nuxie.sdk.billing.PurchaseResult
@@ -15,6 +16,12 @@ import ai.nuxie.sdk.billing.StoreProduct
 import ai.nuxie.sdk.features.FeatureAccess
 import ai.nuxie.sdk.features.FeatureInfo
 import ai.nuxie.sdk.features.SpendResult
+import ai.nuxie.sdk.webfunnel.WebBreakoutRequest
+import ai.nuxie.sdk.webfunnel.WebBreakoutSession
+import ai.nuxie.sdk.webfunnel.WebClaimContext
+import ai.nuxie.sdk.webfunnel.WebClaimFeatureAccess
+import ai.nuxie.sdk.webfunnel.WebClaimRedemptionResult
+import ai.nuxie.sdk.webfunnel.WebFunnelException
 import android.app.Activity
 import android.content.Context
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -41,6 +48,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private lateinit var applicationContext: Context
   private var flutterApi: PNuxieFlutterApi? = null
+  private val cachedBreakoutSessions = LinkedHashMap<String, WebBreakoutSession>()
   private val purchaseBridge = FlutterPurchaseDelegateBridge(
     emit = { request ->
       scope.launch {
@@ -57,6 +65,9 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     override fun onAppActionRequested(sdk: Nuxie, action: AppAction) {
       scope.launch { flutterApi?.onAppAction(action.toPigeon()) { } }
     }
+    override fun onWebClaimRedeemed(sdk: Nuxie, result: WebClaimRedemptionResult) {
+      scope.launch { flutterApi?.onWebClaimRedeemed(result.toPigeon()) { } }
+    }
   }
 
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -72,6 +83,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
       Nuxie.listener = null
     }
     if (owner === this) { owner = null }
+    cachedBreakoutSessions.clear()
     snapshotJob?.cancel()
     flutterApi = null
     scope.cancel()
@@ -98,6 +110,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
         request.logLevel,
         request.experiencesEnabled ?: true,
         request.purchaseHandlingMode,
+        request.webCheckoutRouting,
         request.usingPurchaseController,
       )
       if (configurationKey != null && configurationKey != key) {
@@ -109,6 +122,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
       owner = this
       purchaseBridge.cancelPending("session_replaced")
       snapshotJob?.cancel()
+      cachedBreakoutSessions.clear()
       Nuxie.listener = sdkListener
       val config = configuration(apiKey, request)
       if ((applicationContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -164,6 +178,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     snapshotJob?.cancel()
     configurationKey = null
     owner = null
+    cachedBreakoutSessions.clear()
     purchaseBridge.cancelPending("sdk_shutdown")
     scope.launch {
       runCatching {
@@ -198,6 +213,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
 
   override fun reset(callback: (Result<Unit>) -> Unit) {
     scope.launch {
+      cachedBreakoutSessions.clear()
       runCatching { Nuxie.reset() }
         .onSuccess { callback(Result.success(Unit)) }
         .onFailure { callback(Result.failure(it)) }
@@ -230,6 +246,123 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
 
   override fun navigate(url: String, callback: (Result<Boolean>) -> Unit) {
     runCatching { Nuxie.navigate(url) }.let(callback)
+  }
+
+  override fun canHandleWebClaimUrl(
+    url: String,
+    claimQueryParameter: String?,
+    callback: (Result<Boolean>) -> Unit,
+  ) {
+    runCatching { Nuxie.canHandleWebClaimUrl(url, claimQueryParameter) }.let(callback)
+  }
+
+  override fun handleDeepLink(
+    url: String,
+    claimQueryParameter: String?,
+    callback: (Result<PWebClaimRedemptionResult?>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching { Nuxie.handleDeepLink(url, claimQueryParameter)?.toPigeon() }
+        .onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun handleIntent(
+    claimQueryParameter: String?,
+    callback: (Result<PWebClaimRedemptionResult?>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching {
+        val liveActivity = requireLiveActivity()
+        Nuxie.handleIntent(liveActivity.intent, claimQueryParameter)?.toPigeon()
+      }.onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun redeemWebClaim(
+    token: String,
+    callback: (Result<PWebClaimRedemptionResult>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching { Nuxie.redeemWebClaim(token).toPigeon() }
+        .onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun prepareWebBreakout(
+    request: PWebBreakoutRequest,
+    callback: (Result<PWebBreakoutSession>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching {
+        val prepared = Nuxie.prepareWebBreakout(request.toNative())
+        cacheBreakoutSession(prepared)
+        prepared.toPigeon()
+      }.onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun openWebBreakout(
+    session: PWebBreakoutSession,
+    callback: (Result<Unit>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching {
+        val liveActivity = requireLiveActivity()
+        Nuxie.openWebBreakout(liveActivity, resolveBreakoutSession(session))
+      }.onSuccess { callback(Result.success(Unit)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun startWebBreakout(
+    request: PWebBreakoutRequest,
+    callback: (Result<PWebBreakoutSession>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching {
+        val liveActivity = requireLiveActivity()
+        val started = Nuxie.startWebBreakout(liveActivity, request.toNative())
+        cacheBreakoutSession(started)
+        started.toPigeon()
+      }.onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  private fun requireLiveActivity(): Activity {
+    val current = activity
+    if (current == null || current.isFinishing || current.isDestroyed) {
+      throw FlutterError("missingActivity", "A foreground Activity is required for this Web Funnel operation", null)
+    }
+    return current
+  }
+
+  private fun cacheBreakoutSession(session: WebBreakoutSession) {
+    cachedBreakoutSessions.remove(session.breakoutId)
+    cachedBreakoutSessions[session.breakoutId] = session
+    while (cachedBreakoutSessions.size > 64) {
+      val oldest = cachedBreakoutSessions.keys.firstOrNull() ?: break
+      cachedBreakoutSessions.remove(oldest)
+    }
+  }
+
+  private fun resolveBreakoutSession(session: PWebBreakoutSession): WebBreakoutSession {
+    val breakoutId = session.breakoutId?.takeIf { it.isNotBlank() }
+      ?: throw FlutterError("invalidArgument", "Missing breakoutId", null)
+    val entryUrl = session.entryUrl?.takeIf { it.isNotBlank() }
+      ?: throw FlutterError("invalidArgument", "Missing entryUrl", null)
+    val expiresAtMs = session.expiresAtMs
+      ?: throw FlutterError("invalidArgument", "Missing expiresAtMs", null)
+    val cached = cachedBreakoutSessions[breakoutId]
+    if (cached != null && cached.entryUrl == entryUrl && cached.expiresAtMillis == expiresAtMs) {
+      return cached
+    }
+    return WebBreakoutSession(breakoutId = breakoutId, entryUrl = entryUrl, expiresAtMillis = expiresAtMs)
   }
 
   override fun hasFeature(
@@ -310,6 +443,11 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     } else {
       PurchaseHandlingMode.NUXIE_MANAGED
     }
+    webCheckoutRouting = if (request.webCheckoutRouting == "prefer_web_breakout") {
+      WebCheckoutRouting.PREFER_WEB_BREAKOUT
+    } else {
+      WebCheckoutRouting.EXPERIENCE_CONTROLLED
+    }
     if (request.usingPurchaseController == true) {
       purchaseDelegate = purchaseBridge
     }
@@ -346,6 +484,89 @@ private fun AppAction.toPigeon(): PAppAction = PAppAction(
     experienceId = experience.experienceId,
     experienceVersion = experience.experienceVersion,
   ),
+)
+
+private fun mapNativeError(error: Throwable): Throwable {
+  if (error is WebFunnelException) {
+    val details = mutableMapOf<String, Any?>(
+      "isWebFunnelError" to true,
+      "code" to error.code,
+      "message" to error.message,
+      "isRetryable" to error.isRetryable,
+    )
+    error.statusCode?.let { details["statusCode"] = it }
+    error.manageUrl?.let { details["manageUrl"] = it }
+    error.retryAfterMillis?.let { details["retryAfterMs"] = it }
+    return FlutterError(error.code, error.message, details)
+  }
+  return error
+}
+
+private fun PWebBreakoutRequest.toNative(): WebBreakoutRequest {
+  val expId = experienceId?.trim()?.takeIf { it.isNotEmpty() }
+    ?: throw FlutterError("invalidArgument", "experienceId is required", null)
+  val prodId = productId?.trim()?.takeIf { it.isNotEmpty() }
+    ?: throw FlutterError("invalidArgument", "productId is required", null)
+  val state = LinkedHashMap<String, AppActionValue>()
+  screenState?.forEach { (rawKey, rawValue) ->
+    val key = rawKey ?: return@forEach
+    val value = rawValue ?: return@forEach
+    state[key] = when (value) {
+      is String -> AppActionValue.String(value)
+      is Boolean -> AppActionValue.Bool(value)
+      is Int -> AppActionValue.Int(value.toLong())
+      is Long -> AppActionValue.Int(value)
+      is Number -> {
+        val dbl = value.toDouble()
+        if (!dbl.isFinite()) throw FlutterError("invalidArgument", "screenState.$key must be finite", null)
+        if (dbl % 1.0 == 0.0 && dbl >= -9007199254740991.0 && dbl <= 9007199254740991.0) AppActionValue.Int(dbl.toLong()) else AppActionValue.Double(dbl)
+      }
+      else -> throw FlutterError("invalidArgument", "screenState.$key must be a scalar value", null)
+    }
+  }
+  return WebBreakoutRequest(
+    experienceId = expId,
+    productId = prodId,
+    variantId = variantId,
+    locale = locale,
+    screenState = state,
+    customerEmail = customerEmail,
+  )
+}
+
+private fun WebClaimFeatureAccess.toPigeon(): PWebClaimFeatureAccess = PWebClaimFeatureAccess(
+  active = active,
+  unlimited = unlimited,
+  balance = balance?.toLong(),
+  endsAtMs = endsAtMillis,
+)
+
+private fun WebClaimContext.toPigeon(): PWebClaimContext = PWebClaimContext(
+  experienceId = experienceId,
+  productId = productId,
+  returnScreen = returnScreen,
+  quizAnswers = quizAnswers.entries.associate { (k, v) -> k as String? to v.bridgeValue as Any? },
+  attribution = attribution.entries.associate { (k, v) -> k as String? to v as String? },
+  values = values.entries.associate { (k, v) -> k as String? to v.bridgeValue as Any? },
+)
+
+private fun WebClaimRedemptionResult.toPigeon(): PWebClaimRedemptionResult = PWebClaimRedemptionResult(
+  status = status,
+  outcome = outcome,
+  kind = kind,
+  personId = personId,
+  verifiedEmail = verifiedEmail,
+  stripeCustomerId = stripeCustomerId,
+  entitlements = entitlements.entries.associate { (k, v) -> k as String? to v as Boolean? },
+  features = features.entries.associate { (k, v) -> k as String? to v.toPigeon() as PWebClaimFeatureAccess? },
+  webContext = webContext?.toPigeon(),
+  breakoutId = breakoutId,
+)
+
+private fun WebBreakoutSession.toPigeon(): PWebBreakoutSession = PWebBreakoutSession(
+  breakoutId = breakoutId,
+  entryUrl = entryUrl,
+  expiresAtMs = expiresAtMillis,
 )
 
 private val AppActionValue.bridgeValue: Any

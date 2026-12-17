@@ -27,6 +27,8 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
       StreamController<NativeFeatureSnapshot>.broadcast();
   final StreamController<NuxieAppAction> _appActions =
       StreamController<NuxieAppAction>.broadcast();
+  final StreamController<WebClaimRedemptionResult> _webClaims =
+      StreamController<WebClaimRedemptionResult>.broadcast();
   final StreamController<NuxiePurchaseRequest> _purchases =
       StreamController<NuxiePurchaseRequest>.broadcast();
   final StreamController<NuxieRestoreRequest> _restores =
@@ -36,6 +38,7 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
     onFeatureSnapshotCallback: _featureSnapshots.add,
     onFeatureError: _featureSnapshots.addError,
     onAppActionCallback: _appActions.add,
+    onWebClaimRedeemedCallback: _webClaims.add,
     onPurchaseRequestCallback: _purchases.add,
     onRestoreRequestCallback: _restores.add,
   );
@@ -46,6 +49,10 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
 
   @override
   Stream<NuxieAppAction> get appActions => _appActions.stream;
+
+  @override
+  Stream<WebClaimRedemptionResult> get webClaimRedemptions =>
+      _webClaims.stream;
 
   @override
   Stream<NuxiePurchaseRequest> get purchaseRequests => _purchases.stream;
@@ -117,6 +124,51 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   Future<bool> navigate(String url) => _hostApi.navigate(url);
 
   @override
+  Future<bool> canHandleWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  }) => _hostApi.canHandleWebClaimUrl(url, claimQueryParameter);
+
+  @override
+  Future<WebClaimRedemptionResult?> handleDeepLink(
+    String url, {
+    String? claimQueryParameter,
+  }) async {
+    final result = await _hostApi.handleDeepLink(url, claimQueryParameter);
+    return result == null ? null : fromWebClaimRedemptionResult(result);
+  }
+
+  @override
+  Future<WebClaimRedemptionResult?> handleIntent({
+    String? claimQueryParameter,
+  }) async {
+    final result = await _hostApi.handleIntent(claimQueryParameter);
+    return result == null ? null : fromWebClaimRedemptionResult(result);
+  }
+
+  @override
+  Future<WebClaimRedemptionResult> redeemWebClaim(String token) async =>
+      fromWebClaimRedemptionResult(await _hostApi.redeemWebClaim(token));
+
+  @override
+  Future<WebBreakoutSession> prepareWebBreakout(
+    WebBreakoutRequest request,
+  ) async => fromWebBreakoutSession(
+    await _hostApi.prepareWebBreakout(toWebBreakoutRequest(request)),
+  );
+
+  @override
+  Future<void> openWebBreakout(WebBreakoutSession session) =>
+      _hostApi.openWebBreakout(toWebBreakoutSession(session));
+
+  @override
+  Future<WebBreakoutSession> startWebBreakout(
+    WebBreakoutRequest request,
+  ) async => fromWebBreakoutSession(
+    await _hostApi.startWebBreakout(toWebBreakoutRequest(request)),
+  );
+
+  @override
   Future<FeatureAccess> hasFeature(
     String featureId, {
     int requiredBalance = 1,
@@ -159,6 +211,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
     required this.onFeatureSnapshotCallback,
     required this.onFeatureError,
     required this.onAppActionCallback,
+    required this.onWebClaimRedeemedCallback,
     required this.onPurchaseRequestCallback,
     required this.onRestoreRequestCallback,
   });
@@ -166,6 +219,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   final void Function(NativeFeatureSnapshot) onFeatureSnapshotCallback;
   final void Function(Object, StackTrace) onFeatureError;
   final void Function(NuxieAppAction) onAppActionCallback;
+  final void Function(WebClaimRedemptionResult) onWebClaimRedeemedCallback;
   final void Function(NuxiePurchaseRequest) onPurchaseRequestCallback;
   final void Function(NuxieRestoreRequest) onRestoreRequestCallback;
 
@@ -181,6 +235,11 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   @override
   void onAppAction(PAppAction action) {
     onAppActionCallback(fromAppAction(action));
+  }
+
+  @override
+  void onWebClaimRedeemed(PWebClaimRedemptionResult result) {
+    onWebClaimRedeemedCallback(fromWebClaimRedemptionResult(result));
   }
 
   @override

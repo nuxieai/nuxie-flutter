@@ -49,6 +49,8 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   }
 
   private var snapshotSubscription: AnyCancellable?
+  private var cachedBreakoutSessions: [String: WebBreakoutSession] = [:]
+  private var cachedBreakoutOrder: [String] = []
   private static var configurationKey: String?
 #if DEBUG && canImport(Nuxie)
   /// Native test-host seam. The Dart API never accepts endpoint overrides.
@@ -73,6 +75,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           request.logLevel ?? "warning",
           String(request.experiencesEnabled ?? true),
           request.purchaseHandlingMode ?? "full",
+          request.webCheckoutRouting ?? "experience_controlled",
           String(request.usingPurchaseController ?? false),
         ].joined(separator: "\u{0}")
         if let previous = Self.configurationKey, previous != key {
@@ -84,6 +87,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
         Self.owner = self
         self.purchaseBridge.cancelPending(reason: "session_replaced")
         self.snapshotSubscription?.cancel()
+        self.clearBreakoutCache()
         let configuration = self.configuration(apiKey: apiKey, request: request)
 #if DEBUG
         Self.configureDevelopmentHost?(configuration)
@@ -143,6 +147,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     Self.owner = nil
     purchaseBridge.cancelPending(reason: "sdk_shutdown")
     Task {
+      await MainActor.run { self.clearBreakoutCache() }
       await NuxieSDK.shared.shutdown()
       await MainActor.run {
         NuxieSDK.shared.delegate = nil
@@ -175,6 +180,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   func reset(completion: @escaping (Result<Void, Error>) -> Void) {
 #if canImport(Nuxie)
     Task {
+      await MainActor.run { self.clearBreakoutCache() }
       await NuxieSDK.shared.reset()
       completion(.success(()))
     }
@@ -232,6 +238,129 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
         return
       }
       completion(.success(NuxieSDK.shared.navigate(to: parsed)))
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func canHandleWebClaimUrl(
+    url: String,
+    claimQueryParameter: String?,
+    completion: @escaping (Result<Bool, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    guard let parsed = URL(string: url) else {
+      completion(.success(false))
+      return
+    }
+    completion(.success(NuxieSDK.shared.canHandleWebClaimURL(parsed, claimQueryParameter: claimQueryParameter)))
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func handleDeepLink(
+    url: String,
+    claimQueryParameter: String?,
+    completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        guard let parsed = URL(string: url) else {
+          completion(.success(nil))
+          return
+        }
+        let result = try await NuxieSDK.shared.handleDeepLink(parsed, claimQueryParameter: claimQueryParameter)
+        completion(.success(result?.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func handleIntent(
+    claimQueryParameter: String?,
+    completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void
+  ) {
+    completion(.success(nil))
+  }
+
+  func redeemWebClaim(
+    token: String,
+    completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        let result = try await NuxieSDK.shared.redeemWebClaim(token: token)
+        completion(.success(result.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func prepareWebBreakout(
+    request: PWebBreakoutRequest,
+    completion: @escaping (Result<PWebBreakoutSession, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        let nativeRequest = try makeBreakoutRequest(request)
+        let session = try await NuxieSDK.shared.prepareWebBreakout(nativeRequest)
+        await MainActor.run { self.cacheBreakoutSession(session) }
+        completion(.success(session.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func openWebBreakout(
+    session: PWebBreakoutSession,
+    completion: @escaping (Result<Void, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        let nativeSession = try await MainActor.run { try self.resolveBreakoutSession(session) }
+        try await NuxieSDK.shared.openWebBreakout(nativeSession)
+        completion(.success(()))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func startWebBreakout(
+    request: PWebBreakoutRequest,
+    completion: @escaping (Result<PWebBreakoutSession, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        let nativeRequest = try makeBreakoutRequest(request)
+        let session = try await NuxieSDK.shared.startWebBreakout(nativeRequest)
+        await MainActor.run { self.cacheBreakoutSession(session) }
+        completion(.success(session.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
     }
 #else
     completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
@@ -342,10 +471,50 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     }
     value.experiencesEnabled = request.experiencesEnabled ?? true
     value.purchaseHandlingMode = request.purchaseHandlingMode == "observer" ? .observer : .full
+    value.webCheckoutRouting = request.webCheckoutRouting == "prefer_web_breakout"
+      ? .preferWebBreakout
+      : .experienceControlled
     if request.usingPurchaseController == true {
       value.purchaseDelegate = purchaseBridge
     }
     return value
+  }
+
+  @MainActor
+  private func cacheBreakoutSession(_ session: WebBreakoutSession) {
+    if cachedBreakoutSessions[session.breakoutId] == nil {
+      cachedBreakoutOrder.append(session.breakoutId)
+    }
+    cachedBreakoutSessions[session.breakoutId] = session
+    while cachedBreakoutOrder.count > 64 {
+      let oldest = cachedBreakoutOrder.removeFirst()
+      cachedBreakoutSessions.removeValue(forKey: oldest)
+    }
+  }
+
+  @MainActor
+  private func clearBreakoutCache() {
+    cachedBreakoutSessions.removeAll()
+    cachedBreakoutOrder.removeAll()
+  }
+
+  @MainActor
+  private func resolveBreakoutSession(_ session: PWebBreakoutSession) throws -> WebBreakoutSession {
+    guard let breakoutId = session.breakoutId, !breakoutId.isEmpty,
+          let rawUrl = session.entryUrl, let url = URL(string: rawUrl),
+          let expiresAtMs = session.expiresAtMs else {
+      throw bridgeError("invalidArgument", "Breakout session requires breakoutId, entryUrl, and expiresAtMs")
+    }
+    if let cached = cachedBreakoutSessions[breakoutId],
+       cached.entryURL.absoluteString == url.absoluteString,
+       Int64((cached.expiresAt.timeIntervalSince1970 * 1_000).rounded()) == expiresAtMs {
+      return cached
+    }
+    return WebBreakoutSession(
+      breakoutId: breakoutId,
+      entryURL: url,
+      expiresAt: Date(timeIntervalSince1970: Double(expiresAtMs) / 1_000.0)
+    )
   }
 #endif
 }
@@ -386,6 +555,125 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
         )
       )
     ) { _ in }
+  }
+
+  func nuxie(_ sdk: NuxieSDK, didRedeemWebClaim result: WebClaimRedemptionResult) {
+    flutterApi.onWebClaimRedeemed(result: result.pigeon) { _ in }
+  }
+}
+
+private func mapNativeError(_ error: Error) -> Error {
+  if let webError = error as? WebFunnelError {
+    var details: [String: Any] = [
+      "isWebFunnelError": true,
+      "code": webError.code,
+      "message": webError.message,
+      "isRetryable": webError.isRetryable,
+    ]
+    if let statusCode = webError.statusCode {
+      details["statusCode"] = statusCode
+    }
+    if let manageURL = webError.manageURL {
+      details["manageUrl"] = manageURL.absoluteString
+    }
+    if let retryAfter = webError.retryAfter {
+      details["retryAfterMs"] = Int64((retryAfter * 1_000).rounded())
+    }
+    return PigeonError(code: webError.code, message: webError.message, details: details)
+  }
+  return error
+}
+
+private func makeBreakoutRequest(_ request: PWebBreakoutRequest) throws -> WebBreakoutRequest {
+  guard let experienceId = request.experienceId, !experienceId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        let productId = request.productId, !productId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    throw bridgeError("invalidArgument", "experienceId and productId are required")
+  }
+  var screenState: [String: AppActionValue] = [:]
+  if let raw = request.screenState {
+    for (rawKey, rawValue) in raw {
+      guard let key = rawKey, let value = rawValue else { continue }
+      if let str = value as? String {
+        screenState[key] = .string(str)
+      } else if let boolVal = value as? Bool {
+        screenState[key] = .bool(boolVal)
+      } else if let intVal = value as? Int {
+        screenState[key] = .int(intVal)
+      } else if let int64Val = value as? Int64 {
+        screenState[key] = .int(Int(int64Val))
+      } else if let dblVal = value as? Double, dblVal.isFinite {
+        screenState[key] = .double(dblVal)
+      } else if let num = value as? NSNumber {
+        if CFGetTypeID(num) == CFBooleanGetTypeID() {
+          screenState[key] = .bool(num.boolValue)
+        } else {
+          let dbl = num.doubleValue
+          if !dbl.isFinite { throw bridgeError("invalidArgument", "screenState.\(key) must be finite") }
+          screenState[key] = floor(dbl) == dbl ? .int(num.intValue) : .double(dbl)
+        }
+      } else {
+        throw bridgeError("invalidArgument", "screenState.\(key) must be a scalar value")
+      }
+    }
+  }
+  return WebBreakoutRequest(
+    experienceId: experienceId,
+    productId: productId,
+    variantId: request.variantId,
+    locale: request.locale,
+    screenState: screenState,
+    customerEmail: request.customerEmail
+  )
+}
+
+private extension WebClaimFeatureAccess {
+  var pigeon: PWebClaimFeatureAccess {
+    PWebClaimFeatureAccess(
+      active: active,
+      unlimited: unlimited,
+      balance: balance.map(Int64.init),
+      endsAtMs: endsAt.map { Int64(($0.timeIntervalSince1970 * 1_000).rounded()) }
+    )
+  }
+}
+
+private extension WebClaimContext {
+  var pigeon: PWebClaimContext {
+    PWebClaimContext(
+      experienceId: experienceId,
+      productId: productId,
+      returnScreen: returnScreen,
+      quizAnswers: Dictionary(uniqueKeysWithValues: quizAnswers.map { (Optional($0.key), Optional($0.value.bridgeValue)) }),
+      attribution: Dictionary(uniqueKeysWithValues: attribution.map { (Optional($0.key), Optional($0.value)) }),
+      values: Dictionary(uniqueKeysWithValues: values.map { (Optional($0.key), Optional($0.value.bridgeValue)) })
+    )
+  }
+}
+
+private extension WebClaimRedemptionResult {
+  var pigeon: PWebClaimRedemptionResult {
+    PWebClaimRedemptionResult(
+      status: status,
+      outcome: outcome,
+      kind: kind,
+      personId: personId,
+      verifiedEmail: verifiedEmail,
+      stripeCustomerId: stripeCustomerId,
+      entitlements: Dictionary(uniqueKeysWithValues: entitlements.map { (Optional($0.key), Optional($0.value)) }),
+      features: Dictionary(uniqueKeysWithValues: features.map { (Optional($0.key), Optional($0.value.pigeon)) }),
+      webContext: webContext?.pigeon,
+      breakoutId: breakoutId
+    )
+  }
+}
+
+private extension WebBreakoutSession {
+  var pigeon: PWebBreakoutSession {
+    PWebBreakoutSession(
+      breakoutId: breakoutId,
+      entryUrl: entryURL.absoluteString,
+      expiresAtMs: Int64((expiresAt.timeIntervalSince1970 * 1_000).rounded())
+    )
   }
 }
 

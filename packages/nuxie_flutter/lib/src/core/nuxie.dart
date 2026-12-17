@@ -11,6 +11,7 @@ abstract interface class NuxieClient {
   NuxieVersions get versions;
   ValueListenable<NuxieFeatureSnapshot> get features;
   Stream<NuxieAppAction> get appActions;
+  Stream<WebClaimRedemptionResult> get webClaimRedemptions;
   Future<void> identify(
     String distinctId, {
     Map<String, Object?>? userProperties,
@@ -23,6 +24,16 @@ abstract interface class NuxieClient {
   Future<void> trigger(String event, {Map<String, Object?>? properties});
   Future<void> dismiss();
   Future<bool> navigate(String url);
+  Future<bool> canHandleWebClaimUrl(String url, {String? claimQueryParameter});
+  Future<WebClaimRedemptionResult?> handleDeepLink(
+    String url, {
+    String? claimQueryParameter,
+  });
+  Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
+  Future<WebClaimRedemptionResult> redeemWebClaim(String token);
+  Future<WebBreakoutSession> prepareWebBreakout(WebBreakoutRequest request);
+  Future<void> openWebBreakout(WebBreakoutSession session);
+  Future<WebBreakoutSession> startWebBreakout(WebBreakoutRequest request);
   Future<FeatureAccess> hasFeature(
     String featureId, {
     int requiredBalance = 1,
@@ -45,6 +56,7 @@ final class Nuxie implements NuxieClient {
   NuxieFlutterPlatform? _platform;
   final _features = ValueNotifier(NuxieFeatureSnapshot.unknown());
   final _actions = StreamController<NuxieAppAction>.broadcast();
+  final _webClaims = StreamController<WebClaimRedemptionResult>.broadcast();
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   NuxieConfiguration? _configuration;
   Future<void>? _configuring;
@@ -62,6 +74,8 @@ final class Nuxie implements NuxieClient {
   ValueListenable<NuxieFeatureSnapshot> get features => _features;
   @override
   Stream<NuxieAppAction> get appActions => _actions.stream;
+  @override
+  Stream<WebClaimRedemptionResult> get webClaimRedemptions => _webClaims.stream;
 
   @override
   Future<void> configure(NuxieConfiguration configuration) {
@@ -141,6 +155,10 @@ final class Nuxie implements NuxieClient {
           _features.value = packet.value;
         }, onError: _featuresError),
         platform.appActions.listen(_actions.add, onError: _actions.addError),
+        platform.webClaimRedemptions.listen(
+          _webClaims.add,
+          onError: _webClaims.addError,
+        ),
         platform.purchaseRequests.listen((request) {
           unawaited(_purchase(platform, session, configuration, request));
         }),
@@ -256,6 +274,26 @@ final class Nuxie implements NuxieClient {
     try {
       return await action();
     } on PlatformException catch (error) {
+      final details = error.details;
+      if (details is Map && details['isWebFunnelError'] == true) {
+        final rawCode = details['code'];
+        final rawMessage = details['message'];
+        final rawStatus = details['statusCode'];
+        final rawManageUrl = details['manageUrl'];
+        final rawRetryAfter = details['retryAfterMs'];
+        throw WebFunnelException(
+          code: rawCode is String && rawCode.isNotEmpty ? rawCode : error.code,
+          message: rawMessage is String && rawMessage.isNotEmpty
+              ? rawMessage
+              : (error.message ?? 'Web funnel operation failed.'),
+          statusCode: rawStatus is num ? rawStatus.toInt() : null,
+          manageUrl: rawManageUrl is String && rawManageUrl.isNotEmpty
+              ? rawManageUrl
+              : null,
+          retryAfterMs: rawRetryAfter is num ? rawRetryAfter.toInt() : null,
+          isRetryable: details['isRetryable'] == true,
+        );
+      }
       throw NuxieException(
         code: error.code,
         message: error.message ?? 'Native SDK call failed.',
@@ -302,6 +340,73 @@ final class Nuxie implements NuxieClient {
   Future<void> dismiss() => _call((p) => p.dismiss());
   @override
   Future<bool> navigate(String url) => _call((p) => p.navigate(_name(url)));
+
+  @override
+  Future<bool> canHandleWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  }) async {
+    if (url.trim().isEmpty) return false;
+    final param = claimQueryParameter == null
+        ? null
+        : _name(claimQueryParameter);
+    if (!NuxieFlutterPlatform.isRegistered) {
+      if (kIsWeb ||
+          ![
+            TargetPlatform.iOS,
+            TargetPlatform.android,
+          ].contains(defaultTargetPlatform)) {
+        return false;
+      }
+      registerNuxieFlutterNative();
+    }
+    return _translate(
+      () => NuxieFlutterPlatform.instance.canHandleWebClaimUrl(
+        url,
+        claimQueryParameter: param,
+      ),
+    );
+  }
+
+  @override
+  Future<WebClaimRedemptionResult?> handleDeepLink(
+    String url, {
+    String? claimQueryParameter,
+  }) => _call(
+    (p) => p.handleDeepLink(
+      _name(url),
+      claimQueryParameter: claimQueryParameter == null
+          ? null
+          : _name(claimQueryParameter),
+    ),
+  );
+
+  @override
+  Future<WebClaimRedemptionResult?> handleIntent({
+    String? claimQueryParameter,
+  }) => _call(
+    (p) => p.handleIntent(
+      claimQueryParameter: claimQueryParameter == null
+          ? null
+          : _name(claimQueryParameter),
+    ),
+  );
+
+  @override
+  Future<WebClaimRedemptionResult> redeemWebClaim(String token) =>
+      _call((p) => p.redeemWebClaim(_name(token)));
+
+  @override
+  Future<WebBreakoutSession> prepareWebBreakout(WebBreakoutRequest request) =>
+      _call((p) => p.prepareWebBreakout(_validatedBreakoutRequest(request)));
+
+  @override
+  Future<void> openWebBreakout(WebBreakoutSession session) =>
+      _call((p) => p.openWebBreakout(_validatedBreakoutSession(session)));
+
+  @override
+  Future<WebBreakoutSession> startWebBreakout(WebBreakoutRequest request) =>
+      _call((p) => p.startWebBreakout(_validatedBreakoutRequest(request)));
   @override
   Future<FeatureAccess> hasFeature(
     String featureId, {
@@ -410,4 +515,52 @@ Map<String, Object?>? _json(Map<String, Object?>? input) {
   return input == null
       ? null
       : copy(input, r'$', Set.identity()) as Map<String, Object?>;
+}
+
+WebBreakoutRequest _validatedBreakoutRequest(WebBreakoutRequest request) {
+  final experienceId = _name(request.experienceId);
+  final productId = _name(request.productId);
+  final variantId = request.variantId == null ? null : _name(request.variantId!);
+  final locale = request.locale == null ? null : _name(request.locale!);
+  final customerEmail = request.customerEmail == null
+      ? null
+      : _name(request.customerEmail!);
+  final cleanState = <String, Object>{};
+  for (final entry in request.screenState.entries) {
+    final value = entry.value;
+    if (value is String || value is bool || value is int) {
+      cleanState[entry.key] = value;
+    } else if (value is double && value.isFinite) {
+      cleanState[entry.key] = value;
+    } else {
+      throw ArgumentError(
+        'screenState.${entry.key} must be a String, bool, int, or finite double',
+      );
+    }
+  }
+  return WebBreakoutRequest(
+    experienceId: experienceId,
+    productId: productId,
+    variantId: variantId,
+    locale: locale,
+    screenState: cleanState,
+    customerEmail: customerEmail,
+  );
+}
+
+WebBreakoutSession _validatedBreakoutSession(WebBreakoutSession session) {
+  final breakoutId = _name(session.breakoutId);
+  final entryUrl = _name(session.entryUrl);
+  if (session.expiresAtMs < 0) {
+    throw ArgumentError.value(
+      session.expiresAtMs,
+      'expiresAtMs',
+      'Must be non-negative',
+    );
+  }
+  return WebBreakoutSession(
+    breakoutId: breakoutId,
+    entryUrl: entryUrl,
+    expiresAtMs: session.expiresAtMs,
+  );
 }

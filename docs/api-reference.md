@@ -11,7 +11,7 @@ Import `package:nuxie_flutter/nuxie_flutter.dart`. Depend on `NuxieClient` in yo
 | `versions` | Wrapper version plus native version and bridge contract after setup. |
 | `shutdown()` | Tears down the connection, settles pending native controller requests, and returns Features to unknown. Await before configuring again. |
 
-Configuration contains platform public keys, environment (`production` by default), log level (`warning`), `experiencesEnabled` (`true` by default), and billing (`NuxieBilling.native()` by default). External billing accepts one `NuxiePurchaseController`. Observer handling is a native billing option.
+Configuration contains platform public keys, environment (`production` by default), log level (`warning`), `experiencesEnabled` (`true` by default), `webCheckoutRouting` (`WebCheckoutRouting.experienceControlled` by default, or `.preferWebBreakout`), and billing (`NuxieBilling.native()` by default). External billing accepts one `NuxiePurchaseController`. Observer handling is a native billing option.
 
 ## Customer identity
 
@@ -54,6 +54,19 @@ An external controller implements `purchase(NuxieStoreProduct)` and `restorePurc
 
 The product includes Nuxie and store identifiers, platform, optional base plan / purchase option / offer / Placement, available display name and price, Apple billing plan, and Apple introductory eligibility JWS. Available description, product type, period/count, and introductory terms are preserved; Android may omit terms that its public native model does not expose. Preserve the exact selected commercial context. If your provider cannot honor an eligibility override or billing plan, fail explicitly. Do not log eligibility tokens. Android display price can be absent; resolve the selected offer through your billing provider.
 
+## Web Funnels & App2Web Breakout
+
+| Method / Stream | Behavior |
+| --- | --- |
+| `canHandleWebClaimUrl(url, { claimQueryParameter })` | Returns `true` if `url` carries a Nuxie `/r/<token>` or query claim token (safe to call before `configure()`). |
+| `handleDeepLink(url, { claimQueryParameter })` | Redeems a claim link if present, refreshes entitlements, and returns `WebClaimRedemptionResult?`. |
+| `handleIntent({ claimQueryParameter })` | Android helper that inspects and redeems the current launch/resume Activity `Intent` (returns `null` on iOS). |
+| `redeemWebClaim(token)` | Redeems a raw Web2App claim token directly. |
+| `prepareWebBreakout(WebBreakoutRequest)` | Pre-stages a `WebBreakoutSession` (`breakoutId`, `entryUrl`, `expiresAtMs`). |
+| `openWebBreakout(WebBreakoutSession)` | Opens a prepared Breakout session in the external browser and arms foreground reconciliation. |
+| `startWebBreakout(WebBreakoutRequest)` | Prepares and immediately opens a Breakout checkout session. |
+| `webClaimRedemptions` | Live broadcast `Stream<WebClaimRedemptionResult>` emitted when a claim is redeemed. |
+
 ## Errors
 
-Commands throw `NuxieException` for invalid configuration, unavailable lifecycle, unsupported platforms, incompatible native contract, and native failures. Invalid Dart arguments throw `ArgumentError`. A thrown transport error is not proof that a spend was cancelled; retry with the same `operation` ID. Restore and purchase business outcomes use their typed results.
+Commands throw `NuxieException` (or `WebFunnelException` for structured Web2App/Breakout failures with optional `statusCode`, `manageUrl`, `retryAfterMs`, and `isRetryable`) for invalid configuration, unavailable lifecycle, unsupported platforms, incompatible native bridge versions, and native failures. Invalid Dart arguments throw `ArgumentError`. A thrown transport error is not proof that a spend was cancelled; retry with the same `operation` ID. Restore and purchase business outcomes use their typed results.

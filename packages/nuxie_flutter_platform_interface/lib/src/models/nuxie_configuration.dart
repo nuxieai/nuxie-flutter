@@ -6,6 +6,8 @@ enum NuxieLogLevel { verbose, debug, info, warning, error, none }
 
 enum PurchaseHandlingMode { full, observer }
 
+enum WebCheckoutRouting { experienceControlled, preferWebBreakout }
+
 final class NuxieApiKeys {
   const NuxieApiKeys({required this.ios, required this.android});
   final String ios;
@@ -37,12 +39,14 @@ final class NuxieConfiguration {
     this.environment = NuxieEnvironment.production,
     this.logLevel = NuxieLogLevel.warning,
     this.experiencesEnabled = true,
+    this.webCheckoutRouting = WebCheckoutRouting.experienceControlled,
     this.billing = const NuxieBilling.native(),
   });
   final NuxieApiKeys apiKeys;
   final NuxieEnvironment environment;
   final NuxieLogLevel logLevel;
   final bool experiencesEnabled;
+  final WebCheckoutRouting webCheckoutRouting;
   final NuxieBilling billing;
 
   bool equivalentTo(NuxieConfiguration other) =>
@@ -51,6 +55,7 @@ final class NuxieConfiguration {
       environment == other.environment &&
       logLevel == other.logLevel &&
       experiencesEnabled == other.experiencesEnabled &&
+      webCheckoutRouting == other.webCheckoutRouting &&
       switch ((billing, other.billing)) {
         (NativeBilling a, NativeBilling b) => a.handling == b.handling,
         (ExternalBilling a, ExternalBilling b) => identical(

@@ -22,6 +22,7 @@ class PConfigureRequest {
   String? logLevel;
   bool? experiencesEnabled;
   String? purchaseHandlingMode;
+  String? webCheckoutRouting;
 }
 
 class PFeatureAccess {
@@ -105,6 +106,50 @@ class PRestoreResult {
   String? message;
 }
 
+class PWebClaimFeatureAccess {
+  bool? active;
+  bool? unlimited;
+  int? balance;
+  int? endsAtMs;
+}
+
+class PWebClaimContext {
+  String? experienceId;
+  String? productId;
+  String? returnScreen;
+  Map<String?, Object?>? quizAnswers;
+  Map<String?, String?>? attribution;
+  Map<String?, Object?>? values;
+}
+
+class PWebClaimRedemptionResult {
+  String? status;
+  String? outcome;
+  String? kind;
+  String? personId;
+  String? verifiedEmail;
+  String? stripeCustomerId;
+  Map<String?, bool?>? entitlements;
+  Map<String?, PWebClaimFeatureAccess?>? features;
+  PWebClaimContext? webContext;
+  String? breakoutId;
+}
+
+class PWebBreakoutRequest {
+  String? experienceId;
+  String? productId;
+  String? variantId;
+  String? locale;
+  Map<String?, Object?>? screenState;
+  String? customerEmail;
+}
+
+class PWebBreakoutSession {
+  String? breakoutId;
+  String? entryUrl;
+  int? expiresAtMs;
+}
+
 @HostApi()
 abstract class PNuxieHostApi {
   @async
@@ -144,6 +189,30 @@ abstract class PNuxieHostApi {
   bool navigate(String url);
 
   @async
+  bool canHandleWebClaimUrl(String url, String? claimQueryParameter);
+
+  @async
+  PWebClaimRedemptionResult? handleDeepLink(
+    String url,
+    String? claimQueryParameter,
+  );
+
+  @async
+  PWebClaimRedemptionResult? handleIntent(String? claimQueryParameter);
+
+  @async
+  PWebClaimRedemptionResult redeemWebClaim(String token);
+
+  @async
+  PWebBreakoutSession prepareWebBreakout(PWebBreakoutRequest request);
+
+  @async
+  void openWebBreakout(PWebBreakoutSession session);
+
+  @async
+  PWebBreakoutSession startWebBreakout(PWebBreakoutRequest request);
+
+  @async
   PFeatureAccess hasFeature(String featureId, int requiredBalance, bool refresh);
 
   @async
@@ -162,6 +231,8 @@ abstract class PNuxieFlutterApi {
   void onFeatureSnapshot(PFeatureSnapshot snapshot);
 
   void onAppAction(PAppAction action);
+
+  void onWebClaimRedeemed(PWebClaimRedemptionResult result);
 
   void onPurchaseRequest(PPurchaseRequest request);
 

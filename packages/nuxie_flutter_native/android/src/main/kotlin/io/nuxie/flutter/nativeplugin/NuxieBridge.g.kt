@@ -204,7 +204,8 @@ data class PConfigureRequest (
   val environment: String? = null,
   val logLevel: String? = null,
   val experiencesEnabled: Boolean? = null,
-  val purchaseHandlingMode: String? = null
+  val purchaseHandlingMode: String? = null,
+  val webCheckoutRouting: String? = null
 )
  {
   companion object {
@@ -217,7 +218,8 @@ data class PConfigureRequest (
       val logLevel = pigeonVar_list[5] as String?
       val experiencesEnabled = pigeonVar_list[6] as Boolean?
       val purchaseHandlingMode = pigeonVar_list[7] as String?
-      return PConfigureRequest(session, apiKey, wrapperVersion, usingPurchaseController, environment, logLevel, experiencesEnabled, purchaseHandlingMode)
+      val webCheckoutRouting = pigeonVar_list[8] as String?
+      return PConfigureRequest(session, apiKey, wrapperVersion, usingPurchaseController, environment, logLevel, experiencesEnabled, purchaseHandlingMode, webCheckoutRouting)
     }
   }
   fun toList(): List<Any?> {
@@ -230,6 +232,7 @@ data class PConfigureRequest (
       logLevel,
       experiencesEnabled,
       purchaseHandlingMode,
+      webCheckoutRouting,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -240,7 +243,7 @@ data class PConfigureRequest (
       return true
     }
     val other = other as PConfigureRequest
-    return NuxieBridgePigeonUtils.deepEquals(this.session, other.session) && NuxieBridgePigeonUtils.deepEquals(this.apiKey, other.apiKey) && NuxieBridgePigeonUtils.deepEquals(this.wrapperVersion, other.wrapperVersion) && NuxieBridgePigeonUtils.deepEquals(this.usingPurchaseController, other.usingPurchaseController) && NuxieBridgePigeonUtils.deepEquals(this.environment, other.environment) && NuxieBridgePigeonUtils.deepEquals(this.logLevel, other.logLevel) && NuxieBridgePigeonUtils.deepEquals(this.experiencesEnabled, other.experiencesEnabled) && NuxieBridgePigeonUtils.deepEquals(this.purchaseHandlingMode, other.purchaseHandlingMode)
+    return NuxieBridgePigeonUtils.deepEquals(this.session, other.session) && NuxieBridgePigeonUtils.deepEquals(this.apiKey, other.apiKey) && NuxieBridgePigeonUtils.deepEquals(this.wrapperVersion, other.wrapperVersion) && NuxieBridgePigeonUtils.deepEquals(this.usingPurchaseController, other.usingPurchaseController) && NuxieBridgePigeonUtils.deepEquals(this.environment, other.environment) && NuxieBridgePigeonUtils.deepEquals(this.logLevel, other.logLevel) && NuxieBridgePigeonUtils.deepEquals(this.experiencesEnabled, other.experiencesEnabled) && NuxieBridgePigeonUtils.deepEquals(this.purchaseHandlingMode, other.purchaseHandlingMode) && NuxieBridgePigeonUtils.deepEquals(this.webCheckoutRouting, other.webCheckoutRouting)
   }
 
   override fun hashCode(): Int {
@@ -253,6 +256,7 @@ data class PConfigureRequest (
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.logLevel)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experiencesEnabled)
     result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.purchaseHandlingMode)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.webCheckoutRouting)
     return result
   }
 }
@@ -762,6 +766,272 @@ data class PRestoreResult (
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class PWebClaimFeatureAccess (
+  val active: Boolean? = null,
+  val unlimited: Boolean? = null,
+  val balance: Long? = null,
+  val endsAtMs: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebClaimFeatureAccess {
+      val active = pigeonVar_list[0] as Boolean?
+      val unlimited = pigeonVar_list[1] as Boolean?
+      val balance = pigeonVar_list[2] as Long?
+      val endsAtMs = pigeonVar_list[3] as Long?
+      return PWebClaimFeatureAccess(active, unlimited, balance, endsAtMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      active,
+      unlimited,
+      balance,
+      endsAtMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebClaimFeatureAccess
+    return NuxieBridgePigeonUtils.deepEquals(this.active, other.active) && NuxieBridgePigeonUtils.deepEquals(this.unlimited, other.unlimited) && NuxieBridgePigeonUtils.deepEquals(this.balance, other.balance) && NuxieBridgePigeonUtils.deepEquals(this.endsAtMs, other.endsAtMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.active)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.unlimited)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.balance)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.endsAtMs)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class PWebClaimContext (
+  val experienceId: String? = null,
+  val productId: String? = null,
+  val returnScreen: String? = null,
+  val quizAnswers: Map<String?, Any?>? = null,
+  val attribution: Map<String?, String?>? = null,
+  val values: Map<String?, Any?>? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebClaimContext {
+      val experienceId = pigeonVar_list[0] as String?
+      val productId = pigeonVar_list[1] as String?
+      val returnScreen = pigeonVar_list[2] as String?
+      val quizAnswers = pigeonVar_list[3] as Map<String?, Any?>?
+      val attribution = pigeonVar_list[4] as Map<String?, String?>?
+      val values = pigeonVar_list[5] as Map<String?, Any?>?
+      return PWebClaimContext(experienceId, productId, returnScreen, quizAnswers, attribution, values)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      experienceId,
+      productId,
+      returnScreen,
+      quizAnswers,
+      attribution,
+      values,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebClaimContext
+    return NuxieBridgePigeonUtils.deepEquals(this.experienceId, other.experienceId) && NuxieBridgePigeonUtils.deepEquals(this.productId, other.productId) && NuxieBridgePigeonUtils.deepEquals(this.returnScreen, other.returnScreen) && NuxieBridgePigeonUtils.deepEquals(this.quizAnswers, other.quizAnswers) && NuxieBridgePigeonUtils.deepEquals(this.attribution, other.attribution) && NuxieBridgePigeonUtils.deepEquals(this.values, other.values)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experienceId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.productId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.returnScreen)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.quizAnswers)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.attribution)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.values)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class PWebClaimRedemptionResult (
+  val status: String? = null,
+  val outcome: String? = null,
+  val kind: String? = null,
+  val personId: String? = null,
+  val verifiedEmail: String? = null,
+  val stripeCustomerId: String? = null,
+  val entitlements: Map<String?, Boolean?>? = null,
+  val features: Map<String?, PWebClaimFeatureAccess?>? = null,
+  val webContext: PWebClaimContext? = null,
+  val breakoutId: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebClaimRedemptionResult {
+      val status = pigeonVar_list[0] as String?
+      val outcome = pigeonVar_list[1] as String?
+      val kind = pigeonVar_list[2] as String?
+      val personId = pigeonVar_list[3] as String?
+      val verifiedEmail = pigeonVar_list[4] as String?
+      val stripeCustomerId = pigeonVar_list[5] as String?
+      val entitlements = pigeonVar_list[6] as Map<String?, Boolean?>?
+      val features = pigeonVar_list[7] as Map<String?, PWebClaimFeatureAccess?>?
+      val webContext = pigeonVar_list[8] as PWebClaimContext?
+      val breakoutId = pigeonVar_list[9] as String?
+      return PWebClaimRedemptionResult(status, outcome, kind, personId, verifiedEmail, stripeCustomerId, entitlements, features, webContext, breakoutId)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      status,
+      outcome,
+      kind,
+      personId,
+      verifiedEmail,
+      stripeCustomerId,
+      entitlements,
+      features,
+      webContext,
+      breakoutId,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebClaimRedemptionResult
+    return NuxieBridgePigeonUtils.deepEquals(this.status, other.status) && NuxieBridgePigeonUtils.deepEquals(this.outcome, other.outcome) && NuxieBridgePigeonUtils.deepEquals(this.kind, other.kind) && NuxieBridgePigeonUtils.deepEquals(this.personId, other.personId) && NuxieBridgePigeonUtils.deepEquals(this.verifiedEmail, other.verifiedEmail) && NuxieBridgePigeonUtils.deepEquals(this.stripeCustomerId, other.stripeCustomerId) && NuxieBridgePigeonUtils.deepEquals(this.entitlements, other.entitlements) && NuxieBridgePigeonUtils.deepEquals(this.features, other.features) && NuxieBridgePigeonUtils.deepEquals(this.webContext, other.webContext) && NuxieBridgePigeonUtils.deepEquals(this.breakoutId, other.breakoutId)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.status)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.outcome)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.kind)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.personId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.verifiedEmail)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.stripeCustomerId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.entitlements)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.features)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.webContext)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.breakoutId)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class PWebBreakoutRequest (
+  val experienceId: String? = null,
+  val productId: String? = null,
+  val variantId: String? = null,
+  val locale: String? = null,
+  val screenState: Map<String?, Any?>? = null,
+  val customerEmail: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebBreakoutRequest {
+      val experienceId = pigeonVar_list[0] as String?
+      val productId = pigeonVar_list[1] as String?
+      val variantId = pigeonVar_list[2] as String?
+      val locale = pigeonVar_list[3] as String?
+      val screenState = pigeonVar_list[4] as Map<String?, Any?>?
+      val customerEmail = pigeonVar_list[5] as String?
+      return PWebBreakoutRequest(experienceId, productId, variantId, locale, screenState, customerEmail)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      experienceId,
+      productId,
+      variantId,
+      locale,
+      screenState,
+      customerEmail,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebBreakoutRequest
+    return NuxieBridgePigeonUtils.deepEquals(this.experienceId, other.experienceId) && NuxieBridgePigeonUtils.deepEquals(this.productId, other.productId) && NuxieBridgePigeonUtils.deepEquals(this.variantId, other.variantId) && NuxieBridgePigeonUtils.deepEquals(this.locale, other.locale) && NuxieBridgePigeonUtils.deepEquals(this.screenState, other.screenState) && NuxieBridgePigeonUtils.deepEquals(this.customerEmail, other.customerEmail)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.experienceId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.productId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.variantId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.locale)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.screenState)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.customerEmail)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class PWebBreakoutSession (
+  val breakoutId: String? = null,
+  val entryUrl: String? = null,
+  val expiresAtMs: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebBreakoutSession {
+      val breakoutId = pigeonVar_list[0] as String?
+      val entryUrl = pigeonVar_list[1] as String?
+      val expiresAtMs = pigeonVar_list[2] as Long?
+      return PWebBreakoutSession(breakoutId, entryUrl, expiresAtMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      breakoutId,
+      entryUrl,
+      expiresAtMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebBreakoutSession
+    return NuxieBridgePigeonUtils.deepEquals(this.breakoutId, other.breakoutId) && NuxieBridgePigeonUtils.deepEquals(this.entryUrl, other.entryUrl) && NuxieBridgePigeonUtils.deepEquals(this.expiresAtMs, other.expiresAtMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.breakoutId)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.entryUrl)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.expiresAtMs)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class PIntroductoryTerms (
   val price: String? = null,
   val period: String? = null,
@@ -874,6 +1144,31 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
       }
       140.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
+          PWebClaimFeatureAccess.fromList(it)
+        }
+      }
+      141.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PWebClaimContext.fromList(it)
+        }
+      }
+      142.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PWebClaimRedemptionResult.fromList(it)
+        }
+      }
+      143.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PWebBreakoutRequest.fromList(it)
+        }
+      }
+      144.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PWebBreakoutSession.fromList(it)
+        }
+      }
+      145.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
           PIntroductoryTerms.fromList(it)
         }
       }
@@ -926,8 +1221,28 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is PIntroductoryTerms -> {
+      is PWebClaimFeatureAccess -> {
         stream.write(140)
+        writeValue(stream, value.toList())
+      }
+      is PWebClaimContext -> {
+        stream.write(141)
+        writeValue(stream, value.toList())
+      }
+      is PWebClaimRedemptionResult -> {
+        stream.write(142)
+        writeValue(stream, value.toList())
+      }
+      is PWebBreakoutRequest -> {
+        stream.write(143)
+        writeValue(stream, value.toList())
+      }
+      is PWebBreakoutSession -> {
+        stream.write(144)
+        writeValue(stream, value.toList())
+      }
+      is PIntroductoryTerms -> {
+        stream.write(145)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -949,6 +1264,13 @@ interface PNuxieHostApi {
   fun trigger(event: String, properties: Map<String?, Any?>?)
   fun dismiss(callback: (Result<Unit>) -> Unit)
   fun navigate(url: String, callback: (Result<Boolean>) -> Unit)
+  fun canHandleWebClaimUrl(url: String, claimQueryParameter: String?, callback: (Result<Boolean>) -> Unit)
+  fun handleDeepLink(url: String, claimQueryParameter: String?, callback: (Result<PWebClaimRedemptionResult?>) -> Unit)
+  fun handleIntent(claimQueryParameter: String?, callback: (Result<PWebClaimRedemptionResult?>) -> Unit)
+  fun redeemWebClaim(token: String, callback: (Result<PWebClaimRedemptionResult>) -> Unit)
+  fun prepareWebBreakout(request: PWebBreakoutRequest, callback: (Result<PWebBreakoutSession>) -> Unit)
+  fun openWebBreakout(session: PWebBreakoutSession, callback: (Result<Unit>) -> Unit)
+  fun startWebBreakout(request: PWebBreakoutRequest, callback: (Result<PWebBreakoutSession>) -> Unit)
   fun hasFeature(featureId: String, requiredBalance: Long, refresh: Boolean, callback: (Result<PFeatureAccess>) -> Unit)
   fun spendFeature(featureId: String, amount: Long, operation: String?, callback: (Result<PSpendResult>) -> Unit)
   fun refreshFeatures(callback: (Result<Map<String?, PFeatureAccess?>>) -> Unit)
@@ -1168,6 +1490,147 @@ interface PNuxieHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.canHandleWebClaimUrl$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val urlArg = args[0] as String
+            val claimQueryParameterArg = args[1] as String?
+            api.canHandleWebClaimUrl(urlArg, claimQueryParameterArg) { result: Result<Boolean> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.handleDeepLink$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val urlArg = args[0] as String
+            val claimQueryParameterArg = args[1] as String?
+            api.handleDeepLink(urlArg, claimQueryParameterArg) { result: Result<PWebClaimRedemptionResult?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.handleIntent$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val claimQueryParameterArg = args[0] as String?
+            api.handleIntent(claimQueryParameterArg) { result: Result<PWebClaimRedemptionResult?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaim$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val tokenArg = args[0] as String
+            api.redeemWebClaim(tokenArg) { result: Result<PWebClaimRedemptionResult> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.prepareWebBreakout$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as PWebBreakoutRequest
+            api.prepareWebBreakout(requestArg) { result: Result<PWebBreakoutSession> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.openWebBreakout$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionArg = args[0] as PWebBreakoutSession
+            api.openWebBreakout(sessionArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.startWebBreakout$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as PWebBreakoutRequest
+            api.startWebBreakout(requestArg) { result: Result<PWebBreakoutSession> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.hasFeature$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -1301,6 +1764,23 @@ class PNuxieFlutterApi(private val binaryMessenger: BinaryMessenger, private val
     val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onAppAction$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
     channel.send(listOf(actionArg)) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(NuxieBridgePigeonUtils.createConnectionError(channelName)))
+      } 
+    }
+  }
+  fun onWebClaimRedeemed(resultArg: PWebClaimRedemptionResult, callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimRedeemed$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(listOf(resultArg)) {
       if (it is List<*>) {
         if (it.size > 1) {
           callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
