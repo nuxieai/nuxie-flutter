@@ -25,7 +25,7 @@ class ToolchainTests(unittest.TestCase):
         self.sdk.mkdir()
         self.bin = self.root / 'bin'
         self.bin.mkdir()
-        self.major = '17' if ROOT.name == 'nuxie-react-native' else '21'
+        self.major = '21'
         self.program(self.java / 'bin/java', 'openjdk version "' + self.major + '.0.1"')
         self.program(self.bin / 'node', 'v24.14.1')
         self.program(self.bin / 'flutter', json.dumps({'frameworkVersion': '3.41.4'}))
@@ -38,9 +38,12 @@ class ToolchainTests(unittest.TestCase):
         for revision in tools.NDK_VERSIONS:
             (self.sdk / ('ndk/' + revision + '/source.properties')).write_text('Pkg.Revision = ' + revision + '\n')
         self.environment = {'JAVA_HOME': str(self.java), 'ANDROID_HOME': str(self.sdk)}
-        self.process_environment = patch.dict(os.environ, {'PATH': str(self.bin) + os.pathsep + os.environ['PATH']})
+        self.process_environment = patch.dict(os.environ, {'PATH': str(self.bin) + os.pathsep + os.environ['PATH'], 'NUXIE_USE_BAZEL_FLUTTER': '0', '_NUXIE_SDK_SNAPSHOT': '0'})
         self.process_environment.start()
         self.addCleanup(self.process_environment.stop)
+        self.root_patch = patch.object(tools, 'ROOT', self.root)
+        self.root_patch.start()
+        self.addCleanup(self.root_patch.stop)
 
     def program(self, path, result):
         path.write_text('#!' + sys.executable + '\nprint(' + repr(result) + ')\n')
@@ -74,14 +77,42 @@ class ToolchainTests(unittest.TestCase):
         facts = tools.validate('portable', {})
         self.assertNotIn('javaHome', facts)
         self.assertNotIn('xcodeVersion', facts)
-        if ROOT.name == 'nuxie-react-native':
-            self.program(self.bin / 'node', 'v99.0.0')
-            with self.assertRaisesRegex(ValueError, 'Node 24.14.1'):
-                tools.validate('portable', {})
-        if ROOT.name == 'nuxie-flutter':
-            self.program(self.bin / 'flutter', json.dumps({'frameworkVersion': '99.0.0'}))
+        self.program(self.bin / 'flutter', json.dumps({'frameworkVersion': '99.0.0'}))
+        with patch.object(tools, 'ensure_bazel_flutter_cli') as resolve_cli:
             with self.assertRaisesRegex(ValueError, 'Flutter 3.41.4'):
                 tools.validate('portable', {})
+            resolve_cli.assert_called_once()
+
+    def test_missing_or_mismatched_host_flutter_resolves_bazel_flutter_sdk(self):
+        output_base = self.root / 'bazel_output_base'
+        bazel_flutter = output_base / 'external/+_repo_rules+flutter_sdk/bin/flutter'
+        bazel_flutter.parent.mkdir(parents=True)
+        self.program(bazel_flutter, json.dumps({'frameworkVersion': '3.41.4'}))
+        self.program(bazel_flutter.with_name('dart'), 'Dart SDK version: 3.11.1')
+        bazel_sh = self.root / 'scripts/bazel/bazel.sh'
+        bazel_sh.parent.mkdir(parents=True)
+        bazel_sh.write_text('#!' + sys.executable + '''\nimport sys
+if sys.argv[1:3] == ['cquery', '@flutter_sdk//:flutter']:
+    print('external/+_repo_rules+flutter_sdk/bin/flutter')
+elif sys.argv[1:3] == ['info', 'output_base']:
+    print(''' + repr(str(output_base)) + ''')
+else:
+    raise SystemExit(2)
+''')
+        bazel_sh.chmod(0o755)
+        (self.bin / 'flutter').unlink()
+        with patch.dict(os.environ, {'PATH': str(self.bin)}):
+            facts = tools.validate('portable', {})
+        self.assertEqual(facts['flutter']['frameworkVersion'], '3.41.4')
+        self.assertTrue((self.root / '.nuxie/flutter-cli/bin/flutter').is_file())
+        self.assertEqual((self.root / '.nuxie/flutter-cli/.nuxie-flutter-version').read_text().strip(), '3.41.4')
+        # Also test wrong host flutter version triggers Bazel resolution.
+        (self.root / '.nuxie/flutter-cli/.nuxie-flutter-version').unlink()
+        self.program(self.bin / 'flutter', json.dumps({'frameworkVersion': '3.38.0'}))
+        with patch.dict(os.environ, {'PATH': str(self.bin)}):
+            facts = tools.validate('portable', {})
+        self.assertEqual(facts['flutter']['frameworkVersion'], '3.41.4')
+        self.assertEqual((self.root / '.nuxie/flutter-cli/.nuxie-flutter-version').read_text().strip(), '3.41.4')
 
 
 if __name__ == '__main__':

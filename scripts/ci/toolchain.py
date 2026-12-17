@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate provisioned tools; never install or mutate a machine toolchain."""
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -11,9 +12,18 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID_FILES = ['platforms/android-36/android.jar', 'build-tools/36.0.0/aapt2', 'ndk/29.0.14206865/source.properties', 'cmake/3.22.1/bin/cmake']
 NDK_VERSIONS = ['29.0.14206865']
 
+_CHECK_SPEC = importlib.util.spec_from_file_location('nuxie_readiness_check', ROOT / 'scripts/check.py')
+_CHECK = importlib.util.module_from_spec(_CHECK_SPEC)
+_CHECK_SPEC.loader.exec_module(_CHECK)
+PINNED_FLUTTER_VERSION = _CHECK.PINNED_FLUTTER_VERSION
+
 
 def output(arguments):
     return subprocess.check_output(arguments, stderr=subprocess.STDOUT, text=True, timeout=30)
+
+
+def ensure_bazel_flutter_cli(environment=None, root=None):
+    return _CHECK.ensure_flutter_cli(require_dart=False, environment=environment, root=ROOT if root is None else root)
 
 
 def validate(selected, environment=None):
@@ -37,9 +47,10 @@ def validate(selected, environment=None):
             if not re.search(r'^Pkg.Revision\s*=\s*' + re.escape(revision) + r'\s*$', text, re.MULTILINE):
                 raise ValueError('Provisioned Android NDK identity differs: ' + revision)
         facts.update(javaVersion=version.strip(), javaHome=str(java), androidHome=str(sdk))
-    flutter = json.loads(output(['flutter', '--version', '--machine']))
-    if flutter.get('frameworkVersion') != '3.41.4':
-        raise ValueError('Provision the pinned Flutter 3.41.4 before activating this pipeline')
+    ensure_bazel_flutter_cli(environment=environment, root=ROOT)
+    flutter = _CHECK.flutter_machine_version('flutter')
+    if not flutter or flutter.get('frameworkVersion') != PINNED_FLUTTER_VERSION:
+        raise ValueError('Provision the pinned Flutter ' + PINNED_FLUTTER_VERSION + ' before activating this pipeline')
     facts['flutter'] = flutter
     if selected == 'ios':
         facts['xcodeVersion'] = output(['xcodebuild', '-version']).strip()

@@ -44,6 +44,7 @@ class PipelineTests(unittest.TestCase):
                 apple = lane['agents']['nuxie-platform'] == 'macos'
                 self.assertEqual(lane['agents']['nuxie-resources'], 'mac-64g-v2' if apple else 'linux-14g-v2')
                 self.assertEqual(lane['env']['NUXIE_CI_RUNNER_POLICY_VERSION'], '2')
+                self.assertEqual(lane['env']['NUXIE_USE_BAZEL_FLUTTER'], '1')
                 self.assertEqual(lane['env']['NUXIE_BAZEL_REMOTE_CACHE_MODE'], 'off')
                 self.assertEqual(lane['env']['NUXIE_BAZEL_REMOTE_CACHE_CREDENTIAL_FILE'], '')
                 self.assertNotIn('secrets', lane)

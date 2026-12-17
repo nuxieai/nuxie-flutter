@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+PINNED_FLUTTER_VERSION = '3.41.4'
 
 
 def run(args, cwd=ROOT, env=None):
@@ -19,29 +20,61 @@ def run(args, cwd=ROOT, env=None):
     subprocess.run(args, cwd=cwd, env=env, check=True)
 
 
-def pool_cli():
-    """Use the declared Flutter version in a writable, request-owned SDK copy."""
-    if os.environ.get('_NUXIE_SDK_SNAPSHOT') != '1': return
-    config_home = ROOT / '.nuxie/config'
+def flutter_machine_version(executable='flutter'):
+    try:
+        raw = subprocess.check_output([str(executable), '--version', '--machine'], text=True, timeout=120)
+    except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _configure_flutter_env(bin_dir, snapshot=False, root=None):
+    base_root = ROOT if root is None else Path(root)
+    config_home = base_root / '.nuxie/config'
     config_home.mkdir(parents=True, exist_ok=True)
     os.environ['XDG_CONFIG_HOME'] = str(config_home)
-    launcher = str(ROOT / 'scripts/bazel/bazel.sh')
+    entries = [entry for entry in os.environ.get('PATH', '').split(os.pathsep) if entry]
+    target = str(bin_dir)
+    os.environ['PATH'] = os.pathsep.join([target, *(entry for entry in entries if entry != target)])
+    if snapshot:
+        os.environ['CI'] = 'true'
+    os.environ['FLUTTER_SUPPRESS_ANALYTICS'] = 'true'
+
+
+def bazel_flutter_cli(replace=False, root=None):
+    """Materialize the declared Bazel @flutter_sdk into a writable checkout copy."""
+    base_root = ROOT if root is None else Path(root)
+    snapshot = os.environ.get('_NUXIE_SDK_SNAPSHOT') == '1'
+    destination = base_root / '.nuxie/flutter-cli'
+    stamp = destination / '.nuxie-flutter-version'
+    flutter_bin = destination / 'bin/flutter'
+    if (not replace and flutter_bin.is_file() and os.access(flutter_bin, os.X_OK)
+            and stamp.is_file() and stamp.read_text().strip() == PINNED_FLUTTER_VERSION):
+        _configure_flutter_env(destination / 'bin', snapshot=snapshot, root=base_root)
+        return destination
+    config_home = base_root / '.nuxie/config'
+    config_home.mkdir(parents=True, exist_ok=True)
+    os.environ['XDG_CONFIG_HOME'] = str(config_home)
+    launcher = str(base_root / 'scripts/bazel/bazel.sh')
     files = [
         line.strip()
-        for line in subprocess.check_output([launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'], cwd=ROOT, text=True).splitlines()
+        for line in subprocess.check_output([launcher, 'cquery', '@flutter_sdk//:flutter', '--output=files'], cwd=base_root, text=True).splitlines()
         if line.strip()
     ]
     if len(files) != 1: raise ValueError('Expected the declared host Flutter launcher')
     binary = Path(files[0])
     if not binary.is_absolute():
         root_key = 'output_base' if binary.parts[:1] == ('external',) else 'execution_root'
-        base = Path(subprocess.check_output([launcher, 'info', root_key], cwd=ROOT, text=True).strip())
+        base = Path(subprocess.check_output([launcher, 'info', root_key], cwd=base_root, text=True).strip())
         binary = base / binary
     resolved = binary.resolve(strict=True)
     if not (resolved.is_file() and os.access(resolved, os.X_OK) and len(resolved.parents) >= 2):
         raise ValueError(f'Expected an executable host Flutter launcher under an SDK root: {resolved}')
     sdk = resolved.parents[1]
-    destination = ROOT / '.nuxie/flutter-cli'
     if destination.is_symlink() or destination.is_file():
         destination.unlink()
     elif destination.exists():
@@ -49,9 +82,28 @@ def pool_cli():
     shutil.copytree(sdk, destination, symlinks=True)
     for path in [destination, *destination.rglob('*')]:
         if not path.is_symlink(): path.chmod(path.stat().st_mode | 0o200)
-    os.environ['PATH'] = str(destination / 'bin') + os.pathsep + os.environ['PATH']
-    os.environ['CI'] = 'true'
-    os.environ['FLUTTER_SUPPRESS_ANALYTICS'] = 'true'
+    stamp.write_text(PINNED_FLUTTER_VERSION + '\n')
+    _configure_flutter_env(destination / 'bin', snapshot=snapshot, root=base_root)
+    return destination
+
+
+def ensure_flutter_cli(require_dart=True, environment=None, root=None):
+    """Ensure the pinned Flutter CLI is on PATH, using Bazel @flutter_sdk when needed."""
+    base_root = ROOT if root is None else Path(root)
+    env = os.environ if environment is None else environment
+    if env.get('_NUXIE_SDK_SNAPSHOT') == '1':
+        return bazel_flutter_cli(replace=True, root=base_root)
+    if env.get('NUXIE_USE_BAZEL_FLUTTER') == '1':
+        return bazel_flutter_cli(replace=False, root=base_root)
+    info = flutter_machine_version('flutter')
+    if info and info.get('frameworkVersion') == PINNED_FLUTTER_VERSION and (not require_dart or shutil.which('dart')):
+        return None
+    return bazel_flutter_cli(replace=False, root=base_root)
+
+
+def pool_cli():
+    """Use the declared Flutter version in a writable, request-owned SDK copy."""
+    return ensure_flutter_cli()
 
 
 def check(selected='all', phase=False):
@@ -61,7 +113,6 @@ def check(selected='all', phase=False):
     android = selected in ('android', 'all')
     if ios and sys.platform != 'darwin':
         raise ValueError('iOS Flutter readiness requires macOS for the simulator build')
-    pool_cli()
     if not phase or selected == 'portable':
         # Public platform checks include the portable contracts. Full pool
         # readiness schedules these contracts once in its portable phase.
@@ -69,6 +120,8 @@ def check(selected='all', phase=False):
         for entry in json.loads((fixtures / 'PROVENANCE.json').read_text())['files']:
             if hashlib.sha256((fixtures / entry['file']).read_bytes()).hexdigest() != entry['sha256']:
                 raise ValueError('Fixture hash mismatch: ' + entry['file'])
+    pool_cli()
+    if not phase or selected == 'portable':
         run([sys.executable, 'scripts/bazel/sdk.py', 'check'])
     native = ROOT / 'packages/nuxie_flutter_native'
     run(['flutter', 'pub', 'get'], native)

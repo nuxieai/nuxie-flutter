@@ -37,7 +37,7 @@ name = Path(sys.argv[0]).name
 with open(os.environ['COMMAND_LOG'], 'a') as output:
     output.write(json.dumps({'command': name, 'args': sys.argv[1:], 'cwd': os.getcwd()}) + '\\n')
 if name == 'flutter' and sys.argv[1:] == ['--version', '--machine']:
-    print(json.dumps({'flutterRoot': os.environ['FAKE_FLUTTER_ROOT']}))
+    print(json.dumps({'frameworkVersion': '3.41.4', 'flutterRoot': os.environ['FAKE_FLUTTER_ROOT']}))
 '''
         for name in ['flutter', 'dart', 'git', 'xcodebuild']:
             path = self.bin / name
@@ -48,7 +48,7 @@ if name == 'flutter' and sys.argv[1:] == ['--version', '--machine']:
         (wrapper / 'gradle/wrapper').mkdir(parents=True)
         for name in ['gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar']:
             (wrapper / name).write_text(script)
-        self.environment = dict(os.environ, _NUXIE_POOL_NESTED='1', _NUXIE_SDK_SNAPSHOT='0', NUXIE_CI_RUNNER_POLICY_VERSION='1', PATH=str(self.bin) + os.pathsep + os.environ['PATH'], COMMAND_LOG=str(self.log), FAKE_FLUTTER_ROOT=str(self.root / 'flutter'))
+        self.environment = dict(os.environ, _NUXIE_POOL_NESTED='1', _NUXIE_SDK_SNAPSHOT='0', NUXIE_CI_RUNNER_POLICY_VERSION='1', NUXIE_USE_BAZEL_FLUTTER='0', PATH=str(self.bin) + os.pathsep + os.environ['PATH'], COMMAND_LOG=str(self.log), FAKE_FLUTTER_ROOT=str(self.root / 'flutter'))
 
     def check(self, selected=None):
         argv = [sys.executable, '-B', str(self.root / 'scripts/check.py')]
@@ -90,7 +90,8 @@ if name == 'flutter' and sys.argv[1:] == ['--version', '--machine']:
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([item['args'] for item in commands if item['command'] == 'sdk.py'], [['check'], ['build-native', '--platform', 'ios']])
         self.assertEqual([item['command'] for item in commands].count('xcodebuild'), 1)
-        self.assertFalse(any(item['command'] == 'gradlew' or item['args'] == ['--version', '--machine'] for item in commands))
+        self.assertFalse(any(item['command'] == 'gradlew' for item in commands))
+        self.assertEqual([item['args'] for item in commands if item['args'] == ['--version', '--machine']], [['--version', '--machine']])
 
     @unittest.skipUnless(sys.platform == 'darwin', 'full readiness requires macOS')
     def test_default_full_readiness_preserves_both_native_consumers(self):
@@ -108,6 +109,45 @@ if name == 'flutter' and sys.argv[1:] == ['--version', '--machine']:
         result, commands = self.check('unknown')
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(commands, [])
+
+    def test_missing_or_wrong_host_flutter_resolves_bazel_flutter_and_reuses_it(self):
+        output_base = self.root / 'bazel_output_base'
+        sdk_bin = output_base / 'external/+_repo_rules+flutter_sdk/bin'
+        sdk_bin.mkdir(parents=True)
+        for name in ('flutter', 'dart'):
+            tool = sdk_bin / name
+            tool.write_text('#!' + sys.executable + '''\nimport json, os, sys
+from pathlib import Path
+with open(os.environ['COMMAND_LOG'], 'a') as output:
+    output.write(json.dumps({'command': 'bazel-' + Path(sys.argv[0]).name, 'args': sys.argv[1:], 'cwd': os.getcwd()}) + '\\n')
+''')
+            tool.chmod(0o755)
+        bazel_log = self.root / 'bazel.log'
+        bazel_sh = self.root / 'scripts/bazel/bazel.sh'
+        bazel_sh.write_text('#!' + sys.executable + '''\nimport os, sys
+with open(os.environ['BAZEL_LOG'], 'a') as stream:
+    stream.write(' '.join(sys.argv[1:]) + '\\n')
+if sys.argv[1:3] == ['cquery', '@flutter_sdk//:flutter']:
+    print('external/+_repo_rules+flutter_sdk/bin/flutter')
+elif sys.argv[1:3] == ['info', 'output_base']:
+    print(os.environ['BAZEL_OUTPUT_BASE'])
+else:
+    raise SystemExit(2)
+''')
+        bazel_sh.chmod(0o755)
+        self.environment.update(BAZEL_LOG=str(bazel_log), BAZEL_OUTPUT_BASE=str(output_base))
+        (self.bin / 'flutter').write_text('#!' + sys.executable + '\nimport json\nprint(json.dumps({"frameworkVersion": "3.38.0"}))\n')
+        result, commands = self.check('portable')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('bazel-flutter', [item['command'] for item in commands])
+        self.assertIn('bazel-dart', [item['command'] for item in commands])
+        self.assertEqual(len(bazel_log.read_text().splitlines()), 2)
+        self.log.unlink()
+        self.environment['NUXIE_USE_BAZEL_FLUTTER'] = '1'
+        result, commands = self.check('portable')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(bazel_log.read_text().splitlines()), 2)
+        self.assertIn('bazel-flutter', [item['command'] for item in commands])
 
 
 if __name__ == '__main__':
