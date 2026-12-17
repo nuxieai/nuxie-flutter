@@ -765,6 +765,62 @@ struct PRestoreResult: Hashable {
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
+struct PIntroductoryTerms: Hashable {
+  var price: String? = nil
+  var period: String? = nil
+  var periodCount: Int64? = nil
+  var cycles: Int64? = nil
+  var paymentMode: String? = nil
+  var displayDuration: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PIntroductoryTerms? {
+    let price: String? = nilOrValue(pigeonVar_list[0])
+    let period: String? = nilOrValue(pigeonVar_list[1])
+    let periodCount: Int64? = nilOrValue(pigeonVar_list[2])
+    let cycles: Int64? = nilOrValue(pigeonVar_list[3])
+    let paymentMode: String? = nilOrValue(pigeonVar_list[4])
+    let displayDuration: String? = nilOrValue(pigeonVar_list[5])
+
+    return PIntroductoryTerms(
+      price: price,
+      period: period,
+      periodCount: periodCount,
+      cycles: cycles,
+      paymentMode: paymentMode,
+      displayDuration: displayDuration
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      price,
+      period,
+      periodCount,
+      cycles,
+      paymentMode,
+      displayDuration,
+    ]
+  }
+  static func == (lhs: PIntroductoryTerms, rhs: PIntroductoryTerms) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.price, rhs.price) && deepEqualsNuxieBridge(lhs.period, rhs.period) && deepEqualsNuxieBridge(lhs.periodCount, rhs.periodCount) && deepEqualsNuxieBridge(lhs.cycles, rhs.cycles) && deepEqualsNuxieBridge(lhs.paymentMode, rhs.paymentMode) && deepEqualsNuxieBridge(lhs.displayDuration, rhs.displayDuration)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PIntroductoryTerms")
+    deepHashNuxieBridge(value: price, hasher: &hasher)
+    deepHashNuxieBridge(value: period, hasher: &hasher)
+    deepHashNuxieBridge(value: periodCount, hasher: &hasher)
+    deepHashNuxieBridge(value: cycles, hasher: &hasher)
+    deepHashNuxieBridge(value: paymentMode, hasher: &hasher)
+    deepHashNuxieBridge(value: displayDuration, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
 struct PWebClaimFeatureAccess: Hashable {
   var active: Bool? = nil
   var unlimited: Bool? = nil
@@ -943,6 +999,47 @@ struct PWebClaimRedemptionResult: Hashable {
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
+struct PWebClaimRedemptionEvent: Hashable {
+  var session: String? = nil
+  var identityGeneration: Int64? = nil
+  var result: PWebClaimRedemptionResult? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebClaimRedemptionEvent? {
+    let session: String? = nilOrValue(pigeonVar_list[0])
+    let identityGeneration: Int64? = nilOrValue(pigeonVar_list[1])
+    let result: PWebClaimRedemptionResult? = nilOrValue(pigeonVar_list[2])
+
+    return PWebClaimRedemptionEvent(
+      session: session,
+      identityGeneration: identityGeneration,
+      result: result
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      session,
+      identityGeneration,
+      result,
+    ]
+  }
+  static func == (lhs: PWebClaimRedemptionEvent, rhs: PWebClaimRedemptionEvent) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.session, rhs.session) && deepEqualsNuxieBridge(lhs.identityGeneration, rhs.identityGeneration) && deepEqualsNuxieBridge(lhs.result, rhs.result)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebClaimRedemptionEvent")
+    deepHashNuxieBridge(value: session, hasher: &hasher)
+    deepHashNuxieBridge(value: identityGeneration, hasher: &hasher)
+    deepHashNuxieBridge(value: result, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
 struct PWebBreakoutRequest: Hashable {
   var experienceId: String? = nil
   var productId: String? = nil
@@ -1039,62 +1136,6 @@ struct PWebBreakoutSession: Hashable {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct PIntroductoryTerms: Hashable {
-  var price: String? = nil
-  var period: String? = nil
-  var periodCount: Int64? = nil
-  var cycles: Int64? = nil
-  var paymentMode: String? = nil
-  var displayDuration: String? = nil
-
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> PIntroductoryTerms? {
-    let price: String? = nilOrValue(pigeonVar_list[0])
-    let period: String? = nilOrValue(pigeonVar_list[1])
-    let periodCount: Int64? = nilOrValue(pigeonVar_list[2])
-    let cycles: Int64? = nilOrValue(pigeonVar_list[3])
-    let paymentMode: String? = nilOrValue(pigeonVar_list[4])
-    let displayDuration: String? = nilOrValue(pigeonVar_list[5])
-
-    return PIntroductoryTerms(
-      price: price,
-      period: period,
-      periodCount: periodCount,
-      cycles: cycles,
-      paymentMode: paymentMode,
-      displayDuration: displayDuration
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      price,
-      period,
-      periodCount,
-      cycles,
-      paymentMode,
-      displayDuration,
-    ]
-  }
-  static func == (lhs: PIntroductoryTerms, rhs: PIntroductoryTerms) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return deepEqualsNuxieBridge(lhs.price, rhs.price) && deepEqualsNuxieBridge(lhs.period, rhs.period) && deepEqualsNuxieBridge(lhs.periodCount, rhs.periodCount) && deepEqualsNuxieBridge(lhs.cycles, rhs.cycles) && deepEqualsNuxieBridge(lhs.paymentMode, rhs.paymentMode) && deepEqualsNuxieBridge(lhs.displayDuration, rhs.displayDuration)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("PIntroductoryTerms")
-    deepHashNuxieBridge(value: price, hasher: &hasher)
-    deepHashNuxieBridge(value: period, hasher: &hasher)
-    deepHashNuxieBridge(value: periodCount, hasher: &hasher)
-    deepHashNuxieBridge(value: cycles, hasher: &hasher)
-    deepHashNuxieBridge(value: paymentMode, hasher: &hasher)
-    deepHashNuxieBridge(value: displayDuration, hasher: &hasher)
-  }
-}
-
 private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -1121,17 +1162,19 @@ private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
     case 139:
       return PRestoreResult.fromList(self.readValue() as! [Any?])
     case 140:
-      return PWebClaimFeatureAccess.fromList(self.readValue() as! [Any?])
-    case 141:
-      return PWebClaimContext.fromList(self.readValue() as! [Any?])
-    case 142:
-      return PWebClaimRedemptionResult.fromList(self.readValue() as! [Any?])
-    case 143:
-      return PWebBreakoutRequest.fromList(self.readValue() as! [Any?])
-    case 144:
-      return PWebBreakoutSession.fromList(self.readValue() as! [Any?])
-    case 145:
       return PIntroductoryTerms.fromList(self.readValue() as! [Any?])
+    case 141:
+      return PWebClaimFeatureAccess.fromList(self.readValue() as! [Any?])
+    case 142:
+      return PWebClaimContext.fromList(self.readValue() as! [Any?])
+    case 143:
+      return PWebClaimRedemptionResult.fromList(self.readValue() as! [Any?])
+    case 144:
+      return PWebClaimRedemptionEvent.fromList(self.readValue() as! [Any?])
+    case 145:
+      return PWebBreakoutRequest.fromList(self.readValue() as! [Any?])
+    case 146:
+      return PWebBreakoutSession.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -1173,23 +1216,26 @@ private class NuxieBridgePigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PRestoreResult {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? PWebClaimFeatureAccess {
+    } else if let value = value as? PIntroductoryTerms {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? PWebClaimContext {
+    } else if let value = value as? PWebClaimFeatureAccess {
       super.writeByte(141)
       super.writeValue(value.toList())
-    } else if let value = value as? PWebClaimRedemptionResult {
+    } else if let value = value as? PWebClaimContext {
       super.writeByte(142)
       super.writeValue(value.toList())
-    } else if let value = value as? PWebBreakoutRequest {
+    } else if let value = value as? PWebClaimRedemptionResult {
       super.writeByte(143)
       super.writeValue(value.toList())
-    } else if let value = value as? PWebBreakoutSession {
+    } else if let value = value as? PWebClaimRedemptionEvent {
       super.writeByte(144)
       super.writeValue(value.toList())
-    } else if let value = value as? PIntroductoryTerms {
+    } else if let value = value as? PWebBreakoutRequest {
       super.writeByte(145)
+      super.writeValue(value.toList())
+    } else if let value = value as? PWebBreakoutSession {
+      super.writeByte(146)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -1631,7 +1677,7 @@ class PNuxieHostApiSetup {
 protocol PNuxieFlutterApiProtocol {
   func onFeatureSnapshot(snapshot snapshotArg: PFeatureSnapshot, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onAppAction(action actionArg: PAppAction, completion: @escaping (Result<Void, PigeonError>) -> Void)
-  func onWebClaimRedeemed(result resultArg: PWebClaimRedemptionResult, completion: @escaping (Result<Void, PigeonError>) -> Void)
+  func onWebClaimRedeemed(event eventArg: PWebClaimRedemptionEvent, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onPurchaseRequest(request requestArg: PPurchaseRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onRestoreRequest(request requestArg: PRestoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
 }
@@ -1681,10 +1727,10 @@ class PNuxieFlutterApi: PNuxieFlutterApiProtocol {
       }
     }
   }
-  func onWebClaimRedeemed(result resultArg: PWebClaimRedemptionResult, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+  func onWebClaimRedeemed(event eventArg: PWebClaimRedemptionEvent, completion: @escaping (Result<Void, PigeonError>) -> Void) {
     let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimRedeemed\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([resultArg] as [Any?]) { response in
+    channel.sendMessage([eventArg] as [Any?]) { response in
       guard let listResponse = response as? [Any?] else {
         completion(.failure(createConnectionError(withChannelName: channelName)))
         return

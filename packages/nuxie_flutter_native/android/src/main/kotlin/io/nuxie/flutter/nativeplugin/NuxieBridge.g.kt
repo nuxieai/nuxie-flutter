@@ -766,6 +766,60 @@ data class PRestoreResult (
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class PIntroductoryTerms (
+  val price: String? = null,
+  val period: String? = null,
+  val periodCount: Long? = null,
+  val cycles: Long? = null,
+  val paymentMode: String? = null,
+  val displayDuration: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PIntroductoryTerms {
+      val price = pigeonVar_list[0] as String?
+      val period = pigeonVar_list[1] as String?
+      val periodCount = pigeonVar_list[2] as Long?
+      val cycles = pigeonVar_list[3] as Long?
+      val paymentMode = pigeonVar_list[4] as String?
+      val displayDuration = pigeonVar_list[5] as String?
+      return PIntroductoryTerms(price, period, periodCount, cycles, paymentMode, displayDuration)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      price,
+      period,
+      periodCount,
+      cycles,
+      paymentMode,
+      displayDuration,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PIntroductoryTerms
+    return NuxieBridgePigeonUtils.deepEquals(this.price, other.price) && NuxieBridgePigeonUtils.deepEquals(this.period, other.period) && NuxieBridgePigeonUtils.deepEquals(this.periodCount, other.periodCount) && NuxieBridgePigeonUtils.deepEquals(this.cycles, other.cycles) && NuxieBridgePigeonUtils.deepEquals(this.paymentMode, other.paymentMode) && NuxieBridgePigeonUtils.deepEquals(this.displayDuration, other.displayDuration)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.price)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.period)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.periodCount)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.cycles)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.paymentMode)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.displayDuration)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class PWebClaimFeatureAccess (
   val active: Boolean? = null,
   val unlimited: Boolean? = null,
@@ -936,6 +990,48 @@ data class PWebClaimRedemptionResult (
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class PWebClaimRedemptionEvent (
+  val session: String? = null,
+  val identityGeneration: Long? = null,
+  val result: PWebClaimRedemptionResult? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebClaimRedemptionEvent {
+      val session = pigeonVar_list[0] as String?
+      val identityGeneration = pigeonVar_list[1] as Long?
+      val result = pigeonVar_list[2] as PWebClaimRedemptionResult?
+      return PWebClaimRedemptionEvent(session, identityGeneration, result)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      session,
+      identityGeneration,
+      result,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebClaimRedemptionEvent
+    return NuxieBridgePigeonUtils.deepEquals(this.session, other.session) && NuxieBridgePigeonUtils.deepEquals(this.identityGeneration, other.identityGeneration) && NuxieBridgePigeonUtils.deepEquals(this.result, other.result)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.session)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.identityGeneration)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.result)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class PWebBreakoutRequest (
   val experienceId: String? = null,
   val productId: String? = null,
@@ -1030,60 +1126,6 @@ data class PWebBreakoutSession (
     return result
   }
 }
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class PIntroductoryTerms (
-  val price: String? = null,
-  val period: String? = null,
-  val periodCount: Long? = null,
-  val cycles: Long? = null,
-  val paymentMode: String? = null,
-  val displayDuration: String? = null
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): PIntroductoryTerms {
-      val price = pigeonVar_list[0] as String?
-      val period = pigeonVar_list[1] as String?
-      val periodCount = pigeonVar_list[2] as Long?
-      val cycles = pigeonVar_list[3] as Long?
-      val paymentMode = pigeonVar_list[4] as String?
-      val displayDuration = pigeonVar_list[5] as String?
-      return PIntroductoryTerms(price, period, periodCount, cycles, paymentMode, displayDuration)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      price,
-      period,
-      periodCount,
-      cycles,
-      paymentMode,
-      displayDuration,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as PIntroductoryTerms
-    return NuxieBridgePigeonUtils.deepEquals(this.price, other.price) && NuxieBridgePigeonUtils.deepEquals(this.period, other.period) && NuxieBridgePigeonUtils.deepEquals(this.periodCount, other.periodCount) && NuxieBridgePigeonUtils.deepEquals(this.cycles, other.cycles) && NuxieBridgePigeonUtils.deepEquals(this.paymentMode, other.paymentMode) && NuxieBridgePigeonUtils.deepEquals(this.displayDuration, other.displayDuration)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.price)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.period)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.periodCount)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.cycles)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.paymentMode)
-    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.displayDuration)
-    return result
-  }
-}
 private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1144,32 +1186,37 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
       }
       140.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PWebClaimFeatureAccess.fromList(it)
+          PIntroductoryTerms.fromList(it)
         }
       }
       141.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PWebClaimContext.fromList(it)
+          PWebClaimFeatureAccess.fromList(it)
         }
       }
       142.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PWebClaimRedemptionResult.fromList(it)
+          PWebClaimContext.fromList(it)
         }
       }
       143.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PWebBreakoutRequest.fromList(it)
+          PWebClaimRedemptionResult.fromList(it)
         }
       }
       144.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PWebBreakoutSession.fromList(it)
+          PWebClaimRedemptionEvent.fromList(it)
         }
       }
       145.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PIntroductoryTerms.fromList(it)
+          PWebBreakoutRequest.fromList(it)
+        }
+      }
+      146.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PWebBreakoutSession.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -1221,28 +1268,32 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is PWebClaimFeatureAccess -> {
+      is PIntroductoryTerms -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is PWebClaimContext -> {
+      is PWebClaimFeatureAccess -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is PWebClaimRedemptionResult -> {
+      is PWebClaimContext -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is PWebBreakoutRequest -> {
+      is PWebClaimRedemptionResult -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is PWebBreakoutSession -> {
+      is PWebClaimRedemptionEvent -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is PIntroductoryTerms -> {
+      is PWebBreakoutRequest -> {
         stream.write(145)
+        writeValue(stream, value.toList())
+      }
+      is PWebBreakoutSession -> {
+        stream.write(146)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1775,12 +1826,12 @@ class PNuxieFlutterApi(private val binaryMessenger: BinaryMessenger, private val
       } 
     }
   }
-  fun onWebClaimRedeemed(resultArg: PWebClaimRedemptionResult, callback: (Result<Unit>) -> Unit)
+  fun onWebClaimRedeemed(eventArg: PWebClaimRedemptionEvent, callback: (Result<Unit>) -> Unit)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimRedeemed$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-    channel.send(listOf(resultArg)) {
+    channel.send(listOf(eventArg)) {
       if (it is List<*>) {
         if (it.size > 1) {
           callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))

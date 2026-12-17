@@ -792,6 +792,71 @@ class PRestoreResult {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+class PIntroductoryTerms {
+  PIntroductoryTerms({
+    this.price,
+    this.period,
+    this.periodCount,
+    this.cycles,
+    this.paymentMode,
+    this.displayDuration,
+  });
+
+  String? price;
+
+  String? period;
+
+  int? periodCount;
+
+  int? cycles;
+
+  String? paymentMode;
+
+  String? displayDuration;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      price,
+      period,
+      periodCount,
+      cycles,
+      paymentMode,
+      displayDuration,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PIntroductoryTerms decode(Object result) {
+    result as List<Object?>;
+    return PIntroductoryTerms(
+      price: result[0] as String?,
+      period: result[1] as String?,
+      periodCount: result[2] as int?,
+      cycles: result[3] as int?,
+      paymentMode: result[4] as String?,
+      displayDuration: result[5] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PIntroductoryTerms || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(price, other.price) && _deepEquals(period, other.period) && _deepEquals(periodCount, other.periodCount) && _deepEquals(cycles, other.cycles) && _deepEquals(paymentMode, other.paymentMode) && _deepEquals(displayDuration, other.displayDuration);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 class PWebClaimFeatureAccess {
   PWebClaimFeatureAccess({
     this.active,
@@ -997,6 +1062,56 @@ class PWebClaimRedemptionResult {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+class PWebClaimRedemptionEvent {
+  PWebClaimRedemptionEvent({
+    this.session,
+    this.identityGeneration,
+    this.result,
+  });
+
+  String? session;
+
+  int? identityGeneration;
+
+  PWebClaimRedemptionResult? result;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      session,
+      identityGeneration,
+      result,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PWebClaimRedemptionEvent decode(Object result) {
+    result as List<Object?>;
+    return PWebClaimRedemptionEvent(
+      session: result[0] as String?,
+      identityGeneration: result[1] as int?,
+      result: result[2] as PWebClaimRedemptionResult?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PWebClaimRedemptionEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(session, other.session) && _deepEquals(identityGeneration, other.identityGeneration) && _deepEquals(result, other.result);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 class PWebBreakoutRequest {
   PWebBreakoutRequest({
     this.experienceId,
@@ -1112,71 +1227,6 @@ class PWebBreakoutSession {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
-class PIntroductoryTerms {
-  PIntroductoryTerms({
-    this.price,
-    this.period,
-    this.periodCount,
-    this.cycles,
-    this.paymentMode,
-    this.displayDuration,
-  });
-
-  String? price;
-
-  String? period;
-
-  int? periodCount;
-
-  int? cycles;
-
-  String? paymentMode;
-
-  String? displayDuration;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      price,
-      period,
-      periodCount,
-      cycles,
-      paymentMode,
-      displayDuration,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static PIntroductoryTerms decode(Object result) {
-    result as List<Object?>;
-    return PIntroductoryTerms(
-      price: result[0] as String?,
-      period: result[1] as String?,
-      periodCount: result[2] as int?,
-      cycles: result[3] as int?,
-      paymentMode: result[4] as String?,
-      displayDuration: result[5] as String?,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! PIntroductoryTerms || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(price, other.price) && _deepEquals(period, other.period) && _deepEquals(periodCount, other.periodCount) && _deepEquals(cycles, other.cycles) && _deepEquals(paymentMode, other.paymentMode) && _deepEquals(displayDuration, other.displayDuration);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-}
-
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1218,23 +1268,26 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PRestoreResult) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebClaimFeatureAccess) {
+    }    else if (value is PIntroductoryTerms) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebClaimContext) {
+    }    else if (value is PWebClaimFeatureAccess) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebClaimRedemptionResult) {
+    }    else if (value is PWebClaimContext) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebBreakoutRequest) {
+    }    else if (value is PWebClaimRedemptionResult) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebBreakoutSession) {
+    }    else if (value is PWebClaimRedemptionEvent) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is PIntroductoryTerms) {
+    }    else if (value is PWebBreakoutRequest) {
       buffer.putUint8(145);
+      writeValue(buffer, value.encode());
+    }    else if (value is PWebBreakoutSession) {
+      buffer.putUint8(146);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1267,17 +1320,19 @@ class _PigeonCodec extends StandardMessageCodec {
       case 139:
         return PRestoreResult.decode(readValue(buffer)!);
       case 140:
-        return PWebClaimFeatureAccess.decode(readValue(buffer)!);
-      case 141:
-        return PWebClaimContext.decode(readValue(buffer)!);
-      case 142:
-        return PWebClaimRedemptionResult.decode(readValue(buffer)!);
-      case 143:
-        return PWebBreakoutRequest.decode(readValue(buffer)!);
-      case 144:
-        return PWebBreakoutSession.decode(readValue(buffer)!);
-      case 145:
         return PIntroductoryTerms.decode(readValue(buffer)!);
+      case 141:
+        return PWebClaimFeatureAccess.decode(readValue(buffer)!);
+      case 142:
+        return PWebClaimContext.decode(readValue(buffer)!);
+      case 143:
+        return PWebClaimRedemptionResult.decode(readValue(buffer)!);
+      case 144:
+        return PWebClaimRedemptionEvent.decode(readValue(buffer)!);
+      case 145:
+        return PWebBreakoutRequest.decode(readValue(buffer)!);
+      case 146:
+        return PWebBreakoutSession.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1734,7 +1789,7 @@ abstract class PNuxieFlutterApi {
 
   void onAppAction(PAppAction action);
 
-  void onWebClaimRedeemed(PWebClaimRedemptionResult result);
+  void onWebClaimRedeemed(PWebClaimRedemptionEvent event);
 
   void onPurchaseRequest(PPurchaseRequest request);
 
@@ -1793,9 +1848,9 @@ abstract class PNuxieFlutterApi {
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           final List<Object?> args = message! as List<Object?>;
-          final PWebClaimRedemptionResult arg_result = args[0]! as PWebClaimRedemptionResult;
+          final PWebClaimRedemptionEvent arg_event = args[0]! as PWebClaimRedemptionEvent;
           try {
-            api.onWebClaimRedeemed(arg_result);
+            api.onWebClaimRedeemed(arg_event);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

@@ -156,11 +156,15 @@ final class Nuxie implements NuxieClient {
           _features.value = packet.value;
         }, onError: _featuresError),
         platform.appActions.listen(_actions.add, onError: _actions.addError),
-        platform.webClaimRedemptions.listen((result) {
-          if (!_configured || _stopping != null || _identityTransitions > 0) {
+        platform.webClaimRedemptions.listen((packet) {
+          if (!_configured ||
+              _stopping != null ||
+              _identityTransitions > 0 ||
+              packet.session != _session ||
+              packet.identityGeneration < _identityGeneration) {
             return;
           }
-          _webClaims.add(result);
+          _webClaims.add(packet.value);
         }, onError: _webClaims.addError),
         platform.purchaseRequests.listen((request) {
           unawaited(_purchase(platform, session, configuration, request));
@@ -179,10 +183,10 @@ final class Nuxie implements NuxieClient {
         ),
       );
       nativeConfigured = true;
-      if (_versions.contract != 2) {
+      if (_versions.contract != 3) {
         throw const NuxieException(
           code: 'incompatibleNativeContract',
-          message: 'Native contract version must be 2.',
+          message: 'Native bridge version must be 3.',
         );
       }
       _configured = true;

@@ -14,7 +14,7 @@ class FakePlatform extends NuxieFlutterPlatform {
     sync: true,
   );
   final actions = StreamController<NuxieAppAction>.broadcast(sync: true);
-  final webClaims = StreamController<WebClaimRedemptionResult>.broadcast(
+  final webClaims = StreamController<NativeWebClaimRedemption>.broadcast(
     sync: true,
   );
   final purchases = StreamController<NuxiePurchaseRequest>.broadcast(
@@ -24,7 +24,7 @@ class FakePlatform extends NuxieFlutterPlatform {
   final completion = Completer<void>();
   int setupCount = 0;
   int shutdownCount = 0;
-  int contract = 2;
+  int contract = 3;
   String session = '';
   PurchaseResult? purchaseResult;
   bool failSetup = false;
@@ -36,7 +36,7 @@ class FakePlatform extends NuxieFlutterPlatform {
   @override
   Stream<NuxieAppAction> get appActions => actions.stream;
   @override
-  Stream<WebClaimRedemptionResult> get webClaimRedemptions => webClaims.stream;
+  Stream<NativeWebClaimRedemption> get webClaimRedemptions => webClaims.stream;
   @override
   Stream<NuxiePurchaseRequest> get purchaseRequests => purchases.stream;
   @override
@@ -318,7 +318,7 @@ void main() {
     );
     expect(client.isConfigured, isFalse);
     expect(platform.shutdownCount, 1);
-    platform.contract = 2;
+    platform.contract = 3;
     await client.configure(configuration);
     expect(client.isConfigured, isTrue);
   });
@@ -451,7 +451,29 @@ void main() {
     final breakoutReturn = await client.redeemWebClaim('tok_brk');
     expect(breakoutReturn.isBreakoutReturn, isTrue);
     expect(breakoutReturn.breakoutId, 'brk_123');
-    platform.webClaims.add(breakoutReturn);
+    platform.emit(1, 2);
+    // Stale session and stale identity generation are filtered out.
+    platform.webClaims.add(
+      NativeWebClaimRedemption(
+        session: 'stale-session',
+        identityGeneration: 2,
+        value: breakoutReturn,
+      ),
+    );
+    platform.webClaims.add(
+      NativeWebClaimRedemption(
+        session: platform.session,
+        identityGeneration: 1,
+        value: breakoutReturn,
+      ),
+    );
+    platform.webClaims.add(
+      NativeWebClaimRedemption(
+        session: platform.session,
+        identityGeneration: 2,
+        value: breakoutReturn,
+      ),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(received.single.breakoutId, 'brk_123');
 

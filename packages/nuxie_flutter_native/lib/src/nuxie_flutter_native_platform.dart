@@ -27,8 +27,8 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
       StreamController<NativeFeatureSnapshot>.broadcast();
   final StreamController<NuxieAppAction> _appActions =
       StreamController<NuxieAppAction>.broadcast();
-  final StreamController<WebClaimRedemptionResult> _webClaims =
-      StreamController<WebClaimRedemptionResult>.broadcast();
+  final StreamController<NativeWebClaimRedemption> _webClaims =
+      StreamController<NativeWebClaimRedemption>.broadcast();
   final StreamController<NuxiePurchaseRequest> _purchases =
       StreamController<NuxiePurchaseRequest>.broadcast();
   final StreamController<NuxieRestoreRequest> _restores =
@@ -51,8 +51,7 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   Stream<NuxieAppAction> get appActions => _appActions.stream;
 
   @override
-  Stream<WebClaimRedemptionResult> get webClaimRedemptions =>
-      _webClaims.stream;
+  Stream<NativeWebClaimRedemption> get webClaimRedemptions => _webClaims.stream;
 
   @override
   Stream<NuxiePurchaseRequest> get purchaseRequests => _purchases.stream;
@@ -219,7 +218,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   final void Function(NativeFeatureSnapshot) onFeatureSnapshotCallback;
   final void Function(Object, StackTrace) onFeatureError;
   final void Function(NuxieAppAction) onAppActionCallback;
-  final void Function(WebClaimRedemptionResult) onWebClaimRedeemedCallback;
+  final void Function(NativeWebClaimRedemption) onWebClaimRedeemedCallback;
   final void Function(NuxiePurchaseRequest) onPurchaseRequestCallback;
   final void Function(NuxieRestoreRequest) onRestoreRequestCallback;
 
@@ -238,8 +237,8 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   }
 
   @override
-  void onWebClaimRedeemed(PWebClaimRedemptionResult result) {
-    onWebClaimRedeemedCallback(fromWebClaimRedemptionResult(result));
+  void onWebClaimRedeemed(PWebClaimRedemptionEvent event) {
+    onWebClaimRedeemedCallback(fromWebClaimRedemptionEvent(event));
   }
 
   @override

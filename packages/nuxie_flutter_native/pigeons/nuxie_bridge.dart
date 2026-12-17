@@ -106,6 +106,15 @@ class PRestoreResult {
   String? message;
 }
 
+class PIntroductoryTerms {
+  String? price;
+  String? period;
+  int? periodCount;
+  int? cycles;
+  String? paymentMode;
+  String? displayDuration;
+}
+
 class PWebClaimFeatureAccess {
   bool? active;
   bool? unlimited;
@@ -133,6 +142,12 @@ class PWebClaimRedemptionResult {
   Map<String?, PWebClaimFeatureAccess?>? features;
   PWebClaimContext? webContext;
   String? breakoutId;
+}
+
+class PWebClaimRedemptionEvent {
+  String? session;
+  int? identityGeneration;
+  PWebClaimRedemptionResult? result;
 }
 
 class PWebBreakoutRequest {
@@ -232,18 +247,9 @@ abstract class PNuxieFlutterApi {
 
   void onAppAction(PAppAction action);
 
-  void onWebClaimRedeemed(PWebClaimRedemptionResult result);
+  void onWebClaimRedeemed(PWebClaimRedemptionEvent event);
 
   void onPurchaseRequest(PPurchaseRequest request);
 
   void onRestoreRequest(PRestoreRequest request);
-}
-
-class PIntroductoryTerms {
-  String? price;
-  String? period;
-  int? periodCount;
-  int? cycles;
-  String? paymentMode;
-  String? displayDuration;
 }

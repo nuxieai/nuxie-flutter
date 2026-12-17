@@ -153,6 +153,21 @@ void main() {
       expect(claim.webContext?.attribution['utm_source'], 'ig');
       expect(claim.breakoutId, 'brk_1');
 
+      final event = fromWebClaimRedemptionEvent(
+        PWebClaimRedemptionEvent(
+          session: 'sess_1',
+          identityGeneration: 4,
+          result: PWebClaimRedemptionResult(
+            status: 'redeemed',
+            outcome: 'same_person',
+            kind: 'web_claim',
+          ),
+        ),
+      );
+      expect(event.session, 'sess_1');
+      expect(event.identityGeneration, 4);
+      expect(event.value.status, 'redeemed');
+
       final breakoutReq = toWebBreakoutRequest(
         WebBreakoutRequest(
           experienceId: 'exp_1',

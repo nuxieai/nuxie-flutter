@@ -30,9 +30,9 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   @MainActor
   private lazy var delegateBridge = FlutterNuxieDelegate(
     flutterApi: flutterApi,
-    isActive: { [weak self] in
-      guard let self else { return false }
-      return Self.owner === self
+    activeSession: { [weak self] in
+      guard let self, Self.owner === self else { return nil }
+      return self.currentSession
     }
   )
 #endif
@@ -44,6 +44,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 
   deinit {
     snapshotSubscription?.cancel()
+    currentSession = nil
 #if canImport(Nuxie)
     purchaseBridge.cancelPending(reason: "engine_detached")
 #endif
@@ -55,8 +56,11 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   }
 
   private var snapshotSubscription: AnyCancellable?
+  private var currentSession: String?
+#if canImport(Nuxie)
   private var cachedBreakoutSessions: [String: WebBreakoutSession] = [:]
   private var cachedBreakoutOrder: [String] = []
+#endif
   private static var configurationKey: String?
 #if DEBUG && canImport(Nuxie)
   /// Native test-host seam. The Dart API never accepts endpoint overrides.
@@ -91,6 +95,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           throw bridgeError("alreadyConfigured", "Native SDK was configured outside this bridge")
         }
         Self.owner = self
+        self.currentSession = session
         self.purchaseBridge.cancelPending(reason: "session_replaced")
         self.snapshotSubscription?.cancel()
         self.clearBreakoutCache()
@@ -119,9 +124,12 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
             all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
           )) { _ in }
         }
-        completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 2)))
+        completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 3)))
       } catch {
-        if !NuxieSDK.shared.isSetup { Self.owner = nil }
+        if !NuxieSDK.shared.isSetup {
+          Self.owner = nil
+          self.currentSession = nil
+        }
         completion(.failure(error))
       }
     }
@@ -151,6 +159,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     snapshotSubscription = nil
     Self.configurationKey = nil
     Self.owner = nil
+    currentSession = nil
     purchaseBridge.cancelPending(reason: "sdk_shutdown")
     Task {
       await MainActor.run { self.clearBreakoutCache() }
@@ -175,7 +184,9 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     let props = userProperties?.stringKeyed
     let propsOnce = userPropertiesSetOnce?.stringKeyed
     Task { @MainActor in
-      self.clearBreakoutCache()
+      if !NuxieSDK.shared.isIdentified || NuxieSDK.shared.getDistinctId() != distinctId {
+        self.clearBreakoutCache()
+      }
       NuxieSDK.shared.identify(
         distinctId,
         userProperties: props,
@@ -548,15 +559,15 @@ private extension Dictionary where Key == String?, Value == Any? {
 @MainActor
 private final class FlutterNuxieDelegate: NuxieDelegate {
   private let flutterApi: PNuxieFlutterApi
-  private let isActive: () -> Bool
+  private let activeSession: () -> String?
 
-  init(flutterApi: PNuxieFlutterApi, isActive: @escaping () -> Bool) {
+  init(flutterApi: PNuxieFlutterApi, activeSession: @escaping () -> String?) {
     self.flutterApi = flutterApi
-    self.isActive = isActive
+    self.activeSession = activeSession
   }
 
   func nuxie(_ sdk: NuxieSDK, didRequestAppAction action: AppAction) {
-    guard isActive() else { return }
+    guard activeSession() != nil else { return }
     flutterApi.onAppAction(
       action: PAppAction(
         name: action.name,
@@ -572,8 +583,14 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
   }
 
   func nuxie(_ sdk: NuxieSDK, didRedeemWebClaim result: WebClaimRedemptionResult) {
-    guard isActive() else { return }
-    flutterApi.onWebClaimRedeemed(result: result.pigeon) { _ in }
+    guard let session = activeSession() else { return }
+    flutterApi.onWebClaimRedeemed(
+      event: PWebClaimRedemptionEvent(
+        session: session,
+        identityGeneration: Int64(sdk.features.snapshot.identityGeneration),
+        result: result.pigeon
+      )
+    ) { _ in }
   }
 }
 
@@ -613,15 +630,6 @@ private func makeBreakoutRequest(_ request: PWebBreakoutRequest) throws -> WebBr
       guard let key = rawKey, let value = rawValue else { continue }
       if let str = value as? String {
         screenState[key] = .string(str)
-      } else if let boolVal = value as? Bool {
-        screenState[key] = .bool(boolVal)
-      } else if let intVal = value as? Int {
-        screenState[key] = .int(intVal)
-      } else if let int64Val = value as? Int64 {
-        screenState[key] = .int(Int(int64Val))
-      } else if let dblVal = value as? Double {
-        if !dblVal.isFinite { throw bridgeError("invalidArgument", "screenState.\(key) must be finite") }
-        screenState[key] = .double(dblVal)
       } else if let num = value as? NSNumber {
         if CFGetTypeID(num) == CFBooleanGetTypeID() {
           screenState[key] = .bool(num.boolValue)

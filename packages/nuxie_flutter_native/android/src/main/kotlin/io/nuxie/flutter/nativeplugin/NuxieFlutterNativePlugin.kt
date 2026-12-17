@@ -24,9 +24,11 @@ import ai.nuxie.sdk.webfunnel.WebClaimRedemptionResult
 import ai.nuxie.sdk.webfunnel.WebFunnelException
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.PluginRegistry
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -39,12 +41,38 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
+class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewIntentListener, PNuxieHostApi {
   private var activity: Activity? = null
-  override fun onAttachedToActivity(binding: ActivityPluginBinding) { activity = binding.activity }
-  override fun onDetachedFromActivity() { activity = null }
-  override fun onDetachedFromActivityForConfigChanges() { activity = null }
-  override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) { activity = binding.activity }
+  private var activityBinding: ActivityPluginBinding? = null
+  private var latestIntent: Intent? = null
+  private var currentSession: String? = null
+  override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+    activity = binding.activity
+    activityBinding = binding
+    latestIntent = binding.activity.intent
+    binding.addOnNewIntentListener(this)
+  }
+  override fun onDetachedFromActivity() {
+    activityBinding?.removeOnNewIntentListener(this)
+    activityBinding = null
+    activity = null
+    latestIntent = null
+  }
+  override fun onDetachedFromActivityForConfigChanges() {
+    activityBinding?.removeOnNewIntentListener(this)
+    activityBinding = null
+    activity = null
+  }
+  override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+    activity = binding.activity
+    activityBinding = binding
+    latestIntent = latestIntent ?: binding.activity.intent
+    binding.addOnNewIntentListener(this)
+  }
+  override fun onNewIntent(intent: Intent): Boolean {
+    latestIntent = intent
+    return false
+  }
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private lateinit var applicationContext: Context
   private var flutterApi: PNuxieFlutterApi? = null
@@ -71,7 +99,14 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     override fun onWebClaimRedeemed(sdk: Nuxie, result: WebClaimRedemptionResult) {
       scope.launch {
         if (owner !== this@NuxieFlutterNativePlugin) return@launch
-        flutterApi?.onWebClaimRedeemed(result.toPigeon()) { }
+        val attached = currentSession ?: return@launch
+        flutterApi?.onWebClaimRedeemed(
+          PWebClaimRedemptionEvent(
+            session = attached,
+            identityGeneration = Nuxie.features.snapshot.value.identityGeneration,
+            result = result.toPigeon(),
+          ),
+        ) { }
       }
     }
   }
@@ -89,6 +124,8 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
       Nuxie.listener = null
     }
     if (owner === this) { owner = null }
+    currentSession = null
+    latestIntent = null
     cachedBreakoutSessions.clear()
     snapshotJob?.cancel()
     flutterApi = null
@@ -126,6 +163,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
         throw FlutterError("alreadyConfigured", "Native SDK was configured outside this bridge", null)
       }
       owner = this
+      currentSession = session
       purchaseBridge.cancelPending("session_replaced")
       snapshotJob?.cancel()
       cachedBreakoutSessions.clear()
@@ -157,10 +195,11 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
           ) { }
         }
       }
-      PVersions(Nuxie.version, 2)
+      PVersions(Nuxie.version, 3)
     }.onFailure {
       if (owner === this && !Nuxie.isSetup) {
         owner = null
+        currentSession = null
         if (Nuxie.listener === sdkListener) Nuxie.listener = null
         snapshotJob?.cancel()
         purchaseBridge.cancelPending("setup_failed")
@@ -184,6 +223,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     snapshotJob?.cancel()
     configurationKey = null
     owner = null
+    currentSession = null
     cachedBreakoutSessions.clear()
     purchaseBridge.cancelPending("sdk_shutdown")
     scope.launch {
@@ -207,7 +247,9 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     callback: (Result<Unit>) -> Unit,
   ) {
     runCatching {
-      cachedBreakoutSessions.clear()
+      if (!Nuxie.isIdentified || Nuxie.distinctId != distinctId) {
+        cachedBreakoutSessions.clear()
+      }
       Nuxie.identify(
         distinctId = distinctId,
         userProperties = userProperties.stringKeyed(),
@@ -282,7 +324,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     scope.launch {
       runCatching {
         val liveActivity = requireLiveActivity()
-        Nuxie.handleIntent(liveActivity.intent, claimQueryParameter)?.toPigeon()
+        Nuxie.handleIntent(latestIntent ?: liveActivity.intent, claimQueryParameter)?.toPigeon()
       }.onSuccess { callback(Result.success(it)) }
         .onFailure { callback(Result.failure(mapNativeError(it))) }
     }
