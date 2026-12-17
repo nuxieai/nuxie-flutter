@@ -28,7 +28,13 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   }
 
   @MainActor
-  private lazy var delegateBridge = FlutterNuxieDelegate(flutterApi: flutterApi)
+  private lazy var delegateBridge = FlutterNuxieDelegate(
+    flutterApi: flutterApi,
+    isActive: { [weak self] in
+      guard let self else { return false }
+      return Self.owner === self
+    }
+  )
 #endif
 
   init(binaryMessenger: FlutterBinaryMessenger) {
@@ -166,12 +172,17 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     completion: @escaping (Result<Void, Error>) -> Void
   ) {
 #if canImport(Nuxie)
-    NuxieSDK.shared.identify(
-      distinctId,
-      userProperties: userProperties?.stringKeyed,
-      userPropertiesSetOnce: userPropertiesSetOnce?.stringKeyed
-    )
-    completion(.success(()))
+    let props = userProperties?.stringKeyed
+    let propsOnce = userPropertiesSetOnce?.stringKeyed
+    Task { @MainActor in
+      self.clearBreakoutCache()
+      NuxieSDK.shared.identify(
+        distinctId,
+        userProperties: props,
+        userPropertiesSetOnce: propsOnce
+      )
+      completion(.success(()))
+    }
 #else
     completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
 #endif
@@ -510,10 +521,10 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
        Int64((cached.expiresAt.timeIntervalSince1970 * 1_000).rounded()) == expiresAtMs {
       return cached
     }
-    return WebBreakoutSession(
-      breakoutId: breakoutId,
-      entryURL: url,
-      expiresAt: Date(timeIntervalSince1970: Double(expiresAtMs) / 1_000.0)
+    throw WebFunnelError(
+      code: "breakout_identity_mismatch",
+      message: "Breakout checkout session is no longer active or belongs to a different account; prepare a fresh session.",
+      isRetryable: false
     )
   }
 #endif
@@ -537,12 +548,15 @@ private extension Dictionary where Key == String?, Value == Any? {
 @MainActor
 private final class FlutterNuxieDelegate: NuxieDelegate {
   private let flutterApi: PNuxieFlutterApi
+  private let isActive: () -> Bool
 
-  init(flutterApi: PNuxieFlutterApi) {
+  init(flutterApi: PNuxieFlutterApi, isActive: @escaping () -> Bool) {
     self.flutterApi = flutterApi
+    self.isActive = isActive
   }
 
   func nuxie(_ sdk: NuxieSDK, didRequestAppAction action: AppAction) {
+    guard isActive() else { return }
     flutterApi.onAppAction(
       action: PAppAction(
         name: action.name,
@@ -558,6 +572,7 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
   }
 
   func nuxie(_ sdk: NuxieSDK, didRedeemWebClaim result: WebClaimRedemptionResult) {
+    guard isActive() else { return }
     flutterApi.onWebClaimRedeemed(result: result.pigeon) { _ in }
   }
 }
@@ -577,7 +592,10 @@ private func mapNativeError(_ error: Error) -> Error {
       details["manageUrl"] = manageURL.absoluteString
     }
     if let retryAfter = webError.retryAfter {
-      details["retryAfterMs"] = Int64((retryAfter * 1_000).rounded())
+      let ms = (retryAfter * 1_000).rounded()
+      if ms.isFinite && ms >= 0 && ms < Double(Int64.max) {
+        details["retryAfterMs"] = Int64(ms)
+      }
     }
     return PigeonError(code: webError.code, message: webError.message, details: details)
   }
@@ -601,7 +619,8 @@ private func makeBreakoutRequest(_ request: PWebBreakoutRequest) throws -> WebBr
         screenState[key] = .int(intVal)
       } else if let int64Val = value as? Int64 {
         screenState[key] = .int(Int(int64Val))
-      } else if let dblVal = value as? Double, dblVal.isFinite {
+      } else if let dblVal = value as? Double {
+        if !dblVal.isFinite { throw bridgeError("invalidArgument", "screenState.\(key) must be finite") }
         screenState[key] = .double(dblVal)
       } else if let num = value as? NSNumber {
         if CFGetTypeID(num) == CFBooleanGetTypeID() {
@@ -609,7 +628,14 @@ private func makeBreakoutRequest(_ request: PWebBreakoutRequest) throws -> WebBr
         } else {
           let dbl = num.doubleValue
           if !dbl.isFinite { throw bridgeError("invalidArgument", "screenState.\(key) must be finite") }
-          screenState[key] = floor(dbl) == dbl ? .int(num.intValue) : .double(dbl)
+          let signed = num.int64Value
+          if !CFNumberIsFloatType(num), NSNumber(value: signed).compare(num) == .orderedSame {
+            screenState[key] = .int(Int(signed))
+          } else if floor(dbl) == dbl, dbl >= -9_007_199_254_740_991.0, dbl <= 9_007_199_254_740_991.0 {
+            screenState[key] = .int(Int(dbl))
+          } else {
+            screenState[key] = .double(dbl)
+          }
         }
       } else {
         throw bridgeError("invalidArgument", "screenState.\(key) must be a scalar value")

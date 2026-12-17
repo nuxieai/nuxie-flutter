@@ -65,6 +65,8 @@ class NativeArtifactsTests(unittest.TestCase):
         self.write(framework + "/Modules/module.modulemap")
         bundle = "ios-simulator/Release/Nuxie_Nuxie.bundle"
         self.write(bundle + "/PrivacyInfo.xcprivacy")
+        engine_bundle = "ios-simulator/Release/Nuxie_NuxEngine.bundle"
+        self.write(engine_bundle + "/PrivacyInfo.xcprivacy")
         native_dependencies = [{
             "module": "NuxC",
             "library": runtime + "/" + slice_name + "/libnux_capi.a",
@@ -72,7 +74,7 @@ class NativeArtifactsTests(unittest.TestCase):
             "moduleMap": runtime + "/" + slice_name + "/Headers/module.modulemap",
             "sdkFrameworks": ["Metal", "Foundation"],
         }]
-        swift_dependencies = ["Nux"]
+        swift_dependencies = ["NuxEngine", "Nux"]
         machine_archs = list(machine_architectures or ["arm64", "x86_64"]) if include_machine else []
         if include_machine:
             machine = "runtime/NuxMachine.xcframework"
@@ -95,9 +97,9 @@ class NativeArtifactsTests(unittest.TestCase):
         product = {"platform": "ios-simulator", "configuration": "Release", "module": "Nuxie",
                    "framework": framework, "architectures": ["arm64", "x86_64"], "staticLibraries": [],
                    "swiftModules": [], "swiftHeaders": [], "swiftDependencies": swift_dependencies,
-                   "resourceBundles": [bundle], "nativeDependencies": native_dependencies}
+                   "resourceBundles": [bundle, engine_bundle], "nativeDependencies": native_dependencies}
         for architecture in product["architectures"]:
-            modules = ("Nuxie", "Nux", "NuxMachine") if architecture in machine_archs else ("Nuxie", "Nux")
+            modules = ("Nuxie", "Nux", "NuxEngine", "NuxMachine") if architecture in machine_archs else ("Nuxie", "Nux", "NuxEngine")
             for module in modules:
                 prefix = "ios-simulator/Release/static/" + architecture + "/"
                 for key, suffix, stem in (("staticLibraries", ".a", "lib" + module),
@@ -130,9 +132,9 @@ class NativeArtifactsTests(unittest.TestCase):
         self.assertIn("module_name = 'Nux'", result["build"])
         self.assertIn("module_name = 'NuxMachine'", result["build"])
         self.assertIn("module_name = 'Nuxie'", result["build"])
-        self.assertIn("':ios_simulator_release_arm64_Nux', ':machine'", result["build"])
-        self.assertIn("':ios_simulator_release_arm64_Nux', ':ios_simulator_release_arm64_NuxMachine', ':ios_simulator_release_arm64_headers'", result["build"])
-        self.assertIn("':ios_simulator_release_x86_64_Nux', ':ios_simulator_release_x86_64_headers'", result["build"])
+        self.assertIn("':ios_simulator_release_arm64_NuxEngine', ':machine'", result["build"])
+        self.assertIn("':ios_simulator_release_arm64_NuxEngine', ':ios_simulator_release_arm64_Nux', ':ios_simulator_release_arm64_NuxMachine', ':ios_simulator_release_arm64_headers'", result["build"])
+        self.assertIn("':ios_simulator_release_x86_64_NuxEngine', ':ios_simulator_release_x86_64_Nux', ':ios_simulator_release_x86_64_headers'", result["build"])
         self.assertIn("@apple_support//constraints:simulator", result["build"])
         self.assertIn("@platforms//cpu:x86_64", result["build"])
         self.assertIn("apple_bundle_import(", result["build"])

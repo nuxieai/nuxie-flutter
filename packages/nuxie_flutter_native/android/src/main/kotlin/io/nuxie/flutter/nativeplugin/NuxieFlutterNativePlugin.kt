@@ -63,10 +63,16 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
   )
   private val sdkListener = object : NuxieListener {
     override fun onAppActionRequested(sdk: Nuxie, action: AppAction) {
-      scope.launch { flutterApi?.onAppAction(action.toPigeon()) { } }
+      scope.launch {
+        if (owner !== this@NuxieFlutterNativePlugin) return@launch
+        flutterApi?.onAppAction(action.toPigeon()) { }
+      }
     }
     override fun onWebClaimRedeemed(sdk: Nuxie, result: WebClaimRedemptionResult) {
-      scope.launch { flutterApi?.onWebClaimRedeemed(result.toPigeon()) { } }
+      scope.launch {
+        if (owner !== this@NuxieFlutterNativePlugin) return@launch
+        flutterApi?.onWebClaimRedeemed(result.toPigeon()) { }
+      }
     }
   }
 
@@ -201,6 +207,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     callback: (Result<Unit>) -> Unit,
   ) {
     runCatching {
+      cachedBreakoutSessions.clear()
       Nuxie.identify(
         distinctId = distinctId,
         userProperties = userProperties.stringKeyed(),
@@ -362,7 +369,11 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PNuxieHostApi {
     if (cached != null && cached.entryUrl == entryUrl && cached.expiresAtMillis == expiresAtMs) {
       return cached
     }
-    return WebBreakoutSession(breakoutId = breakoutId, entryUrl = entryUrl, expiresAtMillis = expiresAtMs)
+    throw WebFunnelException(
+      code = "breakout_identity_mismatch",
+      message = "Breakout checkout session is no longer active or belongs to a different account; prepare a fresh session.",
+      isRetryable = false,
+    )
   }
 
   override fun hasFeature(
