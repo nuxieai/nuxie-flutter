@@ -2,6 +2,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../models/feature_models.dart';
 import '../models/journey_models.dart';
+import '../models/nux_models.dart';
 import '../models/nuxie_configuration.dart';
 import '../models/purchase_models.dart';
 import '../models/web_funnel_models.dart';
@@ -82,6 +83,81 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
 
   Future<void> completePurchase(String requestId, PurchaseResult result);
   Future<void> completeRestore(String requestId, RestoreResult result);
+
+  // Standalone zero-cloud Nux APIs (never require Nuxie.configure).
+  Stream<NuxOutcomeEvent> get nuxOutcomes => const Stream.empty();
+  Stream<NuxExternCallEvent> get nuxExternCalls => const Stream.empty();
+  Stream<NuxStoreRequestEvent> get nuxStoreRequests => const Stream.empty();
+
+  Future<void> nuxPreload(NuxSource source) {
+    throw UnimplementedError('nuxPreload() has not been implemented.');
+  }
+
+  Future<void> nuxPresent(NuxSessionStartPayload payload) {
+    throw UnimplementedError('nuxPresent() has not been implemented.');
+  }
+
+  Future<void> nuxUpdateResources(
+    String sessionId,
+    Map<String, NuxValue> resources,
+  ) {
+    throw UnimplementedError('nuxUpdateResources() has not been implemented.');
+  }
+
+  Future<void> nuxSetColorScheme(
+    String sessionId,
+    NuxColorSchemeMode colorScheme,
+  ) {
+    throw UnimplementedError('nuxSetColorScheme() has not been implemented.');
+  }
+
+  Future<void> nuxUpdateHandlers(
+    String sessionId, {
+    required List<NuxExternKey> sendKeys,
+    required List<NuxExternKey> sourceKeys,
+    required bool useDefaultAppAdapter,
+    required String storeMode,
+  }) {
+    throw UnimplementedError('nuxUpdateHandlers() has not been implemented.');
+  }
+
+  Future<void> nuxDismiss(String sessionId, {String? reason}) {
+    throw UnimplementedError('nuxDismiss() has not been implemented.');
+  }
+
+  Future<bool> nuxHandleBackPress(String sessionId) async => false;
+
+  Future<void> nuxDisposeView(String sessionId) {
+    throw UnimplementedError('nuxDisposeView() has not been implemented.');
+  }
+
+  Future<void> completeNuxExternCall(String requestId, NuxCallResult result) {
+    throw UnimplementedError(
+      'completeNuxExternCall() has not been implemented.',
+    );
+  }
+
+  Future<void> completeNuxStoreProduct(
+    String requestId,
+    NuxStoreProductResult result,
+  ) {
+    throw UnimplementedError(
+      'completeNuxStoreProduct() has not been implemented.',
+    );
+  }
+
+  Future<void> completeNuxStoreHas(String requestId, NuxStoreHasResult result) {
+    throw UnimplementedError('completeNuxStoreHas() has not been implemented.');
+  }
+
+  Future<void> completeNuxStoreStatus(
+    String requestId,
+    NuxStorePurchaseStatus status,
+  ) {
+    throw UnimplementedError(
+      'completeNuxStoreStatus() has not been implemented.',
+    );
+  }
 }
 
 class _UnsupportedNuxieFlutterPlatform extends NuxieFlutterPlatform {

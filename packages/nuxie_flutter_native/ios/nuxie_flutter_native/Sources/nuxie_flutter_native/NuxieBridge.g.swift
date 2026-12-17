@@ -1136,6 +1136,460 @@ struct PWebBreakoutSession: Hashable {
   }
 }
 
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxExternKey: Hashable {
+  var library: String? = nil
+  var name: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxExternKey? {
+    let library: String? = nilOrValue(pigeonVar_list[0])
+    let name: String? = nilOrValue(pigeonVar_list[1])
+
+    return PNuxExternKey(
+      library: library,
+      name: name
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      library,
+      name,
+    ]
+  }
+  static func == (lhs: PNuxExternKey, rhs: PNuxExternKey) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.library, rhs.library) && deepEqualsNuxieBridge(lhs.name, rhs.name)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxExternKey")
+    deepHashNuxieBridge(value: library, hasher: &hasher)
+    deepHashNuxieBridge(value: name, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxOutcomeEvent: Hashable {
+  var sessionId: String? = nil
+  var kind: String? = nil
+  var reason: String? = nil
+  var errorCode: String? = nil
+  var errorMessage: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxOutcomeEvent? {
+    let sessionId: String? = nilOrValue(pigeonVar_list[0])
+    let kind: String? = nilOrValue(pigeonVar_list[1])
+    let reason: String? = nilOrValue(pigeonVar_list[2])
+    let errorCode: String? = nilOrValue(pigeonVar_list[3])
+    let errorMessage: String? = nilOrValue(pigeonVar_list[4])
+
+    return PNuxOutcomeEvent(
+      sessionId: sessionId,
+      kind: kind,
+      reason: reason,
+      errorCode: errorCode,
+      errorMessage: errorMessage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      sessionId,
+      kind,
+      reason,
+      errorCode,
+      errorMessage,
+    ]
+  }
+  static func == (lhs: PNuxOutcomeEvent, rhs: PNuxOutcomeEvent) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.sessionId, rhs.sessionId) && deepEqualsNuxieBridge(lhs.kind, rhs.kind) && deepEqualsNuxieBridge(lhs.reason, rhs.reason) && deepEqualsNuxieBridge(lhs.errorCode, rhs.errorCode) && deepEqualsNuxieBridge(lhs.errorMessage, rhs.errorMessage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxOutcomeEvent")
+    deepHashNuxieBridge(value: sessionId, hasher: &hasher)
+    deepHashNuxieBridge(value: kind, hasher: &hasher)
+    deepHashNuxieBridge(value: reason, hasher: &hasher)
+    deepHashNuxieBridge(value: errorCode, hasher: &hasher)
+    deepHashNuxieBridge(value: errorMessage, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxExternCallRequest: Hashable {
+  var requestId: String? = nil
+  var sessionId: String? = nil
+  var kind: String? = nil
+  var library: String? = nil
+  var name: String? = nil
+  var awaited: Bool? = nil
+  var argumentsJson: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxExternCallRequest? {
+    let requestId: String? = nilOrValue(pigeonVar_list[0])
+    let sessionId: String? = nilOrValue(pigeonVar_list[1])
+    let kind: String? = nilOrValue(pigeonVar_list[2])
+    let library: String? = nilOrValue(pigeonVar_list[3])
+    let name: String? = nilOrValue(pigeonVar_list[4])
+    let awaited: Bool? = nilOrValue(pigeonVar_list[5])
+    let argumentsJson: String? = nilOrValue(pigeonVar_list[6])
+
+    return PNuxExternCallRequest(
+      requestId: requestId,
+      sessionId: sessionId,
+      kind: kind,
+      library: library,
+      name: name,
+      awaited: awaited,
+      argumentsJson: argumentsJson
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      requestId,
+      sessionId,
+      kind,
+      library,
+      name,
+      awaited,
+      argumentsJson,
+    ]
+  }
+  static func == (lhs: PNuxExternCallRequest, rhs: PNuxExternCallRequest) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.requestId, rhs.requestId) && deepEqualsNuxieBridge(lhs.sessionId, rhs.sessionId) && deepEqualsNuxieBridge(lhs.kind, rhs.kind) && deepEqualsNuxieBridge(lhs.library, rhs.library) && deepEqualsNuxieBridge(lhs.name, rhs.name) && deepEqualsNuxieBridge(lhs.awaited, rhs.awaited) && deepEqualsNuxieBridge(lhs.argumentsJson, rhs.argumentsJson)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxExternCallRequest")
+    deepHashNuxieBridge(value: requestId, hasher: &hasher)
+    deepHashNuxieBridge(value: sessionId, hasher: &hasher)
+    deepHashNuxieBridge(value: kind, hasher: &hasher)
+    deepHashNuxieBridge(value: library, hasher: &hasher)
+    deepHashNuxieBridge(value: name, hasher: &hasher)
+    deepHashNuxieBridge(value: awaited, hasher: &hasher)
+    deepHashNuxieBridge(value: argumentsJson, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxExternResult: Hashable {
+  var kind: String? = nil
+  var valueJson: String? = nil
+  var fieldsJson: String? = nil
+  var failureCode: String? = nil
+  var reason: String? = nil
+  var message: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxExternResult? {
+    let kind: String? = nilOrValue(pigeonVar_list[0])
+    let valueJson: String? = nilOrValue(pigeonVar_list[1])
+    let fieldsJson: String? = nilOrValue(pigeonVar_list[2])
+    let failureCode: String? = nilOrValue(pigeonVar_list[3])
+    let reason: String? = nilOrValue(pigeonVar_list[4])
+    let message: String? = nilOrValue(pigeonVar_list[5])
+
+    return PNuxExternResult(
+      kind: kind,
+      valueJson: valueJson,
+      fieldsJson: fieldsJson,
+      failureCode: failureCode,
+      reason: reason,
+      message: message
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      kind,
+      valueJson,
+      fieldsJson,
+      failureCode,
+      reason,
+      message,
+    ]
+  }
+  static func == (lhs: PNuxExternResult, rhs: PNuxExternResult) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.kind, rhs.kind) && deepEqualsNuxieBridge(lhs.valueJson, rhs.valueJson) && deepEqualsNuxieBridge(lhs.fieldsJson, rhs.fieldsJson) && deepEqualsNuxieBridge(lhs.failureCode, rhs.failureCode) && deepEqualsNuxieBridge(lhs.reason, rhs.reason) && deepEqualsNuxieBridge(lhs.message, rhs.message)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxExternResult")
+    deepHashNuxieBridge(value: kind, hasher: &hasher)
+    deepHashNuxieBridge(value: valueJson, hasher: &hasher)
+    deepHashNuxieBridge(value: fieldsJson, hasher: &hasher)
+    deepHashNuxieBridge(value: failureCode, hasher: &hasher)
+    deepHashNuxieBridge(value: reason, hasher: &hasher)
+    deepHashNuxieBridge(value: message, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxStoreRequest: Hashable {
+  var requestId: String? = nil
+  var sessionId: String? = nil
+  var operation: String? = nil
+  var productId: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxStoreRequest? {
+    let requestId: String? = nilOrValue(pigeonVar_list[0])
+    let sessionId: String? = nilOrValue(pigeonVar_list[1])
+    let operation: String? = nilOrValue(pigeonVar_list[2])
+    let productId: String? = nilOrValue(pigeonVar_list[3])
+
+    return PNuxStoreRequest(
+      requestId: requestId,
+      sessionId: sessionId,
+      operation: operation,
+      productId: productId
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      requestId,
+      sessionId,
+      operation,
+      productId,
+    ]
+  }
+  static func == (lhs: PNuxStoreRequest, rhs: PNuxStoreRequest) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.requestId, rhs.requestId) && deepEqualsNuxieBridge(lhs.sessionId, rhs.sessionId) && deepEqualsNuxieBridge(lhs.operation, rhs.operation) && deepEqualsNuxieBridge(lhs.productId, rhs.productId)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxStoreRequest")
+    deepHashNuxieBridge(value: requestId, hasher: &hasher)
+    deepHashNuxieBridge(value: sessionId, hasher: &hasher)
+    deepHashNuxieBridge(value: operation, hasher: &hasher)
+    deepHashNuxieBridge(value: productId, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxStoreOffer: Hashable {
+  var kind: String? = nil
+  var price: String? = nil
+  var period: String? = nil
+  var units: Double? = nil
+  var periods: Double? = nil
+  var eligible: Bool? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxStoreOffer? {
+    let kind: String? = nilOrValue(pigeonVar_list[0])
+    let price: String? = nilOrValue(pigeonVar_list[1])
+    let period: String? = nilOrValue(pigeonVar_list[2])
+    let units: Double? = nilOrValue(pigeonVar_list[3])
+    let periods: Double? = nilOrValue(pigeonVar_list[4])
+    let eligible: Bool? = nilOrValue(pigeonVar_list[5])
+
+    return PNuxStoreOffer(
+      kind: kind,
+      price: price,
+      period: period,
+      units: units,
+      periods: periods,
+      eligible: eligible
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      kind,
+      price,
+      period,
+      units,
+      periods,
+      eligible,
+    ]
+  }
+  static func == (lhs: PNuxStoreOffer, rhs: PNuxStoreOffer) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.kind, rhs.kind) && deepEqualsNuxieBridge(lhs.price, rhs.price) && deepEqualsNuxieBridge(lhs.period, rhs.period) && deepEqualsNuxieBridge(lhs.units, rhs.units) && deepEqualsNuxieBridge(lhs.periods, rhs.periods) && deepEqualsNuxieBridge(lhs.eligible, rhs.eligible)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxStoreOffer")
+    deepHashNuxieBridge(value: kind, hasher: &hasher)
+    deepHashNuxieBridge(value: price, hasher: &hasher)
+    deepHashNuxieBridge(value: period, hasher: &hasher)
+    deepHashNuxieBridge(value: units, hasher: &hasher)
+    deepHashNuxieBridge(value: periods, hasher: &hasher)
+    deepHashNuxieBridge(value: eligible, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxStoreProduct: Hashable {
+  var id: String? = nil
+  var title: String? = nil
+  var price: String? = nil
+  var period: String? = nil
+  var perMonth: String? = nil
+  var owned: Bool? = nil
+  var offer: PNuxStoreOffer? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxStoreProduct? {
+    let id: String? = nilOrValue(pigeonVar_list[0])
+    let title: String? = nilOrValue(pigeonVar_list[1])
+    let price: String? = nilOrValue(pigeonVar_list[2])
+    let period: String? = nilOrValue(pigeonVar_list[3])
+    let perMonth: String? = nilOrValue(pigeonVar_list[4])
+    let owned: Bool? = nilOrValue(pigeonVar_list[5])
+    let offer: PNuxStoreOffer? = nilOrValue(pigeonVar_list[6])
+
+    return PNuxStoreProduct(
+      id: id,
+      title: title,
+      price: price,
+      period: period,
+      perMonth: perMonth,
+      owned: owned,
+      offer: offer
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      title,
+      price,
+      period,
+      perMonth,
+      owned,
+      offer,
+    ]
+  }
+  static func == (lhs: PNuxStoreProduct, rhs: PNuxStoreProduct) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.id, rhs.id) && deepEqualsNuxieBridge(lhs.title, rhs.title) && deepEqualsNuxieBridge(lhs.price, rhs.price) && deepEqualsNuxieBridge(lhs.period, rhs.period) && deepEqualsNuxieBridge(lhs.perMonth, rhs.perMonth) && deepEqualsNuxieBridge(lhs.owned, rhs.owned) && deepEqualsNuxieBridge(lhs.offer, rhs.offer)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxStoreProduct")
+    deepHashNuxieBridge(value: id, hasher: &hasher)
+    deepHashNuxieBridge(value: title, hasher: &hasher)
+    deepHashNuxieBridge(value: price, hasher: &hasher)
+    deepHashNuxieBridge(value: period, hasher: &hasher)
+    deepHashNuxieBridge(value: perMonth, hasher: &hasher)
+    deepHashNuxieBridge(value: owned, hasher: &hasher)
+    deepHashNuxieBridge(value: offer, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxStoreProductResponse: Hashable {
+  var found: Bool? = nil
+  var product: PNuxStoreProduct? = nil
+  var errorCode: String? = nil
+  var errorMessage: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxStoreProductResponse? {
+    let found: Bool? = nilOrValue(pigeonVar_list[0])
+    let product: PNuxStoreProduct? = nilOrValue(pigeonVar_list[1])
+    let errorCode: String? = nilOrValue(pigeonVar_list[2])
+    let errorMessage: String? = nilOrValue(pigeonVar_list[3])
+
+    return PNuxStoreProductResponse(
+      found: found,
+      product: product,
+      errorCode: errorCode,
+      errorMessage: errorMessage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      found,
+      product,
+      errorCode,
+      errorMessage,
+    ]
+  }
+  static func == (lhs: PNuxStoreProductResponse, rhs: PNuxStoreProductResponse) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.found, rhs.found) && deepEqualsNuxieBridge(lhs.product, rhs.product) && deepEqualsNuxieBridge(lhs.errorCode, rhs.errorCode) && deepEqualsNuxieBridge(lhs.errorMessage, rhs.errorMessage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxStoreProductResponse")
+    deepHashNuxieBridge(value: found, hasher: &hasher)
+    deepHashNuxieBridge(value: product, hasher: &hasher)
+    deepHashNuxieBridge(value: errorCode, hasher: &hasher)
+    deepHashNuxieBridge(value: errorMessage, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PNuxStoreHasResponse: Hashable {
+  var owned: Bool? = nil
+  var errorCode: String? = nil
+  var errorMessage: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PNuxStoreHasResponse? {
+    let owned: Bool? = nilOrValue(pigeonVar_list[0])
+    let errorCode: String? = nilOrValue(pigeonVar_list[1])
+    let errorMessage: String? = nilOrValue(pigeonVar_list[2])
+
+    return PNuxStoreHasResponse(
+      owned: owned,
+      errorCode: errorCode,
+      errorMessage: errorMessage
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      owned,
+      errorCode,
+      errorMessage,
+    ]
+  }
+  static func == (lhs: PNuxStoreHasResponse, rhs: PNuxStoreHasResponse) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.owned, rhs.owned) && deepEqualsNuxieBridge(lhs.errorCode, rhs.errorCode) && deepEqualsNuxieBridge(lhs.errorMessage, rhs.errorMessage)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PNuxStoreHasResponse")
+    deepHashNuxieBridge(value: owned, hasher: &hasher)
+    deepHashNuxieBridge(value: errorCode, hasher: &hasher)
+    deepHashNuxieBridge(value: errorMessage, hasher: &hasher)
+  }
+}
+
 private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -1175,6 +1629,24 @@ private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
       return PWebBreakoutRequest.fromList(self.readValue() as! [Any?])
     case 146:
       return PWebBreakoutSession.fromList(self.readValue() as! [Any?])
+    case 147:
+      return PNuxExternKey.fromList(self.readValue() as! [Any?])
+    case 148:
+      return PNuxOutcomeEvent.fromList(self.readValue() as! [Any?])
+    case 149:
+      return PNuxExternCallRequest.fromList(self.readValue() as! [Any?])
+    case 150:
+      return PNuxExternResult.fromList(self.readValue() as! [Any?])
+    case 151:
+      return PNuxStoreRequest.fromList(self.readValue() as! [Any?])
+    case 152:
+      return PNuxStoreOffer.fromList(self.readValue() as! [Any?])
+    case 153:
+      return PNuxStoreProduct.fromList(self.readValue() as! [Any?])
+    case 154:
+      return PNuxStoreProductResponse.fromList(self.readValue() as! [Any?])
+    case 155:
+      return PNuxStoreHasResponse.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -1237,6 +1709,33 @@ private class NuxieBridgePigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PWebBreakoutSession {
       super.writeByte(146)
       super.writeValue(value.toList())
+    } else if let value = value as? PNuxExternKey {
+      super.writeByte(147)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxOutcomeEvent {
+      super.writeByte(148)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxExternCallRequest {
+      super.writeByte(149)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxExternResult {
+      super.writeByte(150)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxStoreRequest {
+      super.writeByte(151)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxStoreOffer {
+      super.writeByte(152)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxStoreProduct {
+      super.writeByte(153)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxStoreProductResponse {
+      super.writeByte(154)
+      super.writeValue(value.toList())
+    } else if let value = value as? PNuxStoreHasResponse {
+      super.writeByte(155)
+      super.writeValue(value.toList())
     } else {
       super.writeValue(value)
     }
@@ -1283,6 +1782,18 @@ protocol PNuxieHostApi {
   func refreshFeatures(completion: @escaping (Result<[String?: PFeatureAccess?], Error>) -> Void)
   func completePurchase(requestId: String, result: PPurchaseResult) throws
   func completeRestore(requestId: String, result: PRestoreResult) throws
+  func nuxPreload(sourceJson: String, completion: @escaping (Result<Void, Error>) -> Void)
+  func nuxPresent(startPayloadJson: String, completion: @escaping (Result<Void, Error>) -> Void)
+  func nuxUpdateResources(sessionId: String, resourcesJson: String) throws
+  func nuxSetColorScheme(sessionId: String, colorScheme: String) throws
+  func nuxUpdateHandlers(sessionId: String, sendKeys: [PNuxExternKey?], sourceKeys: [PNuxExternKey?], useDefaultAppAdapter: Bool, storeMode: String) throws
+  func nuxDismiss(sessionId: String, reason: String?, completion: @escaping (Result<Void, Error>) -> Void)
+  func nuxHandleBackPress(sessionId: String, completion: @escaping (Result<Bool, Error>) -> Void)
+  func nuxDisposeView(sessionId: String) throws
+  func completeNuxExternCall(requestId: String, result: PNuxExternResult) throws
+  func completeNuxStoreProduct(requestId: String, response: PNuxStoreProductResponse) throws
+  func completeNuxStoreHas(requestId: String, response: PNuxStoreHasResponse) throws
+  func completeNuxStoreStatus(requestId: String, status: String) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1671,6 +2182,205 @@ class PNuxieHostApiSetup {
     } else {
       completeRestoreChannel.setMessageHandler(nil)
     }
+    let nuxPreloadChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxPreload\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxPreloadChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sourceJsonArg = args[0] as! String
+        api.nuxPreload(sourceJson: sourceJsonArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      nuxPreloadChannel.setMessageHandler(nil)
+    }
+    let nuxPresentChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxPresent\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxPresentChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let startPayloadJsonArg = args[0] as! String
+        api.nuxPresent(startPayloadJson: startPayloadJsonArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      nuxPresentChannel.setMessageHandler(nil)
+    }
+    let nuxUpdateResourcesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxUpdateResources\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxUpdateResourcesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! String
+        let resourcesJsonArg = args[1] as! String
+        do {
+          try api.nuxUpdateResources(sessionId: sessionIdArg, resourcesJson: resourcesJsonArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      nuxUpdateResourcesChannel.setMessageHandler(nil)
+    }
+    let nuxSetColorSchemeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxSetColorScheme\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxSetColorSchemeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! String
+        let colorSchemeArg = args[1] as! String
+        do {
+          try api.nuxSetColorScheme(sessionId: sessionIdArg, colorScheme: colorSchemeArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      nuxSetColorSchemeChannel.setMessageHandler(nil)
+    }
+    let nuxUpdateHandlersChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxUpdateHandlers\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxUpdateHandlersChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! String
+        let sendKeysArg = args[1] as! [PNuxExternKey?]
+        let sourceKeysArg = args[2] as! [PNuxExternKey?]
+        let useDefaultAppAdapterArg = args[3] as! Bool
+        let storeModeArg = args[4] as! String
+        do {
+          try api.nuxUpdateHandlers(sessionId: sessionIdArg, sendKeys: sendKeysArg, sourceKeys: sourceKeysArg, useDefaultAppAdapter: useDefaultAppAdapterArg, storeMode: storeModeArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      nuxUpdateHandlersChannel.setMessageHandler(nil)
+    }
+    let nuxDismissChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxDismiss\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxDismissChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! String
+        let reasonArg: String? = nilOrValue(args[1])
+        api.nuxDismiss(sessionId: sessionIdArg, reason: reasonArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      nuxDismissChannel.setMessageHandler(nil)
+    }
+    let nuxHandleBackPressChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxHandleBackPress\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxHandleBackPressChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! String
+        api.nuxHandleBackPress(sessionId: sessionIdArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      nuxHandleBackPressChannel.setMessageHandler(nil)
+    }
+    let nuxDisposeViewChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxDisposeView\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      nuxDisposeViewChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionIdArg = args[0] as! String
+        do {
+          try api.nuxDisposeView(sessionId: sessionIdArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      nuxDisposeViewChannel.setMessageHandler(nil)
+    }
+    let completeNuxExternCallChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxExternCall\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      completeNuxExternCallChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestIdArg = args[0] as! String
+        let resultArg = args[1] as! PNuxExternResult
+        do {
+          try api.completeNuxExternCall(requestId: requestIdArg, result: resultArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      completeNuxExternCallChannel.setMessageHandler(nil)
+    }
+    let completeNuxStoreProductChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxStoreProduct\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      completeNuxStoreProductChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestIdArg = args[0] as! String
+        let responseArg = args[1] as! PNuxStoreProductResponse
+        do {
+          try api.completeNuxStoreProduct(requestId: requestIdArg, response: responseArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      completeNuxStoreProductChannel.setMessageHandler(nil)
+    }
+    let completeNuxStoreHasChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxStoreHas\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      completeNuxStoreHasChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestIdArg = args[0] as! String
+        let responseArg = args[1] as! PNuxStoreHasResponse
+        do {
+          try api.completeNuxStoreHas(requestId: requestIdArg, response: responseArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      completeNuxStoreHasChannel.setMessageHandler(nil)
+    }
+    let completeNuxStoreStatusChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxStoreStatus\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      completeNuxStoreStatusChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestIdArg = args[0] as! String
+        let statusArg = args[1] as! String
+        do {
+          try api.completeNuxStoreStatus(requestId: requestIdArg, status: statusArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      completeNuxStoreStatusChannel.setMessageHandler(nil)
+    }
   }
 }
 /// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
@@ -1680,6 +2390,9 @@ protocol PNuxieFlutterApiProtocol {
   func onWebClaimRedeemed(event eventArg: PWebClaimRedemptionEvent, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onPurchaseRequest(request requestArg: PPurchaseRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onRestoreRequest(request requestArg: PRestoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
+  func onNuxOutcome(event eventArg: PNuxOutcomeEvent, completion: @escaping (Result<Void, PigeonError>) -> Void)
+  func onNuxExternCall(request requestArg: PNuxExternCallRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
+  func onNuxStoreRequest(request requestArg: PNuxStoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
 }
 class PNuxieFlutterApi: PNuxieFlutterApiProtocol {
   private let binaryMessenger: FlutterBinaryMessenger
@@ -1765,6 +2478,60 @@ class PNuxieFlutterApi: PNuxieFlutterApiProtocol {
   }
   func onRestoreRequest(request requestArg: PRestoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void) {
     let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onRestoreRequest\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage([requestArg] as [Any?]) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  func onNuxOutcome(event eventArg: PNuxOutcomeEvent, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxOutcome\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage([eventArg] as [Any?]) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  func onNuxExternCall(request requestArg: PNuxExternCallRequest, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxExternCall\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage([requestArg] as [Any?]) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  func onNuxStoreRequest(request requestArg: PNuxStoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxStoreRequest\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
     channel.sendMessage([requestArg] as [Any?]) { response in
       guard let listResponse = response as? [Any?] else {

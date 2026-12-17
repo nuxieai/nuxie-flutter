@@ -239,6 +239,43 @@ abstract class PNuxieHostApi {
   void completePurchase(String requestId, PPurchaseResult result);
 
   void completeRestore(String requestId, PRestoreResult result);
+
+  @async
+  void nuxPreload(String sourceJson);
+
+  @async
+  void nuxPresent(String startPayloadJson);
+
+  void nuxUpdateResources(String sessionId, String resourcesJson);
+
+  void nuxSetColorScheme(String sessionId, String colorScheme);
+
+  void nuxUpdateHandlers(
+    String sessionId,
+    List<PNuxExternKey?> sendKeys,
+    List<PNuxExternKey?> sourceKeys,
+    bool useDefaultAppAdapter,
+    String storeMode,
+  );
+
+  @async
+  void nuxDismiss(String sessionId, String? reason);
+
+  @async
+  bool nuxHandleBackPress(String sessionId);
+
+  void nuxDisposeView(String sessionId);
+
+  void completeNuxExternCall(String requestId, PNuxExternResult result);
+
+  void completeNuxStoreProduct(
+    String requestId,
+    PNuxStoreProductResponse response,
+  );
+
+  void completeNuxStoreHas(String requestId, PNuxStoreHasResponse response);
+
+  void completeNuxStoreStatus(String requestId, String status);
 }
 
 @FlutterApi()
@@ -252,4 +289,80 @@ abstract class PNuxieFlutterApi {
   void onPurchaseRequest(PPurchaseRequest request);
 
   void onRestoreRequest(PRestoreRequest request);
+
+  void onNuxOutcome(PNuxOutcomeEvent event);
+
+  void onNuxExternCall(PNuxExternCallRequest request);
+
+  void onNuxStoreRequest(PNuxStoreRequest request);
+}
+class PNuxExternKey {
+  String? library;
+  String? name;
+}
+
+class PNuxOutcomeEvent {
+  String? sessionId;
+  String? kind;
+  String? reason;
+  String? errorCode;
+  String? errorMessage;
+}
+
+class PNuxExternCallRequest {
+  String? requestId;
+  String? sessionId;
+  String? kind;
+  String? library;
+  String? name;
+  bool? awaited;
+  String? argumentsJson;
+}
+
+class PNuxExternResult {
+  String? kind;
+  String? valueJson;
+  String? fieldsJson;
+  String? failureCode;
+  String? reason;
+  String? message;
+}
+
+class PNuxStoreRequest {
+  String? requestId;
+  String? sessionId;
+  String? operation;
+  String? productId;
+}
+
+class PNuxStoreOffer {
+  String? kind;
+  String? price;
+  String? period;
+  double? units;
+  double? periods;
+  bool? eligible;
+}
+
+class PNuxStoreProduct {
+  String? id;
+  String? title;
+  String? price;
+  String? period;
+  String? perMonth;
+  bool? owned;
+  PNuxStoreOffer? offer;
+}
+
+class PNuxStoreProductResponse {
+  bool? found;
+  PNuxStoreProduct? product;
+  String? errorCode;
+  String? errorMessage;
+}
+
+class PNuxStoreHasResponse {
+  bool? owned;
+  String? errorCode;
+  String? errorMessage;
 }

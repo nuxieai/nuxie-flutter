@@ -1227,6 +1227,541 @@ class PWebBreakoutSession {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+class PNuxExternKey {
+  PNuxExternKey({
+    this.library,
+    this.name,
+  });
+
+  String? library;
+
+  String? name;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      library,
+      name,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxExternKey decode(Object result) {
+    result as List<Object?>;
+    return PNuxExternKey(
+      library: result[0] as String?,
+      name: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxExternKey || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(library, other.library) && _deepEquals(name, other.name);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxOutcomeEvent {
+  PNuxOutcomeEvent({
+    this.sessionId,
+    this.kind,
+    this.reason,
+    this.errorCode,
+    this.errorMessage,
+  });
+
+  String? sessionId;
+
+  String? kind;
+
+  String? reason;
+
+  String? errorCode;
+
+  String? errorMessage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      sessionId,
+      kind,
+      reason,
+      errorCode,
+      errorMessage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxOutcomeEvent decode(Object result) {
+    result as List<Object?>;
+    return PNuxOutcomeEvent(
+      sessionId: result[0] as String?,
+      kind: result[1] as String?,
+      reason: result[2] as String?,
+      errorCode: result[3] as String?,
+      errorMessage: result[4] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxOutcomeEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sessionId, other.sessionId) && _deepEquals(kind, other.kind) && _deepEquals(reason, other.reason) && _deepEquals(errorCode, other.errorCode) && _deepEquals(errorMessage, other.errorMessage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxExternCallRequest {
+  PNuxExternCallRequest({
+    this.requestId,
+    this.sessionId,
+    this.kind,
+    this.library,
+    this.name,
+    this.awaited,
+    this.argumentsJson,
+  });
+
+  String? requestId;
+
+  String? sessionId;
+
+  String? kind;
+
+  String? library;
+
+  String? name;
+
+  bool? awaited;
+
+  String? argumentsJson;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      requestId,
+      sessionId,
+      kind,
+      library,
+      name,
+      awaited,
+      argumentsJson,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxExternCallRequest decode(Object result) {
+    result as List<Object?>;
+    return PNuxExternCallRequest(
+      requestId: result[0] as String?,
+      sessionId: result[1] as String?,
+      kind: result[2] as String?,
+      library: result[3] as String?,
+      name: result[4] as String?,
+      awaited: result[5] as bool?,
+      argumentsJson: result[6] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxExternCallRequest || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(requestId, other.requestId) && _deepEquals(sessionId, other.sessionId) && _deepEquals(kind, other.kind) && _deepEquals(library, other.library) && _deepEquals(name, other.name) && _deepEquals(awaited, other.awaited) && _deepEquals(argumentsJson, other.argumentsJson);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxExternResult {
+  PNuxExternResult({
+    this.kind,
+    this.valueJson,
+    this.fieldsJson,
+    this.failureCode,
+    this.reason,
+    this.message,
+  });
+
+  String? kind;
+
+  String? valueJson;
+
+  String? fieldsJson;
+
+  String? failureCode;
+
+  String? reason;
+
+  String? message;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      kind,
+      valueJson,
+      fieldsJson,
+      failureCode,
+      reason,
+      message,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxExternResult decode(Object result) {
+    result as List<Object?>;
+    return PNuxExternResult(
+      kind: result[0] as String?,
+      valueJson: result[1] as String?,
+      fieldsJson: result[2] as String?,
+      failureCode: result[3] as String?,
+      reason: result[4] as String?,
+      message: result[5] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxExternResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(kind, other.kind) && _deepEquals(valueJson, other.valueJson) && _deepEquals(fieldsJson, other.fieldsJson) && _deepEquals(failureCode, other.failureCode) && _deepEquals(reason, other.reason) && _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxStoreRequest {
+  PNuxStoreRequest({
+    this.requestId,
+    this.sessionId,
+    this.operation,
+    this.productId,
+  });
+
+  String? requestId;
+
+  String? sessionId;
+
+  String? operation;
+
+  String? productId;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      requestId,
+      sessionId,
+      operation,
+      productId,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxStoreRequest decode(Object result) {
+    result as List<Object?>;
+    return PNuxStoreRequest(
+      requestId: result[0] as String?,
+      sessionId: result[1] as String?,
+      operation: result[2] as String?,
+      productId: result[3] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxStoreRequest || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(requestId, other.requestId) && _deepEquals(sessionId, other.sessionId) && _deepEquals(operation, other.operation) && _deepEquals(productId, other.productId);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxStoreOffer {
+  PNuxStoreOffer({
+    this.kind,
+    this.price,
+    this.period,
+    this.units,
+    this.periods,
+    this.eligible,
+  });
+
+  String? kind;
+
+  String? price;
+
+  String? period;
+
+  double? units;
+
+  double? periods;
+
+  bool? eligible;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      kind,
+      price,
+      period,
+      units,
+      periods,
+      eligible,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxStoreOffer decode(Object result) {
+    result as List<Object?>;
+    return PNuxStoreOffer(
+      kind: result[0] as String?,
+      price: result[1] as String?,
+      period: result[2] as String?,
+      units: result[3] as double?,
+      periods: result[4] as double?,
+      eligible: result[5] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxStoreOffer || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(kind, other.kind) && _deepEquals(price, other.price) && _deepEquals(period, other.period) && _deepEquals(units, other.units) && _deepEquals(periods, other.periods) && _deepEquals(eligible, other.eligible);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxStoreProduct {
+  PNuxStoreProduct({
+    this.id,
+    this.title,
+    this.price,
+    this.period,
+    this.perMonth,
+    this.owned,
+    this.offer,
+  });
+
+  String? id;
+
+  String? title;
+
+  String? price;
+
+  String? period;
+
+  String? perMonth;
+
+  bool? owned;
+
+  PNuxStoreOffer? offer;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      title,
+      price,
+      period,
+      perMonth,
+      owned,
+      offer,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxStoreProduct decode(Object result) {
+    result as List<Object?>;
+    return PNuxStoreProduct(
+      id: result[0] as String?,
+      title: result[1] as String?,
+      price: result[2] as String?,
+      period: result[3] as String?,
+      perMonth: result[4] as String?,
+      owned: result[5] as bool?,
+      offer: result[6] as PNuxStoreOffer?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxStoreProduct || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) && _deepEquals(title, other.title) && _deepEquals(price, other.price) && _deepEquals(period, other.period) && _deepEquals(perMonth, other.perMonth) && _deepEquals(owned, other.owned) && _deepEquals(offer, other.offer);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxStoreProductResponse {
+  PNuxStoreProductResponse({
+    this.found,
+    this.product,
+    this.errorCode,
+    this.errorMessage,
+  });
+
+  bool? found;
+
+  PNuxStoreProduct? product;
+
+  String? errorCode;
+
+  String? errorMessage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      found,
+      product,
+      errorCode,
+      errorMessage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxStoreProductResponse decode(Object result) {
+    result as List<Object?>;
+    return PNuxStoreProductResponse(
+      found: result[0] as bool?,
+      product: result[1] as PNuxStoreProduct?,
+      errorCode: result[2] as String?,
+      errorMessage: result[3] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxStoreProductResponse || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(found, other.found) && _deepEquals(product, other.product) && _deepEquals(errorCode, other.errorCode) && _deepEquals(errorMessage, other.errorMessage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PNuxStoreHasResponse {
+  PNuxStoreHasResponse({
+    this.owned,
+    this.errorCode,
+    this.errorMessage,
+  });
+
+  bool? owned;
+
+  String? errorCode;
+
+  String? errorMessage;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      owned,
+      errorCode,
+      errorMessage,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxStoreHasResponse decode(Object result) {
+    result as List<Object?>;
+    return PNuxStoreHasResponse(
+      owned: result[0] as bool?,
+      errorCode: result[1] as String?,
+      errorMessage: result[2] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxStoreHasResponse || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(owned, other.owned) && _deepEquals(errorCode, other.errorCode) && _deepEquals(errorMessage, other.errorMessage);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1289,6 +1824,33 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PWebBreakoutSession) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
+    }    else if (value is PNuxExternKey) {
+      buffer.putUint8(147);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxOutcomeEvent) {
+      buffer.putUint8(148);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxExternCallRequest) {
+      buffer.putUint8(149);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxExternResult) {
+      buffer.putUint8(150);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreRequest) {
+      buffer.putUint8(151);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreOffer) {
+      buffer.putUint8(152);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreProduct) {
+      buffer.putUint8(153);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreProductResponse) {
+      buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreHasResponse) {
+      buffer.putUint8(155);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1333,6 +1895,24 @@ class _PigeonCodec extends StandardMessageCodec {
         return PWebBreakoutRequest.decode(readValue(buffer)!);
       case 146:
         return PWebBreakoutSession.decode(readValue(buffer)!);
+      case 147:
+        return PNuxExternKey.decode(readValue(buffer)!);
+      case 148:
+        return PNuxOutcomeEvent.decode(readValue(buffer)!);
+      case 149:
+        return PNuxExternCallRequest.decode(readValue(buffer)!);
+      case 150:
+        return PNuxExternResult.decode(readValue(buffer)!);
+      case 151:
+        return PNuxStoreRequest.decode(readValue(buffer)!);
+      case 152:
+        return PNuxStoreOffer.decode(readValue(buffer)!);
+      case 153:
+        return PNuxStoreProduct.decode(readValue(buffer)!);
+      case 154:
+        return PNuxStoreProductResponse.decode(readValue(buffer)!);
+      case 155:
+        return PNuxStoreHasResponse.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1780,6 +2360,223 @@ class PNuxieHostApi {
     )
     ;
   }
+
+  Future<void> nuxPreload(String sourceJson) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxPreload$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sourceJson]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> nuxPresent(String startPayloadJson) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxPresent$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[startPayloadJson]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> nuxUpdateResources(String sessionId, String resourcesJson) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxUpdateResources$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, resourcesJson]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> nuxSetColorScheme(String sessionId, String colorScheme) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxSetColorScheme$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, colorScheme]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> nuxUpdateHandlers(String sessionId, List<PNuxExternKey?> sendKeys, List<PNuxExternKey?> sourceKeys, bool useDefaultAppAdapter, String storeMode) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxUpdateHandlers$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, sendKeys, sourceKeys, useDefaultAppAdapter, storeMode]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> nuxDismiss(String sessionId, String? reason) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxDismiss$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, reason]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<bool> nuxHandleBackPress(String sessionId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxHandleBackPress$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> nuxDisposeView(String sessionId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.nuxDisposeView$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> completeNuxExternCall(String requestId, PNuxExternResult result) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxExternCall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[requestId, result]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> completeNuxStoreProduct(String requestId, PNuxStoreProductResponse response) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxStoreProduct$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[requestId, response]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> completeNuxStoreHas(String requestId, PNuxStoreHasResponse response) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxStoreHas$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[requestId, response]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> completeNuxStoreStatus(String requestId, String status) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.completeNuxStoreStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[requestId, status]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 abstract class PNuxieFlutterApi {
@@ -1794,6 +2591,12 @@ abstract class PNuxieFlutterApi {
   void onPurchaseRequest(PPurchaseRequest request);
 
   void onRestoreRequest(PRestoreRequest request);
+
+  void onNuxOutcome(PNuxOutcomeEvent event);
+
+  void onNuxExternCall(PNuxExternCallRequest request);
+
+  void onNuxStoreRequest(PNuxStoreRequest request);
 
   static void setUp(PNuxieFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
@@ -1893,6 +2696,69 @@ abstract class PNuxieFlutterApi {
           final PRestoreRequest arg_request = args[0]! as PRestoreRequest;
           try {
             api.onRestoreRequest(arg_request);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxOutcome$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final PNuxOutcomeEvent arg_event = args[0]! as PNuxOutcomeEvent;
+          try {
+            api.onNuxOutcome(arg_event);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxExternCall$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final PNuxExternCallRequest arg_request = args[0]! as PNuxExternCallRequest;
+          try {
+            api.onNuxExternCall(arg_request);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxStoreRequest$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final PNuxStoreRequest arg_request = args[0]! as PNuxStoreRequest;
+          try {
+            api.onNuxStoreRequest(arg_request);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

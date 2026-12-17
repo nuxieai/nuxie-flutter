@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interface.dart';
 
 import 'generated/nuxie_bridge.g.dart';
@@ -294,4 +296,125 @@ Map<String, WebClaimFeatureAccess> _webClaimFeatureMap(
     }
   }
   return result;
+}
+
+PNuxExternKey toPigeonExternKey(NuxExternKey key) =>
+    PNuxExternKey(library: key.library, name: key.name);
+
+NuxOutcomeEvent fromNuxOutcomeEvent(PNuxOutcomeEvent value) {
+  final sessionId = requiredField(value.sessionId, 'nuxOutcome.sessionId');
+  final kind = requiredField(value.kind, 'nuxOutcome.kind');
+  final outcome = switch (kind) {
+    'exited' => const NuxOutcome.exited(),
+    'dismissed' => NuxOutcome.dismissed(reason: value.reason),
+    'failed' => NuxOutcome.failed(
+      code: value.errorCode ?? 'error',
+      message: value.errorMessage ?? 'Standalone Nux execution failed.',
+    ),
+    _ => throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown standalone Nux outcome kind: $kind.',
+    ),
+  };
+  return NuxOutcomeEvent(sessionId: sessionId, outcome: outcome);
+}
+
+NuxExternCallEvent fromNuxExternCallRequest(PNuxExternCallRequest value) {
+  final requestId = requiredField(value.requestId, 'nuxExternCall.requestId');
+  final sessionId = requiredField(value.sessionId, 'nuxExternCall.sessionId');
+  final kind = requiredField(value.kind, 'nuxExternCall.kind');
+  final name = requiredField(value.name, 'nuxExternCall.name');
+  final awaited = value.awaited ?? (kind == 'source');
+  final argumentsJson = value.argumentsJson;
+  final arguments = (argumentsJson == null || argumentsJson.isEmpty)
+      ? const <String, NuxValue>{}
+      : decodeNuxValueMap(argumentsJson);
+  return NuxExternCallEvent(
+    requestId: requestId,
+    sessionId: sessionId,
+    kind: kind,
+    call: NuxExternCall(
+      library: value.library,
+      name: name,
+      awaited: awaited,
+      arguments: arguments,
+    ),
+  );
+}
+
+PNuxExternResult toPigeonExternResult(NuxCallResult result) => switch (result) {
+  NuxCallOk(:final value) => PNuxExternResult(
+    kind: 'ok',
+    valueJson: value == null ? null : jsonEncode(value.toTaggedJson()),
+  ),
+  NuxCallFields(:final values) => PNuxExternResult(
+    kind: 'fields',
+    fieldsJson: jsonEncode([
+      for (final item in values) item.toTaggedJson(),
+    ]),
+  ),
+  NuxCallFailure(:final code, :final reason, :final message) =>
+    PNuxExternResult(
+      kind: 'failure',
+      failureCode: code.wireValue,
+      reason: reason,
+      message: message,
+    ),
+};
+
+NuxStoreRequestEvent fromNuxStoreRequest(PNuxStoreRequest value) =>
+    NuxStoreRequestEvent(
+      requestId: requiredField(value.requestId, 'nuxStoreRequest.requestId'),
+      sessionId: requiredField(value.sessionId, 'nuxStoreRequest.sessionId'),
+      operation: requiredField(value.operation, 'nuxStoreRequest.operation'),
+      productId: value.productId,
+    );
+
+PNuxStoreProductResponse toPigeonStoreProductResponse(
+  NuxStoreProductResult result,
+) {
+  if (result.errorCode != null) {
+    return PNuxStoreProductResponse(
+      found: false,
+      errorCode: result.errorCode!.name,
+      errorMessage: result.errorMessage ?? 'Store product lookup failed.',
+    );
+  }
+  final product = result.product;
+  if (product == null) {
+    return PNuxStoreProductResponse(found: false);
+  }
+  final offer = product.offer;
+  return PNuxStoreProductResponse(
+    found: true,
+    product: PNuxStoreProduct(
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      period: product.period,
+      perMonth: product.perMonth,
+      owned: product.owned,
+      offer: offer == null
+          ? null
+          : PNuxStoreOffer(
+              kind: offer.kind.wireValue,
+              price: offer.price,
+              period: offer.period,
+              units: offer.units,
+              periods: offer.periods,
+              eligible: offer.eligible,
+            ),
+    ),
+  );
+}
+
+PNuxStoreHasResponse toPigeonStoreHasResponse(NuxStoreHasResult result) {
+  if (result.errorCode != null) {
+    return PNuxStoreHasResponse(
+      owned: false,
+      errorCode: result.errorCode!.name,
+      errorMessage: result.errorMessage ?? 'Store entitlement lookup failed.',
+    );
+  }
+  return PNuxStoreHasResponse(owned: result.owned);
 }
