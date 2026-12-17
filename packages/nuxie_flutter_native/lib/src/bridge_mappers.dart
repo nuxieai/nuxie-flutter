@@ -220,6 +220,17 @@ WebClaimRedemptionResult fromWebClaimRedemptionResult(
   breakoutId: value.breakoutId,
 );
 
+NativeWebClaimRedemption fromWebClaimRedemptionEvent(
+  PWebClaimRedemptionEvent value,
+) => NativeWebClaimRedemption(
+  session: requiredField(value.session, 'session'),
+  identityGeneration: requiredField(
+    value.identityGeneration,
+    'identityGeneration',
+  ),
+  value: fromWebClaimRedemptionResult(requiredField(value.result, 'result')),
+);
+
 PWebBreakoutRequest toWebBreakoutRequest(WebBreakoutRequest value) =>
     PWebBreakoutRequest(
       experienceId: value.experienceId,

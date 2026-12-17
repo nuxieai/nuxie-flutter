@@ -72,6 +72,18 @@ final class WebClaimRedemptionResult {
   bool get isBreakoutReturn => kind == 'breakout_return';
 }
 
+final class NativeWebClaimRedemption {
+  const NativeWebClaimRedemption({
+    required this.session,
+    required this.identityGeneration,
+    required this.value,
+  });
+
+  final String session;
+  final int identityGeneration;
+  final WebClaimRedemptionResult value;
+}
+
 final class WebBreakoutRequest {
   WebBreakoutRequest({
     required this.experienceId,

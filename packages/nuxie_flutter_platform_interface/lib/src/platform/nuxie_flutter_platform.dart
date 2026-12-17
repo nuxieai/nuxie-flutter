@@ -24,7 +24,7 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
 
   Stream<NativeFeatureSnapshot> get featureSnapshots;
   Stream<NuxieAppAction> get appActions;
-  Stream<WebClaimRedemptionResult> get webClaimRedemptions;
+  Stream<NativeWebClaimRedemption> get webClaimRedemptions;
   Stream<NuxiePurchaseRequest> get purchaseRequests;
   Stream<NuxieRestoreRequest> get restoreRequests;
 
