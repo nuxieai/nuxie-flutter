@@ -65,6 +65,7 @@ final class Nuxie implements NuxieClient {
   String? _session;
   int _revision = -1;
   int _identityGeneration = -1;
+  int _identityTransitions = 0;
   NuxieVersions _versions = const NuxieVersions(wrapper: '0.11.0');
   @override
   bool get isConfigured => _configured;
@@ -155,10 +156,12 @@ final class Nuxie implements NuxieClient {
           _features.value = packet.value;
         }, onError: _featuresError),
         platform.appActions.listen(_actions.add, onError: _actions.addError),
-        platform.webClaimRedemptions.listen(
-          _webClaims.add,
-          onError: _webClaims.addError,
-        ),
+        platform.webClaimRedemptions.listen((result) {
+          if (!_configured || _stopping != null || _identityTransitions > 0) {
+            return;
+          }
+          _webClaims.add(result);
+        }, onError: _webClaims.addError),
         platform.purchaseRequests.listen((request) {
           unawaited(_purchase(platform, session, configuration, request));
         }),
@@ -311,15 +314,30 @@ final class Nuxie implements NuxieClient {
     String distinctId, {
     Map<String, Object?>? userProperties,
     Map<String, Object?>? userPropertiesSetOnce,
-  }) => _call(
-    (p) => p.identify(
-      _name(distinctId),
-      userProperties: _json(userProperties),
-      userPropertiesSetOnce: _json(userPropertiesSetOnce),
-    ),
-  );
+  }) async {
+    _identityTransitions++;
+    try {
+      await _call(
+        (p) => p.identify(
+          _name(distinctId),
+          userProperties: _json(userProperties),
+          userPropertiesSetOnce: _json(userPropertiesSetOnce),
+        ),
+      );
+    } finally {
+      _identityTransitions--;
+    }
+  }
+
   @override
-  Future<void> reset() => _call((p) => p.reset());
+  Future<void> reset() async {
+    _identityTransitions++;
+    try {
+      await _call((p) => p.reset());
+    } finally {
+      _identityTransitions--;
+    }
+  }
   @override
   Future<String> getDistinctId() => _call((p) => p.getDistinctId());
   @override
