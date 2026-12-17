@@ -51,23 +51,27 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     activityBinding = binding
     latestIntent = binding.activity.intent
     binding.addOnNewIntentListener(this)
+    standaloneBridge?.updateHostActivity(binding.activity)
   }
   override fun onDetachedFromActivity() {
     activityBinding?.removeOnNewIntentListener(this)
     activityBinding = null
     activity = null
     latestIntent = null
+    standaloneBridge?.updateHostActivity(null)
   }
   override fun onDetachedFromActivityForConfigChanges() {
     activityBinding?.removeOnNewIntentListener(this)
     activityBinding = null
     activity = null
+    standaloneBridge?.updateHostActivity(null)
   }
   override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
     activity = binding.activity
     activityBinding = binding
     latestIntent = latestIntent ?: binding.activity.intent
     binding.addOnNewIntentListener(this)
+    standaloneBridge?.updateHostActivity(binding.activity)
   }
   override fun onNewIntent(intent: Intent): Boolean {
     latestIntent = intent
@@ -77,6 +81,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
   private lateinit var applicationContext: Context
   private var flutterApi: PNuxieFlutterApi? = null
   private val cachedBreakoutSessions = LinkedHashMap<String, WebBreakoutSession>()
+  private var standaloneBridge: FlutterNuxStandaloneBridge? = null
   private val purchaseBridge = FlutterPurchaseDelegateBridge(
     emit = { request ->
       scope.launch {
@@ -114,12 +119,31 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     applicationContext = binding.applicationContext
     flutterApi = PNuxieFlutterApi(binding.binaryMessenger)
+    standaloneBridge = FlutterNuxStandaloneBridge(
+      applicationContext = applicationContext,
+      scope = scope,
+      activityProvider = { activity },
+      flutterApiProvider = { flutterApi },
+      assetPathLookup = { assetKey, packageName ->
+        if (packageName.isNullOrEmpty()) {
+          binding.flutterAssets.getAssetFilePathByName(assetKey)
+        } else {
+          binding.flutterAssets.getAssetFilePathByName(assetKey, packageName)
+        }
+      },
+    )
+    binding.platformViewRegistry.registerViewFactory(
+      "io.nuxie.flutter/nux_view",
+      FlutterNuxPlatformViewFactory { standaloneBridge },
+    )
     PNuxieHostApi.setUp(binding.binaryMessenger, this)
   }
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     PNuxieHostApi.setUp(binding.binaryMessenger, null)
     purchaseBridge.cancelPending("module_destroyed")
+    standaloneBridge?.cancelAll("module_destroyed")
+    standaloneBridge = null
     if (Nuxie.listener === sdkListener) {
       Nuxie.listener = null
     }
@@ -471,6 +495,96 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
 
   override fun completeRestore(requestId: String, result: PRestoreResult) {
     purchaseBridge.completeRestore(requestId, result)
+  }
+
+  override fun nuxPreload(sourceJson: String, callback: (Result<Unit>) -> Unit) {
+    val bridge = standaloneBridge
+    if (bridge == null) {
+      callback(Result.failure(FlutterError("nativeUnavailable", "Flutter engine detached.", null)))
+      return
+    }
+    bridge.preload(sourceJson, callback)
+  }
+
+  override fun nuxPresent(startPayloadJson: String, callback: (Result<Unit>) -> Unit) {
+    val bridge = standaloneBridge
+    if (bridge == null) {
+      callback(Result.failure(FlutterError("nativeUnavailable", "Flutter engine detached.", null)))
+      return
+    }
+    bridge.present(startPayloadJson, callback)
+  }
+
+  override fun nuxUpdateResources(sessionId: String, resourcesJson: String) {
+    standaloneBridge?.updateResources(sessionId, resourcesJson)
+  }
+
+  override fun nuxSetColorScheme(sessionId: String, colorScheme: String) {
+    standaloneBridge?.setColorScheme(sessionId, colorScheme)
+  }
+
+  override fun nuxUpdateHandlers(
+    sessionId: String,
+    sendKeys: List<PNuxExternKey?>,
+    sourceKeys: List<PNuxExternKey?>,
+    useDefaultAppAdapter: Boolean,
+    storeMode: String,
+  ) {
+    standaloneBridge?.updateHandlers(
+      sessionId = sessionId,
+      sendKeys = sendKeys,
+      sourceKeys = sourceKeys,
+      useDefaultAppAdapter = useDefaultAppAdapter,
+      storeMode = storeMode,
+    )
+  }
+
+  override fun nuxDismiss(
+    sessionId: String,
+    reason: String?,
+    callback: (Result<Unit>) -> Unit,
+  ) {
+    val bridge = standaloneBridge
+    if (bridge == null) {
+      callback(Result.success(Unit))
+      return
+    }
+    bridge.dismiss(sessionId, reason, callback)
+  }
+
+  override fun nuxHandleBackPress(
+    sessionId: String,
+    callback: (Result<Boolean>) -> Unit,
+  ) {
+    val bridge = standaloneBridge
+    if (bridge == null) {
+      callback(Result.success(false))
+      return
+    }
+    bridge.handleBackPress(sessionId, callback)
+  }
+
+  override fun nuxDisposeView(sessionId: String) {
+    standaloneBridge?.disposeView(sessionId)
+  }
+
+  override fun completeNuxExternCall(requestId: String, result: PNuxExternResult) {
+    standaloneBridge?.completeExternCall(requestId, result)
+  }
+
+  override fun completeNuxStoreProduct(
+    requestId: String,
+    response: PNuxStoreProductResponse,
+  ) {
+    standaloneBridge?.completeStoreProduct(requestId, response)
+  }
+
+  override fun completeNuxStoreHas(requestId: String, response: PNuxStoreHasResponse) {
+    standaloneBridge?.completeStoreHas(requestId, response)
+  }
+
+  override fun completeNuxStoreStatus(requestId: String, status: String) {
+    standaloneBridge?.completeStoreStatus(requestId, status)
   }
 
   private fun configuration(

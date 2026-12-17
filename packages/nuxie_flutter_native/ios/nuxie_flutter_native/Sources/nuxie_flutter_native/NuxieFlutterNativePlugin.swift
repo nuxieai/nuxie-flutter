@@ -3,6 +3,7 @@ import Combine
 
 #if os(iOS)
 import Flutter
+import UIKit
 #elseif os(macOS)
 import FlutterMacOS
 #endif
@@ -37,10 +38,37 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   )
 #endif
 
-  init(binaryMessenger: FlutterBinaryMessenger) {
-    flutterApi = PNuxieFlutterApi(binaryMessenger: binaryMessenger)
+#if os(iOS) && canImport(Nux)
+  private let standaloneBridge: FlutterNuxStandaloneBridge
+#endif
+
+#if os(iOS)
+  init(
+    binaryMessenger: FlutterBinaryMessenger,
+    lookupAsset: @escaping (String, String?) -> String = { key, _ in key },
+    viewControllerProvider: @escaping @MainActor () -> UIViewController? = { nil }
+  ) {
+    let api = PNuxieFlutterApi(binaryMessenger: binaryMessenger)
+    flutterApi = api
+#if canImport(Nux)
+    standaloneBridge = FlutterNuxStandaloneBridge(
+      flutterApi: api,
+      lookupAsset: lookupAsset,
+      viewControllerProvider: viewControllerProvider
+    )
+#endif
     super.init()
   }
+#else
+  init(
+    binaryMessenger: FlutterBinaryMessenger,
+    lookupAsset: @escaping (String, String?) -> String = { key, _ in key }
+  ) {
+    let api = PNuxieFlutterApi(binaryMessenger: binaryMessenger)
+    flutterApi = api
+    super.init()
+  }
+#endif
 
   deinit {
     snapshotSubscription?.cancel()
@@ -48,11 +76,43 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #if canImport(Nuxie)
     purchaseBridge.cancelPending(reason: "engine_detached")
 #endif
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.cancelAll(reason: "engine_detached")
+#endif
   }
 
   public static func register(with registrar: FlutterPluginRegistrar) {
-    let plugin = NuxieFlutterNativePlugin(binaryMessenger: registrar.messenger())
+#if os(iOS)
+    let plugin = NuxieFlutterNativePlugin(
+      binaryMessenger: registrar.messenger(),
+      lookupAsset: { assetKey, package in
+        if let package, !package.isEmpty {
+          return registrar.lookupKey(forAsset: assetKey, fromPackage: package)
+        }
+        return registrar.lookupKey(forAsset: assetKey)
+      },
+      viewControllerProvider: { [weak registrar] in
+        registrar?.viewController
+      }
+    )
+#else
+    let plugin = NuxieFlutterNativePlugin(
+      binaryMessenger: registrar.messenger(),
+      lookupAsset: { assetKey, package in
+        if let package, !package.isEmpty {
+          return registrar.lookupKey(forAsset: assetKey, fromPackage: package)
+        }
+        return registrar.lookupKey(forAsset: assetKey)
+      }
+    )
+#endif
     PNuxieHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: plugin)
+#if os(iOS) && canImport(Nux)
+    registrar.register(
+      FlutterNuxPlatformViewFactory(bridge: plugin.standaloneBridge),
+      withId: "io.nuxie.flutter/nux_view"
+    )
+#endif
   }
 
   private var snapshotSubscription: AnyCancellable?
@@ -470,6 +530,96 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   func completeRestore(requestId: String, result: PRestoreResult) throws {
 #if canImport(Nuxie)
     purchaseBridge.completeRestore(requestId: requestId, result: result)
+#endif
+  }
+
+  func nuxPreload(sourceJson: String, completion: @escaping (Result<Void, Error>) -> Void) {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.preload(sourceJson: sourceJson, completion: completion)
+#else
+    completion(.failure(bridgeError("nativeUnavailable", "Standalone Nux iOS module is not linked")))
+#endif
+  }
+
+  func nuxPresent(startPayloadJson: String, completion: @escaping (Result<Void, Error>) -> Void) {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.present(startPayloadJson: startPayloadJson, completion: completion)
+#else
+    completion(.failure(bridgeError("nativeUnavailable", "Standalone Nux iOS module is not linked")))
+#endif
+  }
+
+  func nuxUpdateResources(sessionId: String, resourcesJson: String) throws {
+#if os(iOS) && canImport(Nux)
+    try standaloneBridge.updateResources(sessionId: sessionId, resourcesJson: resourcesJson)
+#endif
+  }
+
+  func nuxSetColorScheme(sessionId: String, colorScheme: String) throws {
+#if os(iOS) && canImport(Nux)
+    try standaloneBridge.setColorScheme(sessionId: sessionId, colorScheme: colorScheme)
+#endif
+  }
+
+  func nuxUpdateHandlers(
+    sessionId: String,
+    sendKeys: [PNuxExternKey?],
+    sourceKeys: [PNuxExternKey?],
+    useDefaultAppAdapter: Bool,
+    storeMode: String
+  ) throws {
+#if os(iOS) && canImport(Nux)
+    try standaloneBridge.updateHandlers(
+      sessionId: sessionId,
+      sendKeys: sendKeys,
+      sourceKeys: sourceKeys,
+      useDefaultAppAdapter: useDefaultAppAdapter,
+      storeMode: storeMode
+    )
+#endif
+  }
+
+  func nuxDismiss(sessionId: String, reason: String?, completion: @escaping (Result<Void, Error>) -> Void) {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.dismiss(sessionId: sessionId, reason: reason, completion: completion)
+#else
+    completion(.success(()))
+#endif
+  }
+
+  func nuxHandleBackPress(sessionId: String, completion: @escaping (Result<Bool, Error>) -> Void) {
+    completion(.success(false))
+  }
+
+  func nuxDisposeView(sessionId: String) throws {
+#if os(iOS) && canImport(Nux)
+    Task { @MainActor in
+      self.standaloneBridge.disposeView(sessionId: sessionId)
+    }
+#endif
+  }
+
+  func completeNuxExternCall(requestId: String, result: PNuxExternResult) throws {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.completeExternCall(requestId: requestId, result: result)
+#endif
+  }
+
+  func completeNuxStoreProduct(requestId: String, response: PNuxStoreProductResponse) throws {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.completeStoreProduct(requestId: requestId, response: response)
+#endif
+  }
+
+  func completeNuxStoreHas(requestId: String, response: PNuxStoreHasResponse) throws {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.completeStoreHas(requestId: requestId, response: response)
+#endif
+  }
+
+  func completeNuxStoreStatus(requestId: String, status: String) throws {
+#if os(iOS) && canImport(Nux)
+    standaloneBridge.completeStoreStatus(requestId: requestId, status: status)
 #endif
   }
 
