@@ -188,6 +188,7 @@ struct PConfigureRequest: Hashable {
   var logLevel: String? = nil
   var experiencesEnabled: Bool? = nil
   var purchaseHandlingMode: String? = nil
+  var webCheckoutRouting: String? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -200,6 +201,7 @@ struct PConfigureRequest: Hashable {
     let logLevel: String? = nilOrValue(pigeonVar_list[5])
     let experiencesEnabled: Bool? = nilOrValue(pigeonVar_list[6])
     let purchaseHandlingMode: String? = nilOrValue(pigeonVar_list[7])
+    let webCheckoutRouting: String? = nilOrValue(pigeonVar_list[8])
 
     return PConfigureRequest(
       session: session,
@@ -209,7 +211,8 @@ struct PConfigureRequest: Hashable {
       environment: environment,
       logLevel: logLevel,
       experiencesEnabled: experiencesEnabled,
-      purchaseHandlingMode: purchaseHandlingMode
+      purchaseHandlingMode: purchaseHandlingMode,
+      webCheckoutRouting: webCheckoutRouting
     )
   }
   func toList() -> [Any?] {
@@ -222,13 +225,14 @@ struct PConfigureRequest: Hashable {
       logLevel,
       experiencesEnabled,
       purchaseHandlingMode,
+      webCheckoutRouting,
     ]
   }
   static func == (lhs: PConfigureRequest, rhs: PConfigureRequest) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return deepEqualsNuxieBridge(lhs.session, rhs.session) && deepEqualsNuxieBridge(lhs.apiKey, rhs.apiKey) && deepEqualsNuxieBridge(lhs.wrapperVersion, rhs.wrapperVersion) && deepEqualsNuxieBridge(lhs.usingPurchaseController, rhs.usingPurchaseController) && deepEqualsNuxieBridge(lhs.environment, rhs.environment) && deepEqualsNuxieBridge(lhs.logLevel, rhs.logLevel) && deepEqualsNuxieBridge(lhs.experiencesEnabled, rhs.experiencesEnabled) && deepEqualsNuxieBridge(lhs.purchaseHandlingMode, rhs.purchaseHandlingMode)
+    return deepEqualsNuxieBridge(lhs.session, rhs.session) && deepEqualsNuxieBridge(lhs.apiKey, rhs.apiKey) && deepEqualsNuxieBridge(lhs.wrapperVersion, rhs.wrapperVersion) && deepEqualsNuxieBridge(lhs.usingPurchaseController, rhs.usingPurchaseController) && deepEqualsNuxieBridge(lhs.environment, rhs.environment) && deepEqualsNuxieBridge(lhs.logLevel, rhs.logLevel) && deepEqualsNuxieBridge(lhs.experiencesEnabled, rhs.experiencesEnabled) && deepEqualsNuxieBridge(lhs.purchaseHandlingMode, rhs.purchaseHandlingMode) && deepEqualsNuxieBridge(lhs.webCheckoutRouting, rhs.webCheckoutRouting)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -241,6 +245,7 @@ struct PConfigureRequest: Hashable {
     deepHashNuxieBridge(value: logLevel, hasher: &hasher)
     deepHashNuxieBridge(value: experiencesEnabled, hasher: &hasher)
     deepHashNuxieBridge(value: purchaseHandlingMode, hasher: &hasher)
+    deepHashNuxieBridge(value: webCheckoutRouting, hasher: &hasher)
   }
 }
 
@@ -760,6 +765,281 @@ struct PRestoreResult: Hashable {
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
+struct PWebClaimFeatureAccess: Hashable {
+  var active: Bool? = nil
+  var unlimited: Bool? = nil
+  var balance: Int64? = nil
+  var endsAtMs: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebClaimFeatureAccess? {
+    let active: Bool? = nilOrValue(pigeonVar_list[0])
+    let unlimited: Bool? = nilOrValue(pigeonVar_list[1])
+    let balance: Int64? = nilOrValue(pigeonVar_list[2])
+    let endsAtMs: Int64? = nilOrValue(pigeonVar_list[3])
+
+    return PWebClaimFeatureAccess(
+      active: active,
+      unlimited: unlimited,
+      balance: balance,
+      endsAtMs: endsAtMs
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      active,
+      unlimited,
+      balance,
+      endsAtMs,
+    ]
+  }
+  static func == (lhs: PWebClaimFeatureAccess, rhs: PWebClaimFeatureAccess) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.active, rhs.active) && deepEqualsNuxieBridge(lhs.unlimited, rhs.unlimited) && deepEqualsNuxieBridge(lhs.balance, rhs.balance) && deepEqualsNuxieBridge(lhs.endsAtMs, rhs.endsAtMs)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebClaimFeatureAccess")
+    deepHashNuxieBridge(value: active, hasher: &hasher)
+    deepHashNuxieBridge(value: unlimited, hasher: &hasher)
+    deepHashNuxieBridge(value: balance, hasher: &hasher)
+    deepHashNuxieBridge(value: endsAtMs, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PWebClaimContext: Hashable {
+  var experienceId: String? = nil
+  var productId: String? = nil
+  var returnScreen: String? = nil
+  var quizAnswers: [String?: Any?]? = nil
+  var attribution: [String?: String?]? = nil
+  var values: [String?: Any?]? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebClaimContext? {
+    let experienceId: String? = nilOrValue(pigeonVar_list[0])
+    let productId: String? = nilOrValue(pigeonVar_list[1])
+    let returnScreen: String? = nilOrValue(pigeonVar_list[2])
+    let quizAnswers: [String?: Any?]? = nilOrValue(pigeonVar_list[3])
+    let attribution: [String?: String?]? = nilOrValue(pigeonVar_list[4])
+    let values: [String?: Any?]? = nilOrValue(pigeonVar_list[5])
+
+    return PWebClaimContext(
+      experienceId: experienceId,
+      productId: productId,
+      returnScreen: returnScreen,
+      quizAnswers: quizAnswers,
+      attribution: attribution,
+      values: values
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      experienceId,
+      productId,
+      returnScreen,
+      quizAnswers,
+      attribution,
+      values,
+    ]
+  }
+  static func == (lhs: PWebClaimContext, rhs: PWebClaimContext) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.experienceId, rhs.experienceId) && deepEqualsNuxieBridge(lhs.productId, rhs.productId) && deepEqualsNuxieBridge(lhs.returnScreen, rhs.returnScreen) && deepEqualsNuxieBridge(lhs.quizAnswers, rhs.quizAnswers) && deepEqualsNuxieBridge(lhs.attribution, rhs.attribution) && deepEqualsNuxieBridge(lhs.values, rhs.values)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebClaimContext")
+    deepHashNuxieBridge(value: experienceId, hasher: &hasher)
+    deepHashNuxieBridge(value: productId, hasher: &hasher)
+    deepHashNuxieBridge(value: returnScreen, hasher: &hasher)
+    deepHashNuxieBridge(value: quizAnswers, hasher: &hasher)
+    deepHashNuxieBridge(value: attribution, hasher: &hasher)
+    deepHashNuxieBridge(value: values, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PWebClaimRedemptionResult: Hashable {
+  var status: String? = nil
+  var outcome: String? = nil
+  var kind: String? = nil
+  var personId: String? = nil
+  var verifiedEmail: String? = nil
+  var stripeCustomerId: String? = nil
+  var entitlements: [String?: Bool?]? = nil
+  var features: [String?: PWebClaimFeatureAccess?]? = nil
+  var webContext: PWebClaimContext? = nil
+  var breakoutId: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebClaimRedemptionResult? {
+    let status: String? = nilOrValue(pigeonVar_list[0])
+    let outcome: String? = nilOrValue(pigeonVar_list[1])
+    let kind: String? = nilOrValue(pigeonVar_list[2])
+    let personId: String? = nilOrValue(pigeonVar_list[3])
+    let verifiedEmail: String? = nilOrValue(pigeonVar_list[4])
+    let stripeCustomerId: String? = nilOrValue(pigeonVar_list[5])
+    let entitlements: [String?: Bool?]? = nilOrValue(pigeonVar_list[6])
+    let features: [String?: PWebClaimFeatureAccess?]? = nilOrValue(pigeonVar_list[7])
+    let webContext: PWebClaimContext? = nilOrValue(pigeonVar_list[8])
+    let breakoutId: String? = nilOrValue(pigeonVar_list[9])
+
+    return PWebClaimRedemptionResult(
+      status: status,
+      outcome: outcome,
+      kind: kind,
+      personId: personId,
+      verifiedEmail: verifiedEmail,
+      stripeCustomerId: stripeCustomerId,
+      entitlements: entitlements,
+      features: features,
+      webContext: webContext,
+      breakoutId: breakoutId
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      status,
+      outcome,
+      kind,
+      personId,
+      verifiedEmail,
+      stripeCustomerId,
+      entitlements,
+      features,
+      webContext,
+      breakoutId,
+    ]
+  }
+  static func == (lhs: PWebClaimRedemptionResult, rhs: PWebClaimRedemptionResult) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.status, rhs.status) && deepEqualsNuxieBridge(lhs.outcome, rhs.outcome) && deepEqualsNuxieBridge(lhs.kind, rhs.kind) && deepEqualsNuxieBridge(lhs.personId, rhs.personId) && deepEqualsNuxieBridge(lhs.verifiedEmail, rhs.verifiedEmail) && deepEqualsNuxieBridge(lhs.stripeCustomerId, rhs.stripeCustomerId) && deepEqualsNuxieBridge(lhs.entitlements, rhs.entitlements) && deepEqualsNuxieBridge(lhs.features, rhs.features) && deepEqualsNuxieBridge(lhs.webContext, rhs.webContext) && deepEqualsNuxieBridge(lhs.breakoutId, rhs.breakoutId)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebClaimRedemptionResult")
+    deepHashNuxieBridge(value: status, hasher: &hasher)
+    deepHashNuxieBridge(value: outcome, hasher: &hasher)
+    deepHashNuxieBridge(value: kind, hasher: &hasher)
+    deepHashNuxieBridge(value: personId, hasher: &hasher)
+    deepHashNuxieBridge(value: verifiedEmail, hasher: &hasher)
+    deepHashNuxieBridge(value: stripeCustomerId, hasher: &hasher)
+    deepHashNuxieBridge(value: entitlements, hasher: &hasher)
+    deepHashNuxieBridge(value: features, hasher: &hasher)
+    deepHashNuxieBridge(value: webContext, hasher: &hasher)
+    deepHashNuxieBridge(value: breakoutId, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PWebBreakoutRequest: Hashable {
+  var experienceId: String? = nil
+  var productId: String? = nil
+  var variantId: String? = nil
+  var locale: String? = nil
+  var screenState: [String?: Any?]? = nil
+  var customerEmail: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebBreakoutRequest? {
+    let experienceId: String? = nilOrValue(pigeonVar_list[0])
+    let productId: String? = nilOrValue(pigeonVar_list[1])
+    let variantId: String? = nilOrValue(pigeonVar_list[2])
+    let locale: String? = nilOrValue(pigeonVar_list[3])
+    let screenState: [String?: Any?]? = nilOrValue(pigeonVar_list[4])
+    let customerEmail: String? = nilOrValue(pigeonVar_list[5])
+
+    return PWebBreakoutRequest(
+      experienceId: experienceId,
+      productId: productId,
+      variantId: variantId,
+      locale: locale,
+      screenState: screenState,
+      customerEmail: customerEmail
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      experienceId,
+      productId,
+      variantId,
+      locale,
+      screenState,
+      customerEmail,
+    ]
+  }
+  static func == (lhs: PWebBreakoutRequest, rhs: PWebBreakoutRequest) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.experienceId, rhs.experienceId) && deepEqualsNuxieBridge(lhs.productId, rhs.productId) && deepEqualsNuxieBridge(lhs.variantId, rhs.variantId) && deepEqualsNuxieBridge(lhs.locale, rhs.locale) && deepEqualsNuxieBridge(lhs.screenState, rhs.screenState) && deepEqualsNuxieBridge(lhs.customerEmail, rhs.customerEmail)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebBreakoutRequest")
+    deepHashNuxieBridge(value: experienceId, hasher: &hasher)
+    deepHashNuxieBridge(value: productId, hasher: &hasher)
+    deepHashNuxieBridge(value: variantId, hasher: &hasher)
+    deepHashNuxieBridge(value: locale, hasher: &hasher)
+    deepHashNuxieBridge(value: screenState, hasher: &hasher)
+    deepHashNuxieBridge(value: customerEmail, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct PWebBreakoutSession: Hashable {
+  var breakoutId: String? = nil
+  var entryUrl: String? = nil
+  var expiresAtMs: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebBreakoutSession? {
+    let breakoutId: String? = nilOrValue(pigeonVar_list[0])
+    let entryUrl: String? = nilOrValue(pigeonVar_list[1])
+    let expiresAtMs: Int64? = nilOrValue(pigeonVar_list[2])
+
+    return PWebBreakoutSession(
+      breakoutId: breakoutId,
+      entryUrl: entryUrl,
+      expiresAtMs: expiresAtMs
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      breakoutId,
+      entryUrl,
+      expiresAtMs,
+    ]
+  }
+  static func == (lhs: PWebBreakoutSession, rhs: PWebBreakoutSession) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.breakoutId, rhs.breakoutId) && deepEqualsNuxieBridge(lhs.entryUrl, rhs.entryUrl) && deepEqualsNuxieBridge(lhs.expiresAtMs, rhs.expiresAtMs)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebBreakoutSession")
+    deepHashNuxieBridge(value: breakoutId, hasher: &hasher)
+    deepHashNuxieBridge(value: entryUrl, hasher: &hasher)
+    deepHashNuxieBridge(value: expiresAtMs, hasher: &hasher)
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
 struct PIntroductoryTerms: Hashable {
   var price: String? = nil
   var period: String? = nil
@@ -841,6 +1121,16 @@ private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
     case 139:
       return PRestoreResult.fromList(self.readValue() as! [Any?])
     case 140:
+      return PWebClaimFeatureAccess.fromList(self.readValue() as! [Any?])
+    case 141:
+      return PWebClaimContext.fromList(self.readValue() as! [Any?])
+    case 142:
+      return PWebClaimRedemptionResult.fromList(self.readValue() as! [Any?])
+    case 143:
+      return PWebBreakoutRequest.fromList(self.readValue() as! [Any?])
+    case 144:
+      return PWebBreakoutSession.fromList(self.readValue() as! [Any?])
+    case 145:
       return PIntroductoryTerms.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -883,8 +1173,23 @@ private class NuxieBridgePigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PRestoreResult {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? PIntroductoryTerms {
+    } else if let value = value as? PWebClaimFeatureAccess {
       super.writeByte(140)
+      super.writeValue(value.toList())
+    } else if let value = value as? PWebClaimContext {
+      super.writeByte(141)
+      super.writeValue(value.toList())
+    } else if let value = value as? PWebClaimRedemptionResult {
+      super.writeByte(142)
+      super.writeValue(value.toList())
+    } else if let value = value as? PWebBreakoutRequest {
+      super.writeByte(143)
+      super.writeValue(value.toList())
+    } else if let value = value as? PWebBreakoutSession {
+      super.writeByte(144)
+      super.writeValue(value.toList())
+    } else if let value = value as? PIntroductoryTerms {
+      super.writeByte(145)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -920,6 +1225,13 @@ protocol PNuxieHostApi {
   func trigger(event: String, properties: [String?: Any?]?) throws
   func dismiss(completion: @escaping (Result<Void, Error>) -> Void)
   func navigate(url: String, completion: @escaping (Result<Bool, Error>) -> Void)
+  func canHandleWebClaimUrl(url: String, claimQueryParameter: String?, completion: @escaping (Result<Bool, Error>) -> Void)
+  func handleDeepLink(url: String, claimQueryParameter: String?, completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void)
+  func handleIntent(claimQueryParameter: String?, completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void)
+  func redeemWebClaim(token: String, completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void)
+  func prepareWebBreakout(request: PWebBreakoutRequest, completion: @escaping (Result<PWebBreakoutSession, Error>) -> Void)
+  func openWebBreakout(session: PWebBreakoutSession, completion: @escaping (Result<Void, Error>) -> Void)
+  func startWebBreakout(request: PWebBreakoutRequest, completion: @escaping (Result<PWebBreakoutSession, Error>) -> Void)
   func hasFeature(featureId: String, requiredBalance: Int64, refresh: Bool, completion: @escaping (Result<PFeatureAccess, Error>) -> Void)
   func spendFeature(featureId: String, amount: Int64, operation: String?, completion: @escaping (Result<PSpendResult, Error>) -> Void)
   func refreshFeatures(completion: @escaping (Result<[String?: PFeatureAccess?], Error>) -> Void)
@@ -1107,6 +1419,127 @@ class PNuxieHostApiSetup {
     } else {
       navigateChannel.setMessageHandler(nil)
     }
+    let canHandleWebClaimUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.canHandleWebClaimUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      canHandleWebClaimUrlChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let urlArg = args[0] as! String
+        let claimQueryParameterArg: String? = nilOrValue(args[1])
+        api.canHandleWebClaimUrl(url: urlArg, claimQueryParameter: claimQueryParameterArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      canHandleWebClaimUrlChannel.setMessageHandler(nil)
+    }
+    let handleDeepLinkChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.handleDeepLink\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      handleDeepLinkChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let urlArg = args[0] as! String
+        let claimQueryParameterArg: String? = nilOrValue(args[1])
+        api.handleDeepLink(url: urlArg, claimQueryParameter: claimQueryParameterArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      handleDeepLinkChannel.setMessageHandler(nil)
+    }
+    let handleIntentChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.handleIntent\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      handleIntentChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let claimQueryParameterArg: String? = nilOrValue(args[0])
+        api.handleIntent(claimQueryParameter: claimQueryParameterArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      handleIntentChannel.setMessageHandler(nil)
+    }
+    let redeemWebClaimChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaim\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      redeemWebClaimChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let tokenArg = args[0] as! String
+        api.redeemWebClaim(token: tokenArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      redeemWebClaimChannel.setMessageHandler(nil)
+    }
+    let prepareWebBreakoutChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.prepareWebBreakout\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      prepareWebBreakoutChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestArg = args[0] as! PWebBreakoutRequest
+        api.prepareWebBreakout(request: requestArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      prepareWebBreakoutChannel.setMessageHandler(nil)
+    }
+    let openWebBreakoutChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.openWebBreakout\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openWebBreakoutChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let sessionArg = args[0] as! PWebBreakoutSession
+        api.openWebBreakout(session: sessionArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      openWebBreakoutChannel.setMessageHandler(nil)
+    }
+    let startWebBreakoutChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.startWebBreakout\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startWebBreakoutChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let requestArg = args[0] as! PWebBreakoutRequest
+        api.startWebBreakout(request: requestArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startWebBreakoutChannel.setMessageHandler(nil)
+    }
     let hasFeatureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.hasFeature\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       hasFeatureChannel.setMessageHandler { message, reply in
@@ -1198,6 +1631,7 @@ class PNuxieHostApiSetup {
 protocol PNuxieFlutterApiProtocol {
   func onFeatureSnapshot(snapshot snapshotArg: PFeatureSnapshot, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onAppAction(action actionArg: PAppAction, completion: @escaping (Result<Void, PigeonError>) -> Void)
+  func onWebClaimRedeemed(result resultArg: PWebClaimRedemptionResult, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onPurchaseRequest(request requestArg: PPurchaseRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onRestoreRequest(request requestArg: PRestoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
 }
@@ -1233,6 +1667,24 @@ class PNuxieFlutterApi: PNuxieFlutterApiProtocol {
     let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onAppAction\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
     channel.sendMessage([actionArg] as [Any?]) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  func onWebClaimRedeemed(result resultArg: PWebClaimRedemptionResult, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimRedeemed\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage([resultArg] as [Any?]) { response in
       guard let listResponse = response as? [Any?] else {
         completion(.failure(createConnectionError(withChannelName: channelName)))
         return

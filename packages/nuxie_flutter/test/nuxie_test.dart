@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nuxie_flutter/nuxie_flutter.dart';
 import 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interface.dart';
@@ -13,6 +14,9 @@ class FakePlatform extends NuxieFlutterPlatform {
     sync: true,
   );
   final actions = StreamController<NuxieAppAction>.broadcast(sync: true);
+  final webClaims = StreamController<WebClaimRedemptionResult>.broadcast(
+    sync: true,
+  );
   final purchases = StreamController<NuxiePurchaseRequest>.broadcast(
     sync: true,
   );
@@ -24,12 +28,15 @@ class FakePlatform extends NuxieFlutterPlatform {
   String session = '';
   PurchaseResult? purchaseResult;
   bool failSetup = false;
+  bool failWebClaim = false;
   final commands = <String>[];
 
   @override
   Stream<NativeFeatureSnapshot> get featureSnapshots => snapshots.stream;
   @override
   Stream<NuxieAppAction> get appActions => actions.stream;
+  @override
+  Stream<WebClaimRedemptionResult> get webClaimRedemptions => webClaims.stream;
   @override
   Stream<NuxiePurchaseRequest> get purchaseRequests => purchases.stream;
   @override
@@ -111,6 +118,105 @@ class FakePlatform extends NuxieFlutterPlatform {
   Future<bool> navigate(String url) async {
     commands.add('navigate:$url');
     return true;
+  }
+
+  @override
+  Future<bool> canHandleWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  }) async {
+    commands.add('canHandleWebClaimUrl:$url/${claimQueryParameter ?? ''}');
+    return url.contains('/r/') || url.contains('claim=');
+  }
+
+  @override
+  Future<WebClaimRedemptionResult?> handleDeepLink(
+    String url, {
+    String? claimQueryParameter,
+  }) async {
+    commands.add('handleDeepLink:$url/${claimQueryParameter ?? ''}');
+    if (!url.contains('/r/')) return null;
+    return WebClaimRedemptionResult(
+      status: 'redeemed',
+      outcome: 'folded_web_person',
+      kind: 'web_claim',
+      personId: 'person_1',
+      verifiedEmail: 'alice@example.com',
+      stripeCustomerId: 'cus_123',
+      entitlements: const {'pro': true},
+      features: const {
+        'pro': WebClaimFeatureAccess(active: true, unlimited: true),
+      },
+      webContext: WebClaimContext(
+        experienceId: 'exp_1',
+        productId: 'prod_yearly',
+        quizAnswers: const {'goal': 'focus', 'streak': 7},
+        attribution: const {'utm_source': 'meta'},
+      ),
+    );
+  }
+
+  @override
+  Future<WebClaimRedemptionResult?> handleIntent({
+    String? claimQueryParameter,
+  }) async {
+    commands.add('handleIntent:${claimQueryParameter ?? ''}');
+    return null;
+  }
+
+  @override
+  Future<WebClaimRedemptionResult> redeemWebClaim(String token) async {
+    commands.add('redeemWebClaim:$token');
+    if (failWebClaim) {
+      throw PlatformException(
+        code: 'claim_expired',
+        message: 'Claim expired',
+        details: const {
+          'isWebFunnelError': true,
+          'code': 'claim_expired',
+          'message': 'Claim expired',
+          'statusCode': 410,
+          'manageUrl': 'https://demo.nuxie.app/manage',
+          'retryAfterMs': 2500,
+          'isRetryable': false,
+        },
+      );
+    }
+    return WebClaimRedemptionResult(
+      status: 'redeemed',
+      outcome: 'same_person',
+      kind: 'breakout_return',
+      breakoutId: 'brk_123',
+    );
+  }
+
+  @override
+  Future<WebBreakoutSession> prepareWebBreakout(
+    WebBreakoutRequest request,
+  ) async {
+    commands.add('prepareWebBreakout:${request.experienceId}/${request.productId}');
+    return const WebBreakoutSession(
+      breakoutId: 'brk_123',
+      entryUrl: 'https://demo.nuxie.app/b/brk_123',
+      expiresAtMs: 1800000600000,
+    );
+  }
+
+  @override
+  Future<void> openWebBreakout(WebBreakoutSession session) async {
+    commands.add('openWebBreakout:${session.breakoutId}');
+  }
+
+  @override
+  Future<WebBreakoutSession> startWebBreakout(
+    WebBreakoutRequest request,
+  ) async {
+    commands.add('startWebBreakout:${request.experienceId}/${request.productId}');
+    return const WebBreakoutSession(
+      breakoutId: 'brk_456',
+      entryUrl: 'https://demo.nuxie.app/b/brk_456',
+      expiresAtMs: 1800000900000,
+    );
   }
 
   @override
@@ -313,5 +419,67 @@ void main() {
       throwsArgumentError,
     );
     expect(platform.commands, isEmpty);
+  });
+
+  test('supports Web Funnel & Breakout APIs and translates WebFunnelException', () async {
+    // Works before configure()
+    expect(
+      await client.canHandleWebClaimUrl('https://demo.nuxie.app/r/tok_123'),
+      isTrue,
+    );
+    expect(await client.canHandleWebClaimUrl('   '), isFalse);
+
+    await client.configure(
+      const NuxieConfiguration(
+        apiKeys: NuxieApiKeys(ios: 'ios', android: 'android'),
+        webCheckoutRouting: WebCheckoutRouting.preferWebBreakout,
+      ),
+    );
+
+    final received = <WebClaimRedemptionResult>[];
+    final sub = client.webClaimRedemptions.listen(received.add);
+    addTearDown(sub.cancel);
+
+    expect(await client.handleDeepLink('https://demo.nuxie.app/home'), isNull);
+    final redeemed = await client.handleDeepLink('https://demo.nuxie.app/r/tok_abc');
+    expect(redeemed?.status, 'redeemed');
+    expect(redeemed?.isBreakoutReturn, isFalse);
+    expect(redeemed?.webContext?.quizAnswers['goal'], 'focus');
+
+    expect(await client.handleIntent(claimQueryParameter: 'claim'), isNull);
+
+    final breakoutReturn = await client.redeemWebClaim('tok_brk');
+    expect(breakoutReturn.isBreakoutReturn, isTrue);
+    expect(breakoutReturn.breakoutId, 'brk_123');
+    platform.webClaims.add(breakoutReturn);
+    await Future<void>.delayed(Duration.zero);
+    expect(received.single.breakoutId, 'brk_123');
+
+    final prepared = await client.prepareWebBreakout(
+      WebBreakoutRequest(
+        experienceId: 'exp_paywall',
+        productId: 'price_yearly',
+        screenState: const {'plan': 'yearly', 'annual': true},
+      ),
+    );
+    expect(prepared.breakoutId, 'brk_123');
+    await client.openWebBreakout(prepared);
+    final started = await client.startWebBreakout(
+      WebBreakoutRequest(experienceId: 'exp_paywall', productId: 'price_yearly'),
+    );
+    expect(started.breakoutId, 'brk_456');
+
+    platform.failWebClaim = true;
+    await expectLater(
+      client.redeemWebClaim('tok_expired'),
+      throwsA(
+        isA<WebFunnelException>()
+            .having((e) => e.code, 'code', 'claim_expired')
+            .having((e) => e.statusCode, 'statusCode', 410)
+            .having((e) => e.manageUrl, 'manageUrl', 'https://demo.nuxie.app/manage')
+            .having((e) => e.retryAfterMs, 'retryAfterMs', 2500)
+            .having((e) => e.isRetryable, 'isRetryable', isFalse),
+      ),
+    );
   });
 }

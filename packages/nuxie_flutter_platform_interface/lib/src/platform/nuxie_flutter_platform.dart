@@ -4,6 +4,7 @@ import '../models/feature_models.dart';
 import '../models/journey_models.dart';
 import '../models/nuxie_configuration.dart';
 import '../models/purchase_models.dart';
+import '../models/web_funnel_models.dart';
 
 abstract class NuxieFlutterPlatform extends PlatformInterface {
   NuxieFlutterPlatform() : super(token: _token);
@@ -23,6 +24,7 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
 
   Stream<NativeFeatureSnapshot> get featureSnapshots;
   Stream<NuxieAppAction> get appActions;
+  Stream<WebClaimRedemptionResult> get webClaimRedemptions;
   Stream<NuxiePurchaseRequest> get purchaseRequests;
   Stream<NuxieRestoreRequest> get restoreRequests;
 
@@ -52,6 +54,17 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
 
   Future<void> dismiss();
   Future<bool> navigate(String url);
+
+  Future<bool> canHandleWebClaimUrl(String url, {String? claimQueryParameter});
+  Future<WebClaimRedemptionResult?> handleDeepLink(
+    String url, {
+    String? claimQueryParameter,
+  });
+  Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
+  Future<WebClaimRedemptionResult> redeemWebClaim(String token);
+  Future<WebBreakoutSession> prepareWebBreakout(WebBreakoutRequest request);
+  Future<void> openWebBreakout(WebBreakoutSession session);
+  Future<WebBreakoutSession> startWebBreakout(WebBreakoutRequest request);
 
   Future<FeatureAccess> hasFeature(
     String featureId, {

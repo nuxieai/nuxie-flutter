@@ -19,6 +19,10 @@ PConfigureRequest toConfigureRequest({
   purchaseHandlingMode: options.billing is NativeBilling
       ? (options.billing as NativeBilling).handling.name
       : 'full',
+  webCheckoutRouting: switch (options.webCheckoutRouting) {
+    WebCheckoutRouting.experienceControlled => 'experience_controlled',
+    WebCheckoutRouting.preferWebBreakout => 'prefer_web_breakout',
+  },
 );
 
 T requiredField<T>(T? value, String name) {
@@ -181,3 +185,102 @@ NuxieIntroductoryTerms fromIntroductoryTerms(PIntroductoryTerms value) =>
         'introductoryTerms.displayDuration',
       ),
     );
+
+WebClaimFeatureAccess fromWebClaimFeatureAccess(PWebClaimFeatureAccess value) =>
+    WebClaimFeatureAccess(
+      active: requiredField(value.active, 'webClaimFeatureAccess.active'),
+      unlimited: value.unlimited ?? false,
+      balance: value.balance,
+      endsAtMs: value.endsAtMs,
+    );
+
+WebClaimContext fromWebClaimContext(PWebClaimContext value) => WebClaimContext(
+  experienceId: value.experienceId,
+  productId: value.productId,
+  returnScreen: value.returnScreen,
+  quizAnswers: _scalarMap(value.quizAnswers),
+  attribution: _stringMap(value.attribution),
+  values: _scalarMap(value.values),
+);
+
+WebClaimRedemptionResult fromWebClaimRedemptionResult(
+  PWebClaimRedemptionResult value,
+) => WebClaimRedemptionResult(
+  status: requiredField(value.status, 'webClaimRedemption.status'),
+  outcome: requiredField(value.outcome, 'webClaimRedemption.outcome'),
+  kind: requiredField(value.kind, 'webClaimRedemption.kind'),
+  personId: value.personId,
+  verifiedEmail: value.verifiedEmail,
+  stripeCustomerId: value.stripeCustomerId,
+  entitlements: _boolMap(value.entitlements),
+  features: _webClaimFeatureMap(value.features),
+  webContext: value.webContext == null
+      ? null
+      : fromWebClaimContext(value.webContext!),
+  breakoutId: value.breakoutId,
+);
+
+PWebBreakoutRequest toWebBreakoutRequest(WebBreakoutRequest value) =>
+    PWebBreakoutRequest(
+      experienceId: value.experienceId,
+      productId: value.productId,
+      variantId: value.variantId,
+      locale: value.locale,
+      screenState: value.screenState.isEmpty
+          ? null
+          : Map<String?, Object?>.from(value.screenState),
+      customerEmail: value.customerEmail,
+    );
+
+WebBreakoutSession fromWebBreakoutSession(PWebBreakoutSession value) =>
+    WebBreakoutSession(
+      breakoutId: requiredField(value.breakoutId, 'webBreakoutSession.breakoutId'),
+      entryUrl: requiredField(value.entryUrl, 'webBreakoutSession.entryUrl'),
+      expiresAtMs: requiredField(value.expiresAtMs, 'webBreakoutSession.expiresAtMs'),
+    );
+
+PWebBreakoutSession toWebBreakoutSession(WebBreakoutSession value) =>
+    PWebBreakoutSession(
+      breakoutId: value.breakoutId,
+      entryUrl: value.entryUrl,
+      expiresAtMs: value.expiresAtMs,
+    );
+
+Map<String, String> _stringMap(Map<String?, String?>? values) {
+  final result = <String, String>{};
+  for (final entry in values?.entries ?? const <MapEntry<String?, String?>>[]) {
+    final key = entry.key;
+    final value = entry.value;
+    if (key != null && value != null) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+Map<String, bool> _boolMap(Map<String?, bool?>? values) {
+  final result = <String, bool>{};
+  for (final entry in values?.entries ?? const <MapEntry<String?, bool?>>[]) {
+    final key = entry.key;
+    final value = entry.value;
+    if (key != null && value != null) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+Map<String, WebClaimFeatureAccess> _webClaimFeatureMap(
+  Map<String?, PWebClaimFeatureAccess?>? values,
+) {
+  final result = <String, WebClaimFeatureAccess>{};
+  for (final entry
+      in values?.entries ?? const <MapEntry<String?, PWebClaimFeatureAccess?>>[]) {
+    final key = entry.key;
+    final value = entry.value;
+    if (key != null && value != null) {
+      result[key] = fromWebClaimFeatureAccess(value);
+    }
+  }
+  return result;
+}

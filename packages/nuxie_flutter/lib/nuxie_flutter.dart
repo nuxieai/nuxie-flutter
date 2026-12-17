@@ -10,6 +10,7 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         NuxieEnvironment,
         NuxieLogLevel,
         PurchaseHandlingMode,
+        WebCheckoutRouting,
         NuxieVersions,
         NuxieFeatureSnapshot,
         FeatureState,
@@ -31,4 +32,10 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         RestoreFailed,
         NuxieAppAction,
         ExperienceRef,
-        NuxieException;
+        WebClaimFeatureAccess,
+        WebClaimContext,
+        WebClaimRedemptionResult,
+        WebBreakoutRequest,
+        WebBreakoutSession,
+        NuxieException,
+        WebFunnelException;

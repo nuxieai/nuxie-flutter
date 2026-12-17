@@ -98,5 +98,85 @@ void main() {
         'no_purchases',
       );
     });
+
+    test('configure request maps webCheckoutRouting', () {
+      final request = toConfigureRequest(
+        apiKey: 'NX_TEST',
+        session: 'test',
+        wrapperVersion: '0.11.0',
+        usingPurchaseController: false,
+        options: const NuxieConfiguration(
+          apiKeys: NuxieApiKeys(ios: 'ios', android: 'android'),
+          webCheckoutRouting: WebCheckoutRouting.preferWebBreakout,
+        ),
+      );
+      expect(request.webCheckoutRouting, 'prefer_web_breakout');
+    });
+
+    test('WebClaimRedemptionResult and WebBreakoutSession mappers round-trip', () {
+      final claim = fromWebClaimRedemptionResult(
+        PWebClaimRedemptionResult(
+          status: 'redeemed',
+          outcome: 'merged',
+          kind: 'breakout_return',
+          personId: 'per_1',
+          verifiedEmail: 'a@b.com',
+          stripeCustomerId: 'cus_1',
+          entitlements: <String?, bool?>{'pro': true},
+          features: <String?, PWebClaimFeatureAccess?>{
+            'pro': PWebClaimFeatureAccess(
+              active: true,
+              unlimited: false,
+              balance: 5,
+              endsAtMs: 1800000000000,
+            ),
+          },
+          webContext: PWebClaimContext(
+            experienceId: 'exp_1',
+            productId: 'prod_1',
+            returnScreen: 'welcome',
+            quizAnswers: <String?, Object?>{'goal': 'sleep'},
+            attribution: <String?, String?>{'utm_source': 'ig'},
+            values: <String?, Object?>{'trial': true},
+          ),
+          breakoutId: 'brk_1',
+        ),
+      );
+
+      expect(claim.isBreakoutReturn, isTrue);
+      expect(claim.personId, 'per_1');
+      expect(claim.verifiedEmail, 'a@b.com');
+      expect(claim.stripeCustomerId, 'cus_1');
+      expect(claim.entitlements['pro'], isTrue);
+      expect(claim.features['pro']?.balance, 5);
+      expect(claim.webContext?.quizAnswers['goal'], 'sleep');
+      expect(claim.webContext?.attribution['utm_source'], 'ig');
+      expect(claim.breakoutId, 'brk_1');
+
+      final breakoutReq = toWebBreakoutRequest(
+        WebBreakoutRequest(
+          experienceId: 'exp_1',
+          productId: 'price_1',
+          locale: 'en-US',
+          screenState: const <String, Object>{'step': 2},
+        ),
+      );
+      expect(breakoutReq.experienceId, 'exp_1');
+      expect(breakoutReq.productId, 'price_1');
+      expect(breakoutReq.locale, 'en-US');
+      expect(breakoutReq.screenState?['step'], 2);
+
+      final session = fromWebBreakoutSession(
+        PWebBreakoutSession(
+          breakoutId: 'brk_1',
+          entryUrl: 'https://calm.nuxie.app/b/entry',
+          expiresAtMs: 1800000000000,
+        ),
+      );
+      final encoded = toWebBreakoutSession(session);
+      expect(encoded.breakoutId, 'brk_1');
+      expect(encoded.entryUrl, 'https://calm.nuxie.app/b/entry');
+      expect(encoded.expiresAtMs, 1800000000000);
+    });
   });
 }
