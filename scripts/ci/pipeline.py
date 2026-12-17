@@ -40,6 +40,7 @@ def pipeline(environment=None):
             lane['concurrency_method'] = 'eager'
             lane['env'] = {'NUXIE_CI_RUNNER_POLICY_VERSION': '2',
                            'NUXIE_CI_RUNNER_PROFILE': 'macos-apple' if apple else 'linux-portable' if lane.get('key') == 'portable' else 'linux-native',
+                           'NUXIE_USE_BAZEL_FLUTTER': '1',
                            'NUXIE_BAZEL_REMOTE_CACHE_MODE': 'off', 'NUXIE_BAZEL_REMOTE_CACHE_WRITER_JSON': '',
                            'NUXIE_BAZEL_REMOTE_CACHE_CREDENTIAL_FILE': '', 'NUXIE_BAZEL_REMOTE_CACHE_ELIGIBLE': '0',
                            'NUXIE_NATIVE_PREPARED_ONLY': '0', 'NUXIE_ANDROID_ARTIFACTS': '', 'NUXIE_IOS_ARTIFACTS': '',

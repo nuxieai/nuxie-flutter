@@ -65,18 +65,20 @@ if sdk == 'ios':
         return subprocess.check_output(['git', *arguments], cwd=cwd, text=True, stderr=subprocess.DEVNULL)
 
     def test_clean_source_and_maven_products_belong_to_downstream(self):
-        prepare(self.root, ['android'])
-        source = self.root / '.native/android'
-        self.assertEqual(self.git('rev-parse', 'HEAD', cwd=source).strip(), self.revision)
-        output = self.root / '.native/artifacts/android'
-        args = json.loads((output / 'invocation.json').read_text())
-        self.assertIn('0.2.0-' + self.revision, args)
-        self.assertIn(str(output), args)
-        self.assertEqual(json.loads((output / 'env.json').read_text()), {
-            'NUX_RUNTIME_USE_LOCAL': '0',
-            'NUX_MACHINE_USE_LOCAL': '0',
-        })
-        self.assertFalse((self.upstream / '.native').exists())
+        for policy_version in ('1', '2'):
+            with self.subTest(policy_version=policy_version), patch.dict(os.environ, {'NUXIE_CI_RUNNER_POLICY_VERSION': policy_version}):
+                prepare(self.root, ['android'])
+                source = self.root / '.native/android'
+                self.assertEqual(self.git('rev-parse', 'HEAD', cwd=source).strip(), self.revision)
+                output = self.root / '.native/artifacts/android'
+                args = json.loads((output / 'invocation.json').read_text())
+                self.assertIn('0.2.0-' + self.revision, args)
+                self.assertIn(str(output), args)
+                self.assertEqual(json.loads((output / 'env.json').read_text()), {
+                    'NUX_RUNTIME_USE_LOCAL': '0',
+                    'NUX_MACHINE_USE_LOCAL': '0',
+                })
+                self.assertFalse((self.upstream / '.native').exists())
 
     def test_modified_native_source_is_preserved(self):
         (self.root / '.native').mkdir()
@@ -177,6 +179,21 @@ if sdk == 'ios':
             with self.assertRaisesRegex(ValueError, 'NATIVE-PINS'):
                 prepare(self.root, ['ios'], configuration='Debug')
         self.assertFalse((self.root / '.native/ios').exists())
+
+    def test_symlinked_native_parent_or_lock_is_rejected(self):
+        outside = Path(self.temporary.name) / 'outside'
+        outside.mkdir()
+        native = self.root / '.native'
+        native.symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'symlinked native'):
+            prepare(self.root, ['android'])
+        self.assertEqual(list(outside.iterdir()), [])
+        native.unlink()
+        native.mkdir()
+        (native / '.prepare.lock').symlink_to(outside / 'lock')
+        with self.assertRaisesRegex(ValueError, 'symlinked native'):
+            prepare(self.root, ['android'])
+        self.assertFalse((outside / 'lock').exists())
 
 
 if __name__ == '__main__':
