@@ -249,6 +249,23 @@ NativeWebClaimRedemption fromWebClaimRedemptionEvent(
   value: fromWebClaimRedemptionResult(requiredField(value.result, 'result')),
 );
 
+NativeWebClaimFailure fromWebClaimFailureEvent(PWebClaimFailureEvent value) =>
+    NativeWebClaimFailure(
+      session: requiredField(value.session, 'session'),
+      identityGeneration: requiredField(
+        value.identityGeneration,
+        'identityGeneration',
+      ),
+      error: WebFunnelException(
+        code: requiredField(value.code, 'webClaimFailure.code'),
+        message: requiredField(value.message, 'webClaimFailure.message'),
+        statusCode: value.statusCode,
+        manageUrl: value.manageUrl,
+        retryAfterMs: value.retryAfterMs,
+        isRetryable: value.isRetryable ?? false,
+      ),
+    );
+
 PWebSessionRequest toWebSessionRequest(WebSessionRequest value) =>
     PWebSessionRequest(
       authoredExperienceId: value.authoredExperienceId,

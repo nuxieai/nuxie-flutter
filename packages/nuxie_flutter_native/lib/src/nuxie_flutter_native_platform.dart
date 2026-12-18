@@ -30,6 +30,8 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
       StreamController<NuxieAppAction>.broadcast();
   final StreamController<NativeWebClaimRedemption> _webClaims =
       StreamController<NativeWebClaimRedemption>.broadcast();
+  final StreamController<NativeWebClaimFailure> _webClaimFailures =
+      StreamController<NativeWebClaimFailure>.broadcast();
   final StreamController<NuxiePurchaseRequest> _purchases =
       StreamController<NuxiePurchaseRequest>.broadcast();
   final StreamController<NuxieRestoreRequest> _restores =
@@ -48,6 +50,7 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
     onFeatureError: _featureSnapshots.addError,
     onAppActionCallback: _appActions.add,
     onWebClaimRedeemedCallback: _webClaims.add,
+    onWebClaimFailedCallback: _webClaimFailures.add,
     onPurchaseRequestCallback: _purchases.add,
     onRestoreRequestCallback: _restores.add,
     onNuxOutcomeCallback: _nuxOutcomes.add,
@@ -65,6 +68,10 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
 
   @override
   Stream<NativeWebClaimRedemption> get webClaimRedemptions => _webClaims.stream;
+
+  @override
+  Stream<NativeWebClaimFailure> get webClaimFailures =>
+      _webClaimFailures.stream;
 
   @override
   Stream<NuxiePurchaseRequest> get purchaseRequests => _purchases.stream;
@@ -172,8 +179,16 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   }
 
   @override
-  Future<WebClaimRedemptionResult> redeemWebClaim(String token) async =>
-      fromWebClaimRedemptionResult(await _hostApi.redeemWebClaim(token));
+  Future<WebClaimRedemptionResult> redeemWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  }) async => fromWebClaimRedemptionResult(
+    await _hostApi.redeemWebClaimUrl(url, claimQueryParameter),
+  );
+
+  @override
+  Future<WebClaimRedemptionResult> redeemWebClaimToken(String token) async =>
+      fromWebClaimRedemptionResult(await _hostApi.redeemWebClaimToken(token));
 
   @override
   Future<WebSession> prepareWebSession(WebSessionRequest request) async =>
@@ -337,6 +352,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
     required this.onFeatureError,
     required this.onAppActionCallback,
     required this.onWebClaimRedeemedCallback,
+    required this.onWebClaimFailedCallback,
     required this.onPurchaseRequestCallback,
     required this.onRestoreRequestCallback,
     required this.onNuxOutcomeCallback,
@@ -349,6 +365,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   final void Function(Object, StackTrace) onFeatureError;
   final void Function(NuxieAppAction) onAppActionCallback;
   final void Function(NativeWebClaimRedemption) onWebClaimRedeemedCallback;
+  final void Function(NativeWebClaimFailure) onWebClaimFailedCallback;
   final void Function(NuxiePurchaseRequest) onPurchaseRequestCallback;
   final void Function(NuxieRestoreRequest) onRestoreRequestCallback;
   final void Function(NuxOutcomeEvent) onNuxOutcomeCallback;
@@ -373,6 +390,11 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   @override
   void onWebClaimRedeemed(PWebClaimRedemptionEvent event) {
     onWebClaimRedeemedCallback(fromWebClaimRedemptionEvent(event));
+  }
+
+  @override
+  void onWebClaimFailed(PWebClaimFailureEvent event) {
+    onWebClaimFailedCallback(fromWebClaimFailureEvent(event));
   }
 
   @override

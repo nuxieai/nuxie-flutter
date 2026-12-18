@@ -17,6 +17,9 @@ class FakePlatform extends NuxieFlutterPlatform {
   final webClaims = StreamController<NativeWebClaimRedemption>.broadcast(
     sync: true,
   );
+  final webFailures = StreamController<NativeWebClaimFailure>.broadcast(
+    sync: true,
+  );
   final purchases = StreamController<NuxiePurchaseRequest>.broadcast(
     sync: true,
   );
@@ -24,7 +27,7 @@ class FakePlatform extends NuxieFlutterPlatform {
   final completion = Completer<void>();
   int setupCount = 0;
   int shutdownCount = 0;
-  int contract = 3;
+  int contract = 4;
   String session = '';
   PurchaseResult? purchaseResult;
   bool failSetup = false;
@@ -37,6 +40,8 @@ class FakePlatform extends NuxieFlutterPlatform {
   Stream<NuxieAppAction> get appActions => actions.stream;
   @override
   Stream<NativeWebClaimRedemption> get webClaimRedemptions => webClaims.stream;
+  @override
+  Stream<NativeWebClaimFailure> get webClaimFailures => webFailures.stream;
   @override
   Stream<NuxiePurchaseRequest> get purchaseRequests => purchases.stream;
   @override
@@ -165,8 +170,34 @@ class FakePlatform extends NuxieFlutterPlatform {
   }
 
   @override
-  Future<WebClaimRedemptionResult> redeemWebClaim(String token) async {
-    commands.add('redeemWebClaim:$token');
+  Future<WebClaimRedemptionResult> redeemWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  }) async {
+    commands.add('redeemWebClaimUrl:$url/${claimQueryParameter ?? ''}');
+    if (failWebClaim) {
+      throw PlatformException(
+        code: 'invalid_url',
+        message: 'URL does not carry a valid web claim token.',
+        details: const {
+          'isWebFunnelError': true,
+          'code': 'invalid_url',
+          'message': 'URL does not carry a valid web claim token.',
+          'isRetryable': false,
+        },
+      );
+    }
+    return WebClaimRedemptionResult(
+      status: 'redeemed',
+      outcome: 'same_person',
+      kind: 'web_claim',
+      personId: 'person_2',
+    );
+  }
+
+  @override
+  Future<WebClaimRedemptionResult> redeemWebClaimToken(String token) async {
+    commands.add('redeemWebClaimToken:$token');
     if (failWebClaim) {
       throw PlatformException(
         code: 'claim_expired',
@@ -347,7 +378,7 @@ void main() {
     );
     expect(client.isConfigured, isFalse);
     expect(platform.shutdownCount, 1);
-    platform.contract = 3;
+    platform.contract = 4;
     await client.configure(configuration);
     expect(client.isConfigured, isTrue);
   });
@@ -465,8 +496,11 @@ void main() {
     );
 
     final received = <WebClaimRedemptionResult>[];
+    final failures = <WebFunnelException>[];
     final sub = client.webClaimRedemptions.listen(received.add);
+    final failSub = client.webClaimFailures.listen(failures.add);
     addTearDown(sub.cancel);
+    addTearDown(failSub.cancel);
 
     expect(await client.handleDeepLink('https://demo.nuxie.app/home'), isNull);
     final redeemed = await client.handleDeepLink('https://demo.nuxie.app/r/tok_abc');
@@ -476,7 +510,12 @@ void main() {
 
     expect(await client.handleIntent(claimQueryParameter: 'claim'), isNull);
 
-    final sessionReturn = await client.redeemWebClaim('tok_wss');
+    final redeemedFromUrl = await client.redeemWebClaimUrl(
+      'https://demo.nuxie.app/r/tok_url',
+    );
+    expect(redeemedFromUrl.personId, 'person_2');
+
+    final sessionReturn = await client.redeemWebClaimToken('tok_wss');
     expect(sessionReturn.isWebSessionReturn, isTrue);
     expect(sessionReturn.sessionId, 'wss_123');
     expect(sessionReturn.returnRoute, 'welcome');
@@ -504,8 +543,38 @@ void main() {
         value: sessionReturn,
       ),
     );
+    const claimError = WebFunnelException(
+      code: 'claim_expired',
+      message: 'Claim expired',
+      statusCode: 410,
+      manageUrl: 'https://demo.nuxie.app/manage',
+      retryAfterMs: 2500,
+      isRetryable: false,
+    );
+    platform.webFailures.add(
+      const NativeWebClaimFailure(
+        session: 'stale-session',
+        identityGeneration: 2,
+        error: claimError,
+      ),
+    );
+    platform.webFailures.add(
+      NativeWebClaimFailure(
+        session: platform.session,
+        identityGeneration: 1,
+        error: claimError,
+      ),
+    );
+    platform.webFailures.add(
+      NativeWebClaimFailure(
+        session: platform.session,
+        identityGeneration: 2,
+        error: claimError,
+      ),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(received.single.sessionId, 'wss_123');
+    expect(failures.single.code, 'claim_expired');
 
     // Request validation rejects missing targetRoute+productId or targetRoute without experience ID.
     await expectLater(
@@ -545,7 +614,7 @@ void main() {
 
     platform.failWebClaim = true;
     await expectLater(
-      client.redeemWebClaim('tok_expired'),
+      client.redeemWebClaimToken('tok_expired'),
       throwsA(
         isA<WebFunnelException>()
             .having((e) => e.code, 'code', 'claim_expired')
@@ -553,6 +622,13 @@ void main() {
             .having((e) => e.manageUrl, 'manageUrl', 'https://demo.nuxie.app/manage')
             .having((e) => e.retryAfterMs, 'retryAfterMs', 2500)
             .having((e) => e.isRetryable, 'isRetryable', isFalse),
+      ),
+    );
+    await expectLater(
+      client.redeemWebClaimUrl('https://demo.nuxie.app/no-token'),
+      throwsA(
+        isA<WebFunnelException>()
+            .having((e) => e.code, 'code', 'invalid_url'),
       ),
     );
   });

@@ -183,7 +183,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
             all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
           )) { _ in }
         }
-        completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 3)))
+        completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 4)))
       } catch {
         if !NuxieSDK.shared.isSetup {
           Self.owner = nil
@@ -243,7 +243,8 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     let props = userProperties?.stringKeyed
     let propsOnce = userPropertiesSetOnce?.stringKeyed
     Task { @MainActor in
-      if !NuxieSDK.shared.isIdentified || NuxieSDK.shared.getDistinctId() != distinctId {
+      let trimmedId = distinctId.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !NuxieSDK.shared.isIdentified || NuxieSDK.shared.getDistinctId() != trimmedId {
         self.clearWebSessionCache()
       }
       NuxieSDK.shared.identify(
@@ -371,7 +372,36 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     completion(.success(nil))
   }
 
-  func redeemWebClaim(
+  func redeemWebClaimUrl(
+    url: String,
+    claimQueryParameter: String?,
+    completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        guard let parsed = URL(string: url) else {
+          throw WebFunnelError(
+            code: "invalid_url",
+            message: "URL does not carry a valid web claim token.",
+            isRetryable: false
+          )
+        }
+        let result = try await NuxieSDK.shared.redeemWebClaim(
+          url: parsed,
+          claimQueryParameter: claimQueryParameter
+        )
+        completion(.success(result.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func redeemWebClaimToken(
     token: String,
     completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void
   ) {
@@ -767,6 +797,27 @@ private final class FlutterNuxieDelegate: NuxieDelegate {
         session: session,
         identityGeneration: Int64(sdk.features.snapshot.identityGeneration),
         result: result.pigeon
+      )
+    ) { _ in }
+  }
+
+  func nuxie(_ sdk: NuxieSDK, didFailWebClaim error: WebFunnelError) {
+    guard let session = activeSession() else { return }
+    let retryAfterMs: Int64? = error.retryAfter.flatMap { retryAfter in
+      let ms = (retryAfter * 1_000).rounded()
+      guard ms.isFinite, ms >= 0, ms < Double(Int64.max) else { return nil }
+      return Int64(ms)
+    }
+    flutterApi.onWebClaimFailed(
+      event: PWebClaimFailureEvent(
+        session: session,
+        identityGeneration: Int64(sdk.features.snapshot.identityGeneration),
+        code: error.code,
+        message: error.message,
+        statusCode: error.statusCode.map(Int64.init),
+        manageUrl: error.manageURL?.absoluteString,
+        retryAfterMs: retryAfterMs,
+        isRetryable: error.isRetryable
       )
     ) { _ in }
   }

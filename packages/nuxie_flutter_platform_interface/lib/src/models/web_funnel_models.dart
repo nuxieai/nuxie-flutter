@@ -1,3 +1,5 @@
+import 'nuxie_exception.dart';
+
 /// Navigation mode applied when a hosted web surface returns control to a native route.
 enum WebReturnMode {
   push('push'),
@@ -106,13 +108,13 @@ final class WebClaimRedemptionResult {
     this.cancelled = false,
   }) : entitlements = Map.unmodifiable(entitlements),
        features = Map.unmodifiable(features),
-       customerProperties = Map.unmodifiable(customerProperties),
+       customerProperties = _freezeJsonMap(customerProperties),
        returnParams = returnParams == null
            ? null
-           : Map.unmodifiable(returnParams),
+           : Map<String, String>.unmodifiable(returnParams),
        persistedState = persistedState == null
            ? null
-           : Map.unmodifiable(persistedState);
+           : _freezeJsonMap(persistedState);
 
   final String status;
   final String outcome;
@@ -147,6 +149,18 @@ final class NativeWebClaimRedemption {
   final WebClaimRedemptionResult value;
 }
 
+final class NativeWebClaimFailure {
+  const NativeWebClaimFailure({
+    required this.session,
+    required this.identityGeneration,
+    required this.error,
+  });
+
+  final String session;
+  final int identityGeneration;
+  final WebFunnelException error;
+}
+
 /// Parameters for preparing or opening an App-to-Web surface session.
 ///
 /// Callers must supply [targetRoute] or [productId]. When [targetRoute] is set,
@@ -165,10 +179,10 @@ final class WebSessionRequest {
     this.customerEmail,
   }) : targetParams = targetParams == null
            ? null
-           : Map.unmodifiable(targetParams),
+           : Map<String, String>.unmodifiable(targetParams),
        persistedState = persistedState == null
            ? null
-           : Map.unmodifiable(persistedState);
+           : _freezeJsonMap(persistedState);
 
   final String? authoredExperienceId;
   final String? experienceId;
@@ -225,10 +239,10 @@ final class WebSessionStatus {
     required this.expiresAtMs,
   }) : returnParams = returnParams == null
            ? null
-           : Map.unmodifiable(returnParams),
+           : Map<String, String>.unmodifiable(returnParams),
        persistedState = persistedState == null
            ? null
-           : Map.unmodifiable(persistedState);
+           : _freezeJsonMap(persistedState);
 
   final String sessionId;
   final WebSessionLifecycleStatus status;
@@ -241,4 +255,57 @@ final class WebSessionStatus {
   final String? claimToken;
   final int? completedAtMs;
   final int expiresAtMs;
+}
+
+const int _maxWebJsonDepth = 64;
+
+Map<String, Object?> _freezeJsonMap(Map<String, Object?> input) {
+  if (input.isEmpty) return const {};
+  return _freezeValue(input, Set<Object>.identity(), 0) as Map<String, Object?>;
+}
+
+Object? _freezeValue(Object? value, Set<Object> ancestors, int depth) {
+  if (depth > _maxWebJsonDepth) {
+    throw ArgumentError(
+      'JSON value exceeds maximum nesting depth of $_maxWebJsonDepth',
+    );
+  }
+  if (value == null ||
+      value is String ||
+      value is bool ||
+      value is int ||
+      value is double) {
+    return value;
+  }
+  if (value is List) {
+    if (!ancestors.add(value)) {
+      throw ArgumentError('Cyclic JSON value');
+    }
+    try {
+      return List<Object?>.unmodifiable([
+        for (final item in value) _freezeValue(item, ancestors, depth + 1),
+      ]);
+    } finally {
+      ancestors.remove(value);
+    }
+  }
+  if (value is Map) {
+    if (!ancestors.add(value)) {
+      throw ArgumentError('Cyclic JSON value');
+    }
+    try {
+      final result = <String, Object?>{};
+      for (final entry in value.entries) {
+        final key = entry.key;
+        if (key is! String) {
+          throw ArgumentError('JSON map keys must be strings');
+        }
+        result[key] = _freezeValue(entry.value, ancestors, depth + 1);
+      }
+      return Map<String, Object?>.unmodifiable(result);
+    } finally {
+      ancestors.remove(value);
+    }
+  }
+  return value;
 }

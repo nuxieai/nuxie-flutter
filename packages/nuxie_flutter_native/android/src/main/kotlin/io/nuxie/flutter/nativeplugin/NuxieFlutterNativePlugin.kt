@@ -48,6 +48,8 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
   private var activityBinding: ActivityPluginBinding? = null
   private var latestIntent: Intent? = null
   private var currentSession: String? = null
+  private var identityEpoch: Long = 0L
+  private var lastRequestedDistinctId: String? = null
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     activity = binding.activity
     activityBinding = binding
@@ -151,6 +153,8 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     }
     if (owner === this) { owner = null }
     currentSession = null
+    identityEpoch++
+    lastRequestedDistinctId = null
     latestIntent = null
     cachedWebSessions.clear()
     snapshotJob?.cancel()
@@ -189,6 +193,8 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
       }
       owner = this
       currentSession = session
+      identityEpoch++
+      lastRequestedDistinctId = null
       purchaseBridge.cancelPending("session_replaced")
       snapshotJob?.cancel()
       cachedWebSessions.clear()
@@ -220,7 +226,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
           ) { }
         }
       }
-      PVersions(Nuxie.version, 3)
+      PVersions(Nuxie.version, 4)
     }.onFailure {
       if (owner === this && !Nuxie.isSetup) {
         owner = null
@@ -249,6 +255,8 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     configurationKey = null
     owner = null
     currentSession = null
+    identityEpoch++
+    lastRequestedDistinctId = null
     cachedWebSessions.clear()
     purchaseBridge.cancelPending("sdk_shutdown")
     scope.launch {
@@ -272,9 +280,18 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     callback: (Result<Unit>) -> Unit,
   ) {
     runCatching {
-      if (!Nuxie.isIdentified || Nuxie.distinctId != distinctId) {
+      val trimmedId = distinctId.trim()
+      require(trimmedId.isNotEmpty()) { "distinctId must not be blank." }
+      val changingIdentity = if (lastRequestedDistinctId != null) {
+        lastRequestedDistinctId != trimmedId
+      } else {
+        !Nuxie.isIdentified || Nuxie.distinctId != trimmedId
+      }
+      if (changingIdentity) {
+        identityEpoch++
         cachedWebSessions.clear()
       }
+      lastRequestedDistinctId = trimmedId
       Nuxie.identify(
         distinctId = distinctId,
         userProperties = userProperties.stringKeyed(),
@@ -287,6 +304,8 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
 
   override fun reset(callback: (Result<Unit>) -> Unit) {
     scope.launch {
+      identityEpoch++
+      lastRequestedDistinctId = null
       cachedWebSessions.clear()
       runCatching { Nuxie.reset() }
         .onSuccess { callback(Result.success(Unit)) }
@@ -335,10 +354,15 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     claimQueryParameter: String?,
     callback: (Result<PWebClaimRedemptionResult?>) -> Unit,
   ) {
+    val session = currentSession
+    val epoch = identityEpoch
     scope.launch {
       runCatching { Nuxie.handleDeepLink(url, claimQueryParameter)?.toPigeon() }
         .onSuccess { callback(Result.success(it)) }
-        .onFailure { callback(Result.failure(mapNativeError(it))) }
+        .onFailure {
+          emitWebClaimFailureIfCurrent(session, epoch, it)
+          callback(Result.failure(mapNativeError(it)))
+        }
     }
   }
 
@@ -346,23 +370,70 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     claimQueryParameter: String?,
     callback: (Result<PWebClaimRedemptionResult?>) -> Unit,
   ) {
+    val session = currentSession
+    val epoch = identityEpoch
     scope.launch {
       runCatching {
         val liveActivity = requireLiveActivity()
         Nuxie.handleIntent(latestIntent ?: liveActivity.intent, claimQueryParameter)?.toPigeon()
       }.onSuccess { callback(Result.success(it)) }
-        .onFailure { callback(Result.failure(mapNativeError(it))) }
+        .onFailure {
+          emitWebClaimFailureIfCurrent(session, epoch, it)
+          callback(Result.failure(mapNativeError(it)))
+        }
     }
   }
 
-  override fun redeemWebClaim(
+  override fun redeemWebClaimUrl(
+    url: String,
+    claimQueryParameter: String?,
+    callback: (Result<PWebClaimRedemptionResult>) -> Unit,
+  ) {
+    val session = currentSession
+    val epoch = identityEpoch
+    scope.launch {
+      if (!Nuxie.canHandleWebClaimUrl(url, claimQueryParameter)) {
+        callback(
+          Result.failure(
+            mapNativeError(
+              WebFunnelException(
+                code = "invalid_url",
+                message = "URL does not carry a valid web claim token.",
+                isRetryable = false,
+              ),
+            ),
+          ),
+        )
+        return@launch
+      }
+      runCatching {
+        Nuxie.handleDeepLink(url, claimQueryParameter)?.toPigeon()
+          ?: throw WebFunnelException(
+            code = "invalid_url",
+            message = "URL does not carry a valid web claim token.",
+            isRetryable = false,
+          )
+      }.onSuccess { callback(Result.success(it)) }
+        .onFailure {
+          emitWebClaimFailureIfCurrent(session, epoch, it)
+          callback(Result.failure(mapNativeError(it)))
+        }
+    }
+  }
+
+  override fun redeemWebClaimToken(
     token: String,
     callback: (Result<PWebClaimRedemptionResult>) -> Unit,
   ) {
+    val session = currentSession
+    val epoch = identityEpoch
     scope.launch {
       runCatching { Nuxie.redeemWebClaim(token).toPigeon() }
         .onSuccess { callback(Result.success(it)) }
-        .onFailure { callback(Result.failure(mapNativeError(it))) }
+        .onFailure {
+          emitWebClaimFailureIfCurrent(session, epoch, it)
+          callback(Result.failure(mapNativeError(it)))
+        }
     }
   }
 
@@ -429,6 +500,29 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
       }.onSuccess { callback(Result.success(Unit)) }
         .onFailure { callback(Result.failure(mapNativeError(it))) }
     }
+  }
+
+  private fun emitWebClaimFailureIfCurrent(
+    session: String?,
+    expectedEpoch: Long,
+    error: Throwable,
+  ) {
+    val webError = error as? WebFunnelException ?: return
+    if (owner !== this || session == null || currentSession != session) return
+    if (identityEpoch != expectedEpoch) return
+    val liveGeneration = Nuxie.features.snapshot.value.identityGeneration
+    flutterApi?.onWebClaimFailed(
+      PWebClaimFailureEvent(
+        session = session,
+        identityGeneration = liveGeneration,
+        code = webError.code,
+        message = webError.message,
+        statusCode = webError.statusCode?.toLong(),
+        manageUrl = webError.manageUrl,
+        retryAfterMs = webError.retryAfterMillis,
+        isRetryable = webError.isRetryable,
+      ),
+    ) { }
   }
 
   private fun requireLiveActivity(): Activity {
@@ -693,44 +787,56 @@ private fun mapNativeError(error: Throwable): Throwable {
   return error
 }
 
-private fun encodeJsonValue(value: Any?): Any = when (value) {
-  null -> JSONObject.NULL
-  is Map<*, *> -> JSONObject().apply {
-    value.forEach { (k, v) ->
-      if (k != null) {
-        put(k.toString(), encodeJsonValue(v))
+private const val MAX_WEB_JSON_DEPTH = 64
+
+private fun encodeJsonValue(value: Any?, depth: Int = 0): Any {
+  if (depth > MAX_WEB_JSON_DEPTH) {
+    throw FlutterError("invalidArgument", "JSON value exceeds maximum nesting depth of $MAX_WEB_JSON_DEPTH", null)
+  }
+  return when (value) {
+    null -> JSONObject.NULL
+    is Map<*, *> -> JSONObject().apply {
+      value.forEach { (k, v) ->
+        if (k != null) {
+          put(k.toString(), encodeJsonValue(v, depth + 1))
+        }
       }
     }
+    is Iterable<*> -> JSONArray().apply {
+      value.forEach { put(encodeJsonValue(it, depth + 1)) }
+    }
+    is Array<*> -> JSONArray().apply {
+      value.forEach { put(encodeJsonValue(it, depth + 1)) }
+    }
+    is Double -> if (value.isFinite()) value else JSONObject.NULL
+    is Float -> if (value.isFinite()) value.toDouble() else JSONObject.NULL
+    else -> value
   }
-  is Iterable<*> -> JSONArray().apply {
-    value.forEach { put(encodeJsonValue(it)) }
-  }
-  is Array<*> -> JSONArray().apply {
-    value.forEach { put(encodeJsonValue(it)) }
-  }
-  is Double -> if (value.isFinite()) value else JSONObject.NULL
-  is Float -> if (value.isFinite()) value.toDouble() else JSONObject.NULL
-  else -> value
 }
 
 private fun encodeJsonObject(map: Map<String, Any?>?): String? {
   if (map == null) return null
-  return (encodeJsonValue(map) as JSONObject).toString()
+  return (encodeJsonValue(map, 0) as JSONObject).toString()
 }
 
-private fun decodeJsonValue(value: Any?): Any? = when (value) {
-  null, JSONObject.NULL -> null
-  is JSONObject -> {
-    val out = LinkedHashMap<String, Any?>()
-    val keys = value.keys()
-    while (keys.hasNext()) {
-      val key = keys.next()
-      out[key] = decodeJsonValue(value.opt(key))
-    }
-    out
+private fun decodeJsonValue(value: Any?, depth: Int = 0): Any? {
+  if (depth > MAX_WEB_JSON_DEPTH) {
+    throw FlutterError("invalidArgument", "persistedStateJson exceeds maximum nesting depth of $MAX_WEB_JSON_DEPTH", null)
   }
-  is JSONArray -> List(value.length()) { index -> decodeJsonValue(value.opt(index)) }
-  else -> value
+  return when (value) {
+    null, JSONObject.NULL -> null
+    is JSONObject -> {
+      val out = LinkedHashMap<String, Any?>()
+      val keys = value.keys()
+      while (keys.hasNext()) {
+        val key = keys.next()
+        out[key] = decodeJsonValue(value.opt(key), depth + 1)
+      }
+      out
+    }
+    is JSONArray -> List(value.length()) { index -> decodeJsonValue(value.opt(index), depth + 1) }
+    else -> value
+  }
 }
 
 private fun decodeJsonObject(raw: String?): Map<String, Any?>? {
@@ -738,7 +844,9 @@ private fun decodeJsonObject(raw: String?): Map<String, Any?>? {
   return try {
     val obj = JSONObject(raw)
     @Suppress("UNCHECKED_CAST")
-    decodeJsonValue(obj) as Map<String, Any?>
+    decodeJsonValue(obj, 0) as Map<String, Any?>
+  } catch (error: FlutterError) {
+    throw error
   } catch (error: Throwable) {
     throw FlutterError(
       "invalidArgument",

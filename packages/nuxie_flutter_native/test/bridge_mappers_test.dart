@@ -239,6 +239,26 @@ void main() {
       expect(status.claimToken, 'clm_123');
       expect(status.completedAtMs, 1799999990000);
       expect(status.expiresAtMs, 1800000000000);
+
+      final failure = fromWebClaimFailureEvent(
+        PWebClaimFailureEvent(
+          session: 'sess_1',
+          identityGeneration: 5,
+          code: 'claim_expired',
+          message: 'Claim expired',
+          statusCode: 410,
+          manageUrl: 'https://demo.nuxie.app/manage',
+          retryAfterMs: 3000,
+          isRetryable: false,
+        ),
+      );
+      expect(failure.session, 'sess_1');
+      expect(failure.identityGeneration, 5);
+      expect(failure.error.code, 'claim_expired');
+      expect(failure.error.statusCode, 410);
+      expect(failure.error.manageUrl, 'https://demo.nuxie.app/manage');
+      expect(failure.error.retryAfterMs, 3000);
+      expect(failure.error.isRetryable, isFalse);
     });
   });
 }

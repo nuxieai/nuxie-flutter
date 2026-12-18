@@ -52,4 +52,32 @@ void main() {
     expect(native.equivalentTo(observer), false);
     expect(native.equivalentTo(noExperiences), false);
   });
+  test('Web Surface Session models deep-freeze state and bound nesting depth', () {
+    final nested = <String, Object?>{'step': 2, 'tags': ['a']};
+    final request = WebSessionRequest(
+      authoredExperienceId: 'exp_onboarding',
+      targetRoute: 'checkout',
+      targetParams: {'plan': 'yearly'},
+      persistedState: {'draft': nested},
+    );
+    nested['step'] = 99;
+    expect((request.persistedState?['draft'] as Map)['step'], 2);
+    expect(
+      () => (request.persistedState?['draft'] as Map)['step'] = 3,
+      throwsUnsupportedError,
+    );
+
+    Object deep = 'leaf';
+    for (var i = 0; i < 80; i++) {
+      deep = <Object?>[deep];
+    }
+    expect(
+      () => WebSessionRequest(
+        authoredExperienceId: 'exp_onboarding',
+        targetRoute: 'checkout',
+        persistedState: {'deep': deep},
+      ),
+      throwsArgumentError,
+    );
+  });
 }

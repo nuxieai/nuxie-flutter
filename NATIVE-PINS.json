@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "wrapper": "flutter",
   "version": "0.12.0",
-  "contract": 2,
+  "contract": 4,
   "ios": {
     "repository": "https://github.com/nuxieai/nuxie-ios.git",
     "revision": "d1899937186b4b0d58c6814440e7bcc92d863854",
