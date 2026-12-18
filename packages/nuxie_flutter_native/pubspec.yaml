@@ -1,6 +1,6 @@
 name: nuxie_flutter_native
 description: Native iOS/Android implementation for nuxie_flutter.
-version: 0.11.0
+version: 0.12.0
 repository: https://github.com/nuxieai/nuxie-flutter/tree/main/packages/nuxie_flutter_native
 
 environment:
@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   meta: ^1.16.0
-  nuxie_flutter_platform_interface: ^0.11.0
+  nuxie_flutter_platform_interface: ^0.12.0
 
 dev_dependencies:
   flutter_test:

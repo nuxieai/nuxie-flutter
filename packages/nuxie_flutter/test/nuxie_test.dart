@@ -73,7 +73,7 @@ class FakePlatform extends NuxieFlutterPlatform {
     }
     return NuxieVersions(
       wrapper: wrapperVersion,
-      native: '0.11.0',
+      native: '0.12.0',
       contract: contract,
     );
   }
@@ -185,38 +185,67 @@ class FakePlatform extends NuxieFlutterPlatform {
     return WebClaimRedemptionResult(
       status: 'redeemed',
       outcome: 'same_person',
-      kind: 'breakout_return',
-      breakoutId: 'brk_123',
+      kind: 'web_session_return',
+      sessionId: 'wss_123',
+      authoredExperienceId: 'auth_exp_1',
+      returnRoute: 'welcome',
+      returnMode: WebReturnMode.replace,
+      persistedState: const {'step': 'done'},
     );
   }
 
   @override
-  Future<WebBreakoutSession> prepareWebBreakout(
-    WebBreakoutRequest request,
+  Future<WebSession> prepareWebSession(WebSessionRequest request) async {
+    commands.add(
+      'prepareWebSession:${request.authoredExperienceId ?? request.experienceId}/${request.targetRoute ?? request.productId}',
+    );
+    return const WebSession(
+      sessionId: 'wss_123',
+      sessionUrl: 'https://demo.nuxie.app/s/wss_123',
+      expiresAtMs: 1800000600000,
+      precreatedStripeSessionId: 'cs_123',
+    );
+  }
+
+  @override
+  Future<void> openWebSession(WebSession session) async {
+    commands.add('openWebSession:${session.sessionId}');
+  }
+
+  @override
+  Future<WebSession> openWebSessionFromRequest(
+    WebSessionRequest request,
   ) async {
-    commands.add('prepareWebBreakout:${request.experienceId}/${request.productId}');
-    return const WebBreakoutSession(
-      breakoutId: 'brk_123',
-      entryUrl: 'https://demo.nuxie.app/b/brk_123',
+    commands.add(
+      'openWebSessionFromRequest:${request.authoredExperienceId ?? request.experienceId}/${request.targetRoute ?? request.productId}',
+    );
+    return const WebSession(
+      sessionId: 'wss_456',
+      sessionUrl: 'https://demo.nuxie.app/s/wss_456',
+      expiresAtMs: 1800000900000,
+    );
+  }
+
+  @override
+  Future<WebSessionStatus> getWebSessionStatus(String sessionId) async {
+    commands.add('getWebSessionStatus:$sessionId');
+    return WebSessionStatus(
+      sessionId: sessionId,
+      status: WebSessionLifecycleStatus.completed,
+      authoredExperienceId: 'auth_exp_1',
+      targetRoute: 'checkout',
+      returnRoute: 'welcome',
+      returnMode: WebReturnMode.push,
+      persistedState: const {'completed': true},
+      claimToken: 'tok_status',
+      completedAtMs: 1800000100000,
       expiresAtMs: 1800000600000,
     );
   }
 
   @override
-  Future<void> openWebBreakout(WebBreakoutSession session) async {
-    commands.add('openWebBreakout:${session.breakoutId}');
-  }
-
-  @override
-  Future<WebBreakoutSession> startWebBreakout(
-    WebBreakoutRequest request,
-  ) async {
-    commands.add('startWebBreakout:${request.experienceId}/${request.productId}');
-    return const WebBreakoutSession(
-      breakoutId: 'brk_456',
-      entryUrl: 'https://demo.nuxie.app/b/brk_456',
-      expiresAtMs: 1800000900000,
-    );
+  Future<void> reconcilePendingWebSession() async {
+    commands.add('reconcilePendingWebSession');
   }
 
   @override
@@ -304,7 +333,7 @@ void main() {
       ]);
       await Future<void>.delayed(Duration.zero);
       expect(platform.setupCount, 1);
-      expect(client.versions.wrapper, '0.11.0');
+      expect(client.versions.wrapper, '0.12.0');
       expect(received, ['startup_action']);
       await subscription.cancel();
     },
@@ -421,7 +450,7 @@ void main() {
     expect(platform.commands, isEmpty);
   });
 
-  test('supports Web Funnel & Breakout APIs and translates WebFunnelException', () async {
+  test('supports Web Funnel & Web Surface Session APIs and translates WebFunnelException', () async {
     // Works before configure()
     expect(
       await client.canHandleWebClaimUrl('https://demo.nuxie.app/r/tok_123'),
@@ -432,7 +461,6 @@ void main() {
     await client.configure(
       const NuxieConfiguration(
         apiKeys: NuxieApiKeys(ios: 'ios', android: 'android'),
-        webCheckoutRouting: WebCheckoutRouting.preferWebBreakout,
       ),
     );
 
@@ -443,53 +471,77 @@ void main() {
     expect(await client.handleDeepLink('https://demo.nuxie.app/home'), isNull);
     final redeemed = await client.handleDeepLink('https://demo.nuxie.app/r/tok_abc');
     expect(redeemed?.status, 'redeemed');
-    expect(redeemed?.isBreakoutReturn, isFalse);
+    expect(redeemed?.isWebSessionReturn, isFalse);
     expect(redeemed?.webContext?.quizAnswers['goal'], 'focus');
 
     expect(await client.handleIntent(claimQueryParameter: 'claim'), isNull);
 
-    final breakoutReturn = await client.redeemWebClaim('tok_brk');
-    expect(breakoutReturn.isBreakoutReturn, isTrue);
-    expect(breakoutReturn.breakoutId, 'brk_123');
+    final sessionReturn = await client.redeemWebClaim('tok_wss');
+    expect(sessionReturn.isWebSessionReturn, isTrue);
+    expect(sessionReturn.sessionId, 'wss_123');
+    expect(sessionReturn.returnRoute, 'welcome');
+    expect(sessionReturn.returnMode, WebReturnMode.replace);
     platform.emit(1, 2);
     // Stale session and stale identity generation are filtered out.
     platform.webClaims.add(
       NativeWebClaimRedemption(
         session: 'stale-session',
         identityGeneration: 2,
-        value: breakoutReturn,
+        value: sessionReturn,
       ),
     );
     platform.webClaims.add(
       NativeWebClaimRedemption(
         session: platform.session,
         identityGeneration: 1,
-        value: breakoutReturn,
+        value: sessionReturn,
       ),
     );
     platform.webClaims.add(
       NativeWebClaimRedemption(
         session: platform.session,
         identityGeneration: 2,
-        value: breakoutReturn,
+        value: sessionReturn,
       ),
     );
     await Future<void>.delayed(Duration.zero);
-    expect(received.single.breakoutId, 'brk_123');
+    expect(received.single.sessionId, 'wss_123');
 
-    final prepared = await client.prepareWebBreakout(
-      WebBreakoutRequest(
-        experienceId: 'exp_paywall',
+    // Request validation rejects missing targetRoute+productId or targetRoute without experience ID.
+    await expectLater(
+      () => client.prepareWebSession(WebSessionRequest()),
+      throwsArgumentError,
+    );
+    await expectLater(
+      () => client.prepareWebSession(WebSessionRequest(targetRoute: 'checkout')),
+      throwsArgumentError,
+    );
+
+    final prepared = await client.prepareWebSession(
+      WebSessionRequest(
+        authoredExperienceId: 'auth_exp_1',
+        targetRoute: 'checkout',
         productId: 'price_yearly',
-        screenState: const {'plan': 'yearly', 'annual': true},
+        persistedState: const {'plan': 'yearly', 'annual': true},
       ),
     );
-    expect(prepared.breakoutId, 'brk_123');
-    await client.openWebBreakout(prepared);
-    final started = await client.startWebBreakout(
-      WebBreakoutRequest(experienceId: 'exp_paywall', productId: 'price_yearly'),
+    expect(prepared.sessionId, 'wss_123');
+    expect(prepared.precreatedStripeSessionId, 'cs_123');
+    await client.openWebSession(prepared);
+
+    final opened = await client.openWebSessionFromRequest(
+      WebSessionRequest(productId: 'price_yearly'),
     );
-    expect(started.breakoutId, 'brk_456');
+    expect(opened.sessionId, 'wss_456');
+
+    final status = await client.getWebSessionStatus('wss_123');
+    expect(status.status, WebSessionLifecycleStatus.completed);
+    expect(status.returnRoute, 'welcome');
+    expect(status.returnMode, WebReturnMode.push);
+    expect(status.claimToken, 'tok_status');
+
+    await client.reconcilePendingWebSession();
+    expect(platform.commands, contains('reconcilePendingWebSession'));
 
     platform.failWebClaim = true;
     await expectLater(

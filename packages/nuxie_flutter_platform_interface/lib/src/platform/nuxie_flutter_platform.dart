@@ -63,9 +63,11 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   });
   Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
   Future<WebClaimRedemptionResult> redeemWebClaim(String token);
-  Future<WebBreakoutSession> prepareWebBreakout(WebBreakoutRequest request);
-  Future<void> openWebBreakout(WebBreakoutSession session);
-  Future<WebBreakoutSession> startWebBreakout(WebBreakoutRequest request);
+  Future<WebSession> prepareWebSession(WebSessionRequest request);
+  Future<void> openWebSession(WebSession session);
+  Future<WebSession> openWebSessionFromRequest(WebSessionRequest request);
+  Future<WebSessionStatus> getWebSessionStatus(String sessionId);
+  Future<void> reconcilePendingWebSession();
 
   Future<FeatureAccess> hasFeature(
     String featureId, {
@@ -88,6 +90,7 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   Stream<NuxOutcomeEvent> get nuxOutcomes => const Stream.empty();
   Stream<NuxExternCallEvent> get nuxExternCalls => const Stream.empty();
   Stream<NuxStoreRequestEvent> get nuxStoreRequests => const Stream.empty();
+  Stream<NuxIntrinsicSizeEvent> get nuxIntrinsicSizes => const Stream.empty();
 
   Future<void> nuxPreload(NuxSource source) {
     throw UnimplementedError('nuxPreload() has not been implemented.');

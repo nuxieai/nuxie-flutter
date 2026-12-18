@@ -132,5 +132,14 @@ void main() {
       expect(hasOk.owned, isTrue);
       expect(hasOk.errorCode, isNull);
     });
+
+    test('maps standalone intrinsic size events', () {
+      final event = fromNuxIntrinsicSizeEvent(
+        PNuxIntrinsicSizeEvent(sessionId: 'sess-inline-1', width: 390, height: 420),
+      );
+      expect(event.sessionId, 'sess-inline-1');
+      expect(event.width, 390.0);
+      expect(event.height, 420.0);
+    });
   });
 }

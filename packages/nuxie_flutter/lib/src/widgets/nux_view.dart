@@ -27,6 +27,7 @@ class NuxView extends StatefulWidget {
     this.sendHandlers = const {},
     this.sourceHandlers = const {},
     this.onOutcome,
+    this.onIntrinsicSizeChanged,
     this.controller,
   });
 
@@ -42,6 +43,7 @@ class NuxView extends StatefulWidget {
   final Map<NuxExternKey, NuxExternHandler> sendHandlers;
   final Map<NuxExternKey, NuxExternHandler> sourceHandlers;
   final void Function(NuxOutcome outcome)? onOutcome;
+  final void Function(Size size)? onIntrinsicSizeChanged;
   final NuxViewController? controller;
 
   @override
@@ -157,6 +159,12 @@ class _NuxViewState extends State<NuxView> {
       useDefaultAppAdapter: widget.useDefaultAppAdapter,
       store: widget.store,
       onOutcome: widget.onOutcome,
+      onIntrinsicSizeChanged: (size) {
+        binding.reportIntrinsicSize(size);
+        if (mounted) {
+          widget.onIntrinsicSizeChanged?.call(size);
+        }
+      },
     );
 
     if (!mapEquals(oldWidget.resources, widget.resources)) {
@@ -227,13 +235,22 @@ class _NuxViewState extends State<NuxView> {
       sourceHandlers: widget.sourceHandlers,
       onOutcome: widget.onOutcome,
     );
-    final sessionId = registerInlineNuxSession(configuration: configuration);
+    late final InlineNuxViewBinding binding;
+    final sessionId = registerInlineNuxSession(
+      configuration: configuration,
+      onIntrinsicSizeChanged: (size) {
+        binding.reportIntrinsicSize(size);
+        if (mounted) {
+          widget.onIntrinsicSizeChanged?.call(size);
+        }
+      },
+    );
     final payload = NuxSessionStartPayload(
       sessionId: sessionId,
       source: widget.source,
       configuration: configuration,
     );
-    final binding = InlineNuxViewBinding(
+    binding = InlineNuxViewBinding(
       sessionId,
       onCreatedChanged: () {
         if (mounted) {

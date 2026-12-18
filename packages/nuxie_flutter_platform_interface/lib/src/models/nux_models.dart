@@ -1114,6 +1114,31 @@ final class NuxOutcomeEvent {
   final NuxOutcome outcome;
 }
 
+/// Platform-interface event emitted when an inline standalone view reports an
+/// updated intrinsic size (logical points / density-independent pixels).
+@immutable
+final class NuxIntrinsicSizeEvent {
+  const NuxIntrinsicSizeEvent({
+    required this.sessionId,
+    required this.width,
+    required this.height,
+  });
+
+  final String sessionId;
+  final double width;
+  final double height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NuxIntrinsicSizeEvent &&
+      other.sessionId == sessionId &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(sessionId, width, height);
+}
+
 /// Platform-interface request emitted when a standalone Experience invokes a
 /// registered Dart `send` or `source` extern handler.
 @immutable

@@ -21,10 +21,6 @@ PConfigureRequest toConfigureRequest({
   purchaseHandlingMode: options.billing is NativeBilling
       ? (options.billing as NativeBilling).handling.name
       : 'full',
-  webCheckoutRouting: switch (options.webCheckoutRouting) {
-    WebCheckoutRouting.experienceControlled => 'experience_controlled',
-    WebCheckoutRouting.preferWebBreakout => 'prefer_web_breakout',
-  },
 );
 
 T requiredField<T>(T? value, String name) {
@@ -216,10 +212,30 @@ WebClaimRedemptionResult fromWebClaimRedemptionResult(
   stripeCustomerId: value.stripeCustomerId,
   entitlements: _boolMap(value.entitlements),
   features: _webClaimFeatureMap(value.features),
+  customerProperties:
+      _decodeJsonObject(
+        value.customerPropertiesJson,
+        'webClaimRedemption.customerPropertiesJson',
+      ) ??
+      const {},
   webContext: value.webContext == null
       ? null
       : fromWebClaimContext(value.webContext!),
-  breakoutId: value.breakoutId,
+  authoredExperienceId: value.authoredExperienceId,
+  returnRoute: value.returnRoute,
+  returnParams: value.returnParams == null
+      ? null
+      : _stringMap(value.returnParams),
+  returnMode: _parseWebReturnMode(
+    value.returnMode,
+    'webClaimRedemption.returnMode',
+  ),
+  persistedState: _decodeJsonObject(
+    value.persistedStateJson,
+    'webClaimRedemption.persistedStateJson',
+  ),
+  sessionId: value.sessionId,
+  cancelled: value.cancelled ?? false,
 );
 
 NativeWebClaimRedemption fromWebClaimRedemptionEvent(
@@ -233,31 +249,99 @@ NativeWebClaimRedemption fromWebClaimRedemptionEvent(
   value: fromWebClaimRedemptionResult(requiredField(value.result, 'result')),
 );
 
-PWebBreakoutRequest toWebBreakoutRequest(WebBreakoutRequest value) =>
-    PWebBreakoutRequest(
+PWebSessionRequest toWebSessionRequest(WebSessionRequest value) =>
+    PWebSessionRequest(
+      authoredExperienceId: value.authoredExperienceId,
       experienceId: value.experienceId,
-      productId: value.productId,
-      variantId: value.variantId,
-      locale: value.locale,
-      screenState: value.screenState.isEmpty
+      experienceVersionId: value.experienceVersionId,
+      targetRoute: value.targetRoute,
+      targetParams: value.targetParams == null || value.targetParams!.isEmpty
           ? null
-          : Map<String?, Object?>.from(value.screenState),
+          : Map<String?, String?>.from(value.targetParams!),
+      targetQuery: value.targetQuery,
+      persistedStateJson:
+          value.persistedState == null || value.persistedState!.isEmpty
+          ? null
+          : jsonEncode(value.persistedState),
+      productId: value.productId,
+      locale: value.locale,
       customerEmail: value.customerEmail,
     );
 
-WebBreakoutSession fromWebBreakoutSession(PWebBreakoutSession value) =>
-    WebBreakoutSession(
-      breakoutId: requiredField(value.breakoutId, 'webBreakoutSession.breakoutId'),
-      entryUrl: requiredField(value.entryUrl, 'webBreakoutSession.entryUrl'),
-      expiresAtMs: requiredField(value.expiresAtMs, 'webBreakoutSession.expiresAtMs'),
-    );
+WebSession fromWebSession(PWebSession value) => WebSession(
+  sessionId: requiredField(value.sessionId, 'webSession.sessionId'),
+  sessionUrl: requiredField(value.sessionUrl, 'webSession.sessionUrl'),
+  expiresAtMs: requiredField(value.expiresAtMs, 'webSession.expiresAtMs'),
+  precreatedStripeSessionId: value.precreatedStripeSessionId,
+);
 
-PWebBreakoutSession toWebBreakoutSession(WebBreakoutSession value) =>
-    PWebBreakoutSession(
-      breakoutId: value.breakoutId,
-      entryUrl: value.entryUrl,
-      expiresAtMs: value.expiresAtMs,
+PWebSession toWebSession(WebSession value) => PWebSession(
+  sessionId: value.sessionId,
+  sessionUrl: value.sessionUrl,
+  expiresAtMs: value.expiresAtMs,
+  precreatedStripeSessionId: value.precreatedStripeSessionId,
+);
+
+WebSessionStatus fromWebSessionStatus(PWebSessionStatus value) {
+  final rawStatus = requiredField(value.status, 'webSessionStatus.status');
+  final status = WebSessionLifecycleStatus.fromWireValue(rawStatus);
+  if (status == null) {
+    throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown WebSessionLifecycleStatus: $rawStatus.',
     );
+  }
+  return WebSessionStatus(
+    sessionId: requiredField(value.sessionId, 'webSessionStatus.sessionId'),
+    status: status,
+    authoredExperienceId: value.authoredExperienceId,
+    targetRoute: value.targetRoute,
+    returnRoute: value.returnRoute,
+    returnParams: value.returnParams == null
+        ? null
+        : _stringMap(value.returnParams),
+    returnMode: _parseWebReturnMode(
+      value.returnMode,
+      'webSessionStatus.returnMode',
+    ),
+    persistedState: _decodeJsonObject(
+      value.persistedStateJson,
+      'webSessionStatus.persistedStateJson',
+    ),
+    claimToken: value.claimToken,
+    completedAtMs: value.completedAtMs,
+    expiresAtMs: requiredField(
+      value.expiresAtMs,
+      'webSessionStatus.expiresAtMs',
+    ),
+  );
+}
+
+WebReturnMode? _parseWebReturnMode(String? raw, String field) {
+  if (raw == null || raw.isEmpty) return null;
+  final mode = WebReturnMode.fromWireValue(raw);
+  if (mode == null) {
+    throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown WebReturnMode for $field: $raw.',
+    );
+  }
+  return mode;
+}
+
+Map<String, Object?>? _decodeJsonObject(String? raw, String field) {
+  if (raw == null || raw.isEmpty) return null;
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) {
+    throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Expected JSON object for $field.',
+    );
+  }
+  return Map<String, Object?>.unmodifiable(
+    decoded.map((key, value) => MapEntry(key.toString(), value)),
+  );
+}
 
 Map<String, String> _stringMap(Map<String?, String?>? values) {
   final result = <String, String>{};
@@ -418,3 +502,10 @@ PNuxStoreHasResponse toPigeonStoreHasResponse(NuxStoreHasResult result) {
   }
   return PNuxStoreHasResponse(owned: result.owned);
 }
+
+NuxIntrinsicSizeEvent fromNuxIntrinsicSizeEvent(PNuxIntrinsicSizeEvent value) =>
+    NuxIntrinsicSizeEvent(
+      sessionId: requiredField(value.sessionId, 'nuxIntrinsicSize.sessionId'),
+      width: requiredField(value.width, 'nuxIntrinsicSize.width'),
+      height: requiredField(value.height, 'nuxIntrinsicSize.height'),
+    );

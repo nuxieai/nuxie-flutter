@@ -117,7 +117,6 @@ class PConfigureRequest {
     this.logLevel,
     this.experiencesEnabled,
     this.purchaseHandlingMode,
-    this.webCheckoutRouting,
   });
 
   String? session;
@@ -136,8 +135,6 @@ class PConfigureRequest {
 
   String? purchaseHandlingMode;
 
-  String? webCheckoutRouting;
-
   List<Object?> _toList() {
     return <Object?>[
       session,
@@ -148,7 +145,6 @@ class PConfigureRequest {
       logLevel,
       experiencesEnabled,
       purchaseHandlingMode,
-      webCheckoutRouting,
     ];
   }
 
@@ -166,7 +162,6 @@ class PConfigureRequest {
       logLevel: result[5] as String?,
       experiencesEnabled: result[6] as bool?,
       purchaseHandlingMode: result[7] as String?,
-      webCheckoutRouting: result[8] as String?,
     );
   }
 
@@ -179,7 +174,7 @@ class PConfigureRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(session, other.session) && _deepEquals(apiKey, other.apiKey) && _deepEquals(wrapperVersion, other.wrapperVersion) && _deepEquals(usingPurchaseController, other.usingPurchaseController) && _deepEquals(environment, other.environment) && _deepEquals(logLevel, other.logLevel) && _deepEquals(experiencesEnabled, other.experiencesEnabled) && _deepEquals(purchaseHandlingMode, other.purchaseHandlingMode) && _deepEquals(webCheckoutRouting, other.webCheckoutRouting);
+    return _deepEquals(session, other.session) && _deepEquals(apiKey, other.apiKey) && _deepEquals(wrapperVersion, other.wrapperVersion) && _deepEquals(usingPurchaseController, other.usingPurchaseController) && _deepEquals(environment, other.environment) && _deepEquals(logLevel, other.logLevel) && _deepEquals(experiencesEnabled, other.experiencesEnabled) && _deepEquals(purchaseHandlingMode, other.purchaseHandlingMode);
   }
 
   @override
@@ -987,8 +982,15 @@ class PWebClaimRedemptionResult {
     this.stripeCustomerId,
     this.entitlements,
     this.features,
+    this.customerPropertiesJson,
     this.webContext,
-    this.breakoutId,
+    this.authoredExperienceId,
+    this.returnRoute,
+    this.returnParams,
+    this.returnMode,
+    this.persistedStateJson,
+    this.sessionId,
+    this.cancelled,
   });
 
   String? status;
@@ -1007,9 +1009,23 @@ class PWebClaimRedemptionResult {
 
   Map<String?, PWebClaimFeatureAccess?>? features;
 
+  String? customerPropertiesJson;
+
   PWebClaimContext? webContext;
 
-  String? breakoutId;
+  String? authoredExperienceId;
+
+  String? returnRoute;
+
+  Map<String?, String?>? returnParams;
+
+  String? returnMode;
+
+  String? persistedStateJson;
+
+  String? sessionId;
+
+  bool? cancelled;
 
   List<Object?> _toList() {
     return <Object?>[
@@ -1021,8 +1037,15 @@ class PWebClaimRedemptionResult {
       stripeCustomerId,
       entitlements,
       features,
+      customerPropertiesJson,
       webContext,
-      breakoutId,
+      authoredExperienceId,
+      returnRoute,
+      returnParams,
+      returnMode,
+      persistedStateJson,
+      sessionId,
+      cancelled,
     ];
   }
 
@@ -1040,8 +1063,15 @@ class PWebClaimRedemptionResult {
       stripeCustomerId: result[5] as String?,
       entitlements: (result[6] as Map<Object?, Object?>?)?.cast<String?, bool?>(),
       features: (result[7] as Map<Object?, Object?>?)?.cast<String?, PWebClaimFeatureAccess?>(),
-      webContext: result[8] as PWebClaimContext?,
-      breakoutId: result[9] as String?,
+      customerPropertiesJson: result[8] as String?,
+      webContext: result[9] as PWebClaimContext?,
+      authoredExperienceId: result[10] as String?,
+      returnRoute: result[11] as String?,
+      returnParams: (result[12] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      returnMode: result[13] as String?,
+      persistedStateJson: result[14] as String?,
+      sessionId: result[15] as String?,
+      cancelled: result[16] as bool?,
     );
   }
 
@@ -1054,7 +1084,7 @@ class PWebClaimRedemptionResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(status, other.status) && _deepEquals(outcome, other.outcome) && _deepEquals(kind, other.kind) && _deepEquals(personId, other.personId) && _deepEquals(verifiedEmail, other.verifiedEmail) && _deepEquals(stripeCustomerId, other.stripeCustomerId) && _deepEquals(entitlements, other.entitlements) && _deepEquals(features, other.features) && _deepEquals(webContext, other.webContext) && _deepEquals(breakoutId, other.breakoutId);
+    return _deepEquals(status, other.status) && _deepEquals(outcome, other.outcome) && _deepEquals(kind, other.kind) && _deepEquals(personId, other.personId) && _deepEquals(verifiedEmail, other.verifiedEmail) && _deepEquals(stripeCustomerId, other.stripeCustomerId) && _deepEquals(entitlements, other.entitlements) && _deepEquals(features, other.features) && _deepEquals(customerPropertiesJson, other.customerPropertiesJson) && _deepEquals(webContext, other.webContext) && _deepEquals(authoredExperienceId, other.authoredExperienceId) && _deepEquals(returnRoute, other.returnRoute) && _deepEquals(returnParams, other.returnParams) && _deepEquals(returnMode, other.returnMode) && _deepEquals(persistedStateJson, other.persistedStateJson) && _deepEquals(sessionId, other.sessionId) && _deepEquals(cancelled, other.cancelled);
   }
 
   @override
@@ -1112,35 +1142,51 @@ class PWebClaimRedemptionEvent {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
-class PWebBreakoutRequest {
-  PWebBreakoutRequest({
+class PWebSessionRequest {
+  PWebSessionRequest({
+    this.authoredExperienceId,
     this.experienceId,
+    this.experienceVersionId,
+    this.targetRoute,
+    this.targetParams,
+    this.targetQuery,
+    this.persistedStateJson,
     this.productId,
-    this.variantId,
     this.locale,
-    this.screenState,
     this.customerEmail,
   });
 
+  String? authoredExperienceId;
+
   String? experienceId;
+
+  String? experienceVersionId;
+
+  String? targetRoute;
+
+  Map<String?, String?>? targetParams;
+
+  String? targetQuery;
+
+  String? persistedStateJson;
 
   String? productId;
 
-  String? variantId;
-
   String? locale;
-
-  Map<String?, Object?>? screenState;
 
   String? customerEmail;
 
   List<Object?> _toList() {
     return <Object?>[
+      authoredExperienceId,
       experienceId,
+      experienceVersionId,
+      targetRoute,
+      targetParams,
+      targetQuery,
+      persistedStateJson,
       productId,
-      variantId,
       locale,
-      screenState,
       customerEmail,
     ];
   }
@@ -1148,28 +1194,32 @@ class PWebBreakoutRequest {
   Object encode() {
     return _toList();  }
 
-  static PWebBreakoutRequest decode(Object result) {
+  static PWebSessionRequest decode(Object result) {
     result as List<Object?>;
-    return PWebBreakoutRequest(
-      experienceId: result[0] as String?,
-      productId: result[1] as String?,
-      variantId: result[2] as String?,
-      locale: result[3] as String?,
-      screenState: (result[4] as Map<Object?, Object?>?)?.cast<String?, Object?>(),
-      customerEmail: result[5] as String?,
+    return PWebSessionRequest(
+      authoredExperienceId: result[0] as String?,
+      experienceId: result[1] as String?,
+      experienceVersionId: result[2] as String?,
+      targetRoute: result[3] as String?,
+      targetParams: (result[4] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      targetQuery: result[5] as String?,
+      persistedStateJson: result[6] as String?,
+      productId: result[7] as String?,
+      locale: result[8] as String?,
+      customerEmail: result[9] as String?,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! PWebBreakoutRequest || other.runtimeType != runtimeType) {
+    if (other is! PWebSessionRequest || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(experienceId, other.experienceId) && _deepEquals(productId, other.productId) && _deepEquals(variantId, other.variantId) && _deepEquals(locale, other.locale) && _deepEquals(screenState, other.screenState) && _deepEquals(customerEmail, other.customerEmail);
+    return _deepEquals(authoredExperienceId, other.authoredExperienceId) && _deepEquals(experienceId, other.experienceId) && _deepEquals(experienceVersionId, other.experienceVersionId) && _deepEquals(targetRoute, other.targetRoute) && _deepEquals(targetParams, other.targetParams) && _deepEquals(targetQuery, other.targetQuery) && _deepEquals(persistedStateJson, other.persistedStateJson) && _deepEquals(productId, other.productId) && _deepEquals(locale, other.locale) && _deepEquals(customerEmail, other.customerEmail);
   }
 
   @override
@@ -1177,23 +1227,110 @@ class PWebBreakoutRequest {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
-class PWebBreakoutSession {
-  PWebBreakoutSession({
-    this.breakoutId,
-    this.entryUrl,
+class PWebSession {
+  PWebSession({
+    this.sessionId,
+    this.sessionUrl,
+    this.expiresAtMs,
+    this.precreatedStripeSessionId,
+  });
+
+  String? sessionId;
+
+  String? sessionUrl;
+
+  int? expiresAtMs;
+
+  String? precreatedStripeSessionId;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      sessionId,
+      sessionUrl,
+      expiresAtMs,
+      precreatedStripeSessionId,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PWebSession decode(Object result) {
+    result as List<Object?>;
+    return PWebSession(
+      sessionId: result[0] as String?,
+      sessionUrl: result[1] as String?,
+      expiresAtMs: result[2] as int?,
+      precreatedStripeSessionId: result[3] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PWebSession || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sessionId, other.sessionId) && _deepEquals(sessionUrl, other.sessionUrl) && _deepEquals(expiresAtMs, other.expiresAtMs) && _deepEquals(precreatedStripeSessionId, other.precreatedStripeSessionId);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PWebSessionStatus {
+  PWebSessionStatus({
+    this.sessionId,
+    this.status,
+    this.authoredExperienceId,
+    this.targetRoute,
+    this.returnRoute,
+    this.returnParams,
+    this.returnMode,
+    this.persistedStateJson,
+    this.claimToken,
+    this.completedAtMs,
     this.expiresAtMs,
   });
 
-  String? breakoutId;
+  String? sessionId;
 
-  String? entryUrl;
+  String? status;
+
+  String? authoredExperienceId;
+
+  String? targetRoute;
+
+  String? returnRoute;
+
+  Map<String?, String?>? returnParams;
+
+  String? returnMode;
+
+  String? persistedStateJson;
+
+  String? claimToken;
+
+  int? completedAtMs;
 
   int? expiresAtMs;
 
   List<Object?> _toList() {
     return <Object?>[
-      breakoutId,
-      entryUrl,
+      sessionId,
+      status,
+      authoredExperienceId,
+      targetRoute,
+      returnRoute,
+      returnParams,
+      returnMode,
+      persistedStateJson,
+      claimToken,
+      completedAtMs,
       expiresAtMs,
     ];
   }
@@ -1201,25 +1338,33 @@ class PWebBreakoutSession {
   Object encode() {
     return _toList();  }
 
-  static PWebBreakoutSession decode(Object result) {
+  static PWebSessionStatus decode(Object result) {
     result as List<Object?>;
-    return PWebBreakoutSession(
-      breakoutId: result[0] as String?,
-      entryUrl: result[1] as String?,
-      expiresAtMs: result[2] as int?,
+    return PWebSessionStatus(
+      sessionId: result[0] as String?,
+      status: result[1] as String?,
+      authoredExperienceId: result[2] as String?,
+      targetRoute: result[3] as String?,
+      returnRoute: result[4] as String?,
+      returnParams: (result[5] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      returnMode: result[6] as String?,
+      persistedStateJson: result[7] as String?,
+      claimToken: result[8] as String?,
+      completedAtMs: result[9] as int?,
+      expiresAtMs: result[10] as int?,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! PWebBreakoutSession || other.runtimeType != runtimeType) {
+    if (other is! PWebSessionStatus || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(breakoutId, other.breakoutId) && _deepEquals(entryUrl, other.entryUrl) && _deepEquals(expiresAtMs, other.expiresAtMs);
+    return _deepEquals(sessionId, other.sessionId) && _deepEquals(status, other.status) && _deepEquals(authoredExperienceId, other.authoredExperienceId) && _deepEquals(targetRoute, other.targetRoute) && _deepEquals(returnRoute, other.returnRoute) && _deepEquals(returnParams, other.returnParams) && _deepEquals(returnMode, other.returnMode) && _deepEquals(persistedStateJson, other.persistedStateJson) && _deepEquals(claimToken, other.claimToken) && _deepEquals(completedAtMs, other.completedAtMs) && _deepEquals(expiresAtMs, other.expiresAtMs);
   }
 
   @override
@@ -1762,6 +1907,56 @@ class PNuxStoreHasResponse {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+class PNuxIntrinsicSizeEvent {
+  PNuxIntrinsicSizeEvent({
+    this.sessionId,
+    this.width,
+    this.height,
+  });
+
+  String? sessionId;
+
+  double? width;
+
+  double? height;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      sessionId,
+      width,
+      height,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNuxIntrinsicSizeEvent decode(Object result) {
+    result as List<Object?>;
+    return PNuxIntrinsicSizeEvent(
+      sessionId: result[0] as String?,
+      width: result[1] as double?,
+      height: result[2] as double?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNuxIntrinsicSizeEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sessionId, other.sessionId) && _deepEquals(width, other.width) && _deepEquals(height, other.height);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1818,38 +2013,44 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PWebClaimRedemptionEvent) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebBreakoutRequest) {
+    }    else if (value is PWebSessionRequest) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebBreakoutSession) {
+    }    else if (value is PWebSession) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxExternKey) {
+    }    else if (value is PWebSessionStatus) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxOutcomeEvent) {
+    }    else if (value is PNuxExternKey) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxExternCallRequest) {
+    }    else if (value is PNuxOutcomeEvent) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxExternResult) {
+    }    else if (value is PNuxExternCallRequest) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreRequest) {
+    }    else if (value is PNuxExternResult) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreOffer) {
+    }    else if (value is PNuxStoreRequest) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreProduct) {
+    }    else if (value is PNuxStoreOffer) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreProductResponse) {
+    }    else if (value is PNuxStoreProduct) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreHasResponse) {
+    }    else if (value is PNuxStoreProductResponse) {
       buffer.putUint8(155);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreHasResponse) {
+      buffer.putUint8(156);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxIntrinsicSizeEvent) {
+      buffer.putUint8(157);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1892,27 +2093,31 @@ class _PigeonCodec extends StandardMessageCodec {
       case 144:
         return PWebClaimRedemptionEvent.decode(readValue(buffer)!);
       case 145:
-        return PWebBreakoutRequest.decode(readValue(buffer)!);
+        return PWebSessionRequest.decode(readValue(buffer)!);
       case 146:
-        return PWebBreakoutSession.decode(readValue(buffer)!);
+        return PWebSession.decode(readValue(buffer)!);
       case 147:
-        return PNuxExternKey.decode(readValue(buffer)!);
+        return PWebSessionStatus.decode(readValue(buffer)!);
       case 148:
-        return PNuxOutcomeEvent.decode(readValue(buffer)!);
+        return PNuxExternKey.decode(readValue(buffer)!);
       case 149:
-        return PNuxExternCallRequest.decode(readValue(buffer)!);
+        return PNuxOutcomeEvent.decode(readValue(buffer)!);
       case 150:
-        return PNuxExternResult.decode(readValue(buffer)!);
+        return PNuxExternCallRequest.decode(readValue(buffer)!);
       case 151:
-        return PNuxStoreRequest.decode(readValue(buffer)!);
+        return PNuxExternResult.decode(readValue(buffer)!);
       case 152:
-        return PNuxStoreOffer.decode(readValue(buffer)!);
+        return PNuxStoreRequest.decode(readValue(buffer)!);
       case 153:
-        return PNuxStoreProduct.decode(readValue(buffer)!);
+        return PNuxStoreOffer.decode(readValue(buffer)!);
       case 154:
-        return PNuxStoreProductResponse.decode(readValue(buffer)!);
+        return PNuxStoreProduct.decode(readValue(buffer)!);
       case 155:
+        return PNuxStoreProductResponse.decode(readValue(buffer)!);
+      case 156:
         return PNuxStoreHasResponse.decode(readValue(buffer)!);
+      case 157:
+        return PNuxIntrinsicSizeEvent.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2212,8 +2417,8 @@ class PNuxieHostApi {
     return pigeonVar_replyValue! as PWebClaimRedemptionResult;
   }
 
-  Future<PWebBreakoutSession> prepareWebBreakout(PWebBreakoutRequest request) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.prepareWebBreakout$pigeonVar_messageChannelSuffix';
+  Future<PWebSession> prepareWebSession(PWebSessionRequest request) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.prepareWebSession$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2228,11 +2433,11 @@ class PNuxieHostApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as PWebBreakoutSession;
+    return pigeonVar_replyValue! as PWebSession;
   }
 
-  Future<void> openWebBreakout(PWebBreakoutSession session) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.openWebBreakout$pigeonVar_messageChannelSuffix';
+  Future<void> openWebSession(PWebSession session) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.openWebSession$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2249,8 +2454,8 @@ class PNuxieHostApi {
     ;
   }
 
-  Future<PWebBreakoutSession> startWebBreakout(PWebBreakoutRequest request) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.startWebBreakout$pigeonVar_messageChannelSuffix';
+  Future<PWebSession> openWebSessionFromRequest(PWebSessionRequest request) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.openWebSessionFromRequest$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2265,7 +2470,44 @@ class PNuxieHostApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as PWebBreakoutSession;
+    return pigeonVar_replyValue! as PWebSession;
+  }
+
+  Future<PWebSessionStatus> getWebSessionStatus(String sessionId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.getWebSessionStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as PWebSessionStatus;
+  }
+
+  Future<void> reconcilePendingWebSession() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.reconcilePendingWebSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<PFeatureAccess> hasFeature(String featureId, int requiredBalance, bool refresh) async {
@@ -2598,6 +2840,8 @@ abstract class PNuxieFlutterApi {
 
   void onNuxStoreRequest(PNuxStoreRequest request);
 
+  void onNuxIntrinsicSize(PNuxIntrinsicSizeEvent event);
+
   static void setUp(PNuxieFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
@@ -2759,6 +3003,27 @@ abstract class PNuxieFlutterApi {
           final PNuxStoreRequest arg_request = args[0]! as PNuxStoreRequest;
           try {
             api.onNuxStoreRequest(arg_request);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onNuxIntrinsicSize$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final PNuxIntrinsicSizeEvent arg_event = args[0]! as PNuxIntrinsicSizeEvent;
+          try {
+            api.onNuxIntrinsicSize(arg_event);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

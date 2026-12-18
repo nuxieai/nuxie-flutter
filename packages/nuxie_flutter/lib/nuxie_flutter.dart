@@ -1,8 +1,9 @@
+export 'src/adapters/purchase_controllers.dart';
 export 'src/core/nux.dart' show Nux, NuxPresentationHandle, nuxPlatformViewType;
 export 'src/core/nuxie.dart';
 export 'src/widgets/nux_view.dart' show NuxView;
 export 'src/widgets/nux_view_controller.dart' show NuxViewController;
-export 'src/widgets/nuxie_feature_builder.dart';
+export 'src/widgets/nuxie_widgets.dart';
 export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interface.dart'
     show
         NuxieConfiguration,
@@ -13,7 +14,6 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         NuxieEnvironment,
         NuxieLogLevel,
         PurchaseHandlingMode,
-        WebCheckoutRouting,
         NuxieVersions,
         NuxieFeatureSnapshot,
         FeatureState,
@@ -35,11 +35,14 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         RestoreFailed,
         NuxieAppAction,
         ExperienceRef,
+        WebReturnMode,
+        WebSessionLifecycleStatus,
         WebClaimFeatureAccess,
         WebClaimContext,
         WebClaimRedemptionResult,
-        WebBreakoutRequest,
-        WebBreakoutSession,
+        WebSessionRequest,
+        WebSession,
+        WebSessionStatus,
         NuxieException,
         WebFunnelException,
         NuxPublicKey,
@@ -89,4 +92,5 @@ export 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interfac
         NuxOutcomeExited,
         NuxOutcomeDismissed,
         NuxOutcomeFailed,
+        NuxIntrinsicSizeEvent,
         NuxConfiguration;
