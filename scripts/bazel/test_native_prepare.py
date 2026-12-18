@@ -15,7 +15,8 @@ from native_prepare import checkout, prepare
 class NativePreparationTests(unittest.TestCase):
     def setUp(self):
         environment = patch.dict(os.environ, {'NUXIE_CI_RUNNER_POLICY_VERSION': '1', 'NUXIE_NATIVE_PREPARED_ONLY': '0', 'NUXIE_ANDROID_ARTIFACTS': '', 'NUXIE_IOS_ARTIFACTS': '',
-                                              'NUXIE_IOS_DEBUG_ARTIFACTS': '', 'NUXIE_IOS_RELEASE_ARTIFACTS': ''})
+                                              'NUXIE_IOS_DEBUG_ARTIFACTS': '', 'NUXIE_IOS_RELEASE_ARTIFACTS': '',
+                                              '_NUXIE_POOL_NESTED': '', 'NUXIE_HOMELAB': '', 'NUXIE_EXECUTION': ''})
         environment.start()
         self.addCleanup(environment.stop)
         self.temporary = tempfile.TemporaryDirectory()
@@ -40,6 +41,8 @@ out.mkdir(parents=True, exist_ok=True)
 (out / 'env.json').write_text(json.dumps({
     'NUX_RUNTIME_USE_LOCAL': os.environ.get('NUX_RUNTIME_USE_LOCAL'),
     'NUX_MACHINE_USE_LOCAL': os.environ.get('NUX_MACHINE_USE_LOCAL'),
+    '_NUXIE_POOL_NESTED': os.environ.get('_NUXIE_POOL_NESTED'),
+    'PYTHONDONTWRITEBYTECODE': os.environ.get('PYTHONDONTWRITEBYTECODE'),
 }))
 import subprocess
 revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -74,11 +77,24 @@ if sdk == 'ios':
                 args = json.loads((output / 'invocation.json').read_text())
                 self.assertIn('0.2.0-' + self.revision, args)
                 self.assertIn(str(output), args)
-                self.assertEqual(json.loads((output / 'env.json').read_text()), {
+                expected_env = {
                     'NUX_RUNTIME_USE_LOCAL': '0',
                     'NUX_MACHINE_USE_LOCAL': '0',
-                })
+                    '_NUXIE_POOL_NESTED': '1' if policy_version == '2' else '',
+                    'PYTHONDONTWRITEBYTECODE': '1' if policy_version == '2' else None,
+                }
+                self.assertEqual(json.loads((output / 'env.json').read_text()), expected_env)
                 self.assertFalse((self.upstream / '.native').exists())
+
+    def test_local_execution_prevents_nested_pool_redispatch_in_pinned_producer(self):
+        output = self.root / '.native/artifacts/android/env.json'
+        for variable, value in (('NUXIE_EXECUTION', 'local'), ('NUXIE_HOMELAB', '0')):
+            with self.subTest(variable=variable):
+                output.unlink(missing_ok=True)
+                with patch.dict(os.environ, {variable: value}):
+                    prepare(self.root, ['android'])
+                env = json.loads(output.read_text())
+                self.assertEqual(env['_NUXIE_POOL_NESTED'], '1')
 
     def test_modified_native_source_is_preserved(self):
         (self.root / '.native').mkdir()
