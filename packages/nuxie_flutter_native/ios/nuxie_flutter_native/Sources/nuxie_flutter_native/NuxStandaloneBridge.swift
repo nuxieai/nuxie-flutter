@@ -71,7 +71,6 @@ final class FlutterNuxStandaloneBridge: @unchecked Sendable {
   private var pendingStoreHas: [String: PendingStoreHas] = [:]
   private var pendingStoreStatuses: [String: PendingStoreStatus] = [:]
   private var modalMetadata: [String: ModalMetadata] = [:]
-  private var inFlightRefreshes: Set<String> = []
 
   @MainActor
   private var sessions: [String: ActiveSession] = [:]
@@ -98,28 +97,10 @@ final class FlutterNuxStandaloneBridge: @unchecked Sendable {
         let sourceObj = try Self.decodeJSONObject(sourceJson, label: "source")
         let bundle = try self.parseBundle(sourceObj)
         _ = try await NuxLoader.shared.load(bundle)
-        self.scheduleBackgroundRefreshIfNeeded(bundle)
         completion(.success(()))
       } catch {
         completion(.failure(Self.toPigeonError(error)))
       }
-    }
-  }
-
-  private func scheduleBackgroundRefreshIfNeeded(_ bundle: NuxBundle) {
-    guard case .remote(let url, _, .cacheFirstThenRefresh) = bundle else { return }
-    let key = url.absoluteString
-    let shouldStart = lock.withLock { () -> Bool in
-      guard !inFlightRefreshes.contains(key) else { return false }
-      inFlightRefreshes.insert(key)
-      return true
-    }
-    guard shouldStart else { return }
-    Task.detached(priority: .utility) { [weak self] in
-      defer {
-        _ = self?.lock.withLock { self?.inFlightRefreshes.remove(key) }
-      }
-      _ = try? await NuxLoader.shared.refresh(bundle)
     }
   }
 
@@ -140,7 +121,6 @@ final class FlutterNuxStandaloneBridge: @unchecked Sendable {
           from: host,
           configuration: parsed.configuration
         )
-        self.scheduleBackgroundRefreshIfNeeded(parsed.bundle)
         if !parsed.outcomeFlag.finished {
           self.sessions[parsed.sessionId] = .modal(ModalSession(
             handle: handle,
@@ -175,7 +155,6 @@ final class FlutterNuxStandaloneBridge: @unchecked Sendable {
         bundle: parsed.bundle,
         configuration: parsed.configuration
       )
-      scheduleBackgroundRefreshIfNeeded(parsed.bundle)
       inlineViews[parsed.sessionId] = viewController
       if !parsed.outcomeFlag.finished {
         sessions[parsed.sessionId] = .inline(InlineSession(
@@ -417,7 +396,7 @@ final class FlutterNuxStandaloneBridge: @unchecked Sendable {
       }
       for session in activeSessions.values {
         if case .modal(let modal) = session {
-          await modal.handle.dismiss()
+          modal.handle.teardown()
         }
       }
     }
