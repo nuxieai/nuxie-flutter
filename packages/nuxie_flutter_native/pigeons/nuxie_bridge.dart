@@ -22,7 +22,6 @@ class PConfigureRequest {
   String? logLevel;
   bool? experiencesEnabled;
   String? purchaseHandlingMode;
-  String? webCheckoutRouting;
 }
 
 class PFeatureAccess {
@@ -140,8 +139,15 @@ class PWebClaimRedemptionResult {
   String? stripeCustomerId;
   Map<String?, bool?>? entitlements;
   Map<String?, PWebClaimFeatureAccess?>? features;
+  String? customerPropertiesJson;
   PWebClaimContext? webContext;
-  String? breakoutId;
+  String? authoredExperienceId;
+  String? returnRoute;
+  Map<String?, String?>? returnParams;
+  String? returnMode;
+  String? persistedStateJson;
+  String? sessionId;
+  bool? cancelled;
 }
 
 class PWebClaimRedemptionEvent {
@@ -150,18 +156,37 @@ class PWebClaimRedemptionEvent {
   PWebClaimRedemptionResult? result;
 }
 
-class PWebBreakoutRequest {
+class PWebSessionRequest {
+  String? authoredExperienceId;
   String? experienceId;
+  String? experienceVersionId;
+  String? targetRoute;
+  Map<String?, String?>? targetParams;
+  String? targetQuery;
+  String? persistedStateJson;
   String? productId;
-  String? variantId;
   String? locale;
-  Map<String?, Object?>? screenState;
   String? customerEmail;
 }
 
-class PWebBreakoutSession {
-  String? breakoutId;
-  String? entryUrl;
+class PWebSession {
+  String? sessionId;
+  String? sessionUrl;
+  int? expiresAtMs;
+  String? precreatedStripeSessionId;
+}
+
+class PWebSessionStatus {
+  String? sessionId;
+  String? status;
+  String? authoredExperienceId;
+  String? targetRoute;
+  String? returnRoute;
+  Map<String?, String?>? returnParams;
+  String? returnMode;
+  String? persistedStateJson;
+  String? claimToken;
+  int? completedAtMs;
   int? expiresAtMs;
 }
 
@@ -219,13 +244,19 @@ abstract class PNuxieHostApi {
   PWebClaimRedemptionResult redeemWebClaim(String token);
 
   @async
-  PWebBreakoutSession prepareWebBreakout(PWebBreakoutRequest request);
+  PWebSession prepareWebSession(PWebSessionRequest request);
 
   @async
-  void openWebBreakout(PWebBreakoutSession session);
+  void openWebSession(PWebSession session);
 
   @async
-  PWebBreakoutSession startWebBreakout(PWebBreakoutRequest request);
+  PWebSession openWebSessionFromRequest(PWebSessionRequest request);
+
+  @async
+  PWebSessionStatus getWebSessionStatus(String sessionId);
+
+  @async
+  void reconcilePendingWebSession();
 
   @async
   PFeatureAccess hasFeature(String featureId, int requiredBalance, bool refresh);
@@ -295,6 +326,8 @@ abstract class PNuxieFlutterApi {
   void onNuxExternCall(PNuxExternCallRequest request);
 
   void onNuxStoreRequest(PNuxStoreRequest request);
+
+  void onNuxIntrinsicSize(PNuxIntrinsicSizeEvent event);
 }
 class PNuxExternKey {
   String? library;
@@ -365,4 +398,10 @@ class PNuxStoreHasResponse {
   bool? owned;
   String? errorCode;
   String? errorMessage;
+}
+
+class PNuxIntrinsicSizeEvent {
+  String? sessionId;
+  double? width;
+  double? height;
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0]
+
+- Bump to `0.12.0` alongside `nuxie_flutter_platform_interface` `^0.12.0` and `nuxie_flutter_native` `^0.12.0`.
+- Add zero-dependency `RevenueCatPurchaseController` and `SuperwallPurchaseController` adapters.
+- Add `NuxieScope`, `NuxieStatusBuilder`, `NuxieScope`-aware `NuxieFeatureBuilder`, `NuxieStatus`, `NuxieDiagnosticSnapshot`, and `Nuxie.diagnose()`.
+- Add `NuxView.onIntrinsicSizeChanged` and `NuxViewController.intrinsicSize` backed by native intrinsic size events.
+
 ## [0.11.0]
 
 - Reset version to `0.11.0` and align `NuxieClient` and `Nuxie` with the 0.11.0 native Sync SDK APIs.

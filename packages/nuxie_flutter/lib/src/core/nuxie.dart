@@ -5,13 +5,66 @@ import 'package:flutter/services.dart';
 import 'package:nuxie_flutter_native/nuxie_flutter_native.dart';
 import 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interface.dart';
 
+/// Lifecycle status of the [Nuxie] SDK connection.
+enum NuxieStatus {
+  unconfigured,
+  configuring,
+  configured,
+  shuttingDown,
+  error,
+}
+
+/// Point-in-time diagnostic report returned by [NuxieClient.diagnose].
+@immutable
+final class NuxieDiagnosticSnapshot {
+  NuxieDiagnosticSnapshot({
+    required this.sdkVersion,
+    this.nativeVersion,
+    this.contractVersion,
+    required this.status,
+    required this.configured,
+    required this.featureState,
+    this.distinctId,
+    required this.featureCount,
+    this.lastError,
+    List<String> hints = const [],
+  }) : hints = List.unmodifiable(hints);
+
+  final String sdkVersion;
+  final String? nativeVersion;
+  final int? contractVersion;
+  final NuxieStatus status;
+  final bool configured;
+  final FeatureState featureState;
+  final String? distinctId;
+  final int featureCount;
+  final String? lastError;
+  final List<String> hints;
+
+  Map<String, Object?> toJson() => {
+    'sdkVersion': sdkVersion,
+    if (nativeVersion != null) 'nativeVersion': nativeVersion,
+    if (contractVersion != null) 'contractVersion': contractVersion,
+    'status': status.name,
+    'configured': configured,
+    'featureState': featureState.name,
+    if (distinctId != null) 'distinctId': distinctId,
+    'featureCount': featureCount,
+    if (lastError != null) 'lastError': lastError,
+    'hints': hints,
+  };
+}
+
 abstract interface class NuxieClient {
   Future<void> configure(NuxieConfiguration configuration);
   bool get isConfigured;
+  ValueListenable<NuxieStatus> get status;
+  Stream<NuxieStatus> get statusStream;
   NuxieVersions get versions;
   ValueListenable<NuxieFeatureSnapshot> get features;
   Stream<NuxieAppAction> get appActions;
   Stream<WebClaimRedemptionResult> get webClaimRedemptions;
+  Future<NuxieDiagnosticSnapshot> diagnose();
   Future<void> identify(
     String distinctId, {
     Map<String, Object?>? userProperties,
@@ -31,9 +84,11 @@ abstract interface class NuxieClient {
   });
   Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
   Future<WebClaimRedemptionResult> redeemWebClaim(String token);
-  Future<WebBreakoutSession> prepareWebBreakout(WebBreakoutRequest request);
-  Future<void> openWebBreakout(WebBreakoutSession session);
-  Future<WebBreakoutSession> startWebBreakout(WebBreakoutRequest request);
+  Future<WebSession> prepareWebSession(WebSessionRequest request);
+  Future<void> openWebSession(WebSession session);
+  Future<WebSession> openWebSessionFromRequest(WebSessionRequest request);
+  Future<WebSessionStatus> getWebSessionStatus(String sessionId);
+  Future<void> reconcilePendingWebSession();
   Future<FeatureAccess> hasFeature(
     String featureId, {
     int requiredBalance = 1,
@@ -55,6 +110,8 @@ final class Nuxie implements NuxieClient {
   static final Nuxie instance = Nuxie._();
   NuxieFlutterPlatform? _platform;
   final _features = ValueNotifier(NuxieFeatureSnapshot.unknown());
+  final _status = ValueNotifier<NuxieStatus>(NuxieStatus.unconfigured);
+  final _statusController = StreamController<NuxieStatus>.broadcast();
   final _actions = StreamController<NuxieAppAction>.broadcast();
   final _webClaims = StreamController<WebClaimRedemptionResult>.broadcast();
   final List<StreamSubscription<dynamic>> _subscriptions = [];
@@ -66,9 +123,14 @@ final class Nuxie implements NuxieClient {
   int _revision = -1;
   int _identityGeneration = -1;
   int _identityTransitions = 0;
-  NuxieVersions _versions = const NuxieVersions(wrapper: '0.11.0');
+  Object? _lastError;
+  NuxieVersions _versions = const NuxieVersions(wrapper: '0.12.0');
   @override
   bool get isConfigured => _configured;
+  @override
+  ValueListenable<NuxieStatus> get status => _status;
+  @override
+  Stream<NuxieStatus> get statusStream => _statusController.stream;
   @override
   NuxieVersions get versions => _versions;
   @override
@@ -77,6 +139,97 @@ final class Nuxie implements NuxieClient {
   Stream<NuxieAppAction> get appActions => _actions.stream;
   @override
   Stream<WebClaimRedemptionResult> get webClaimRedemptions => _webClaims.stream;
+
+  void _setStatus(NuxieStatus next) {
+    if (_status.value == next) return;
+    _status.value = next;
+    if (!_statusController.isClosed) {
+      _statusController.add(next);
+    }
+  }
+
+  @override
+  Future<NuxieDiagnosticSnapshot> diagnose() async {
+    final hints = <String>[];
+    final currentStatus = _status.value;
+    final featureSnapshot = _features.value;
+    String? distinctId;
+    Object? recordedError = _lastError;
+
+    final supportedPlatform =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android);
+    if (!supportedPlatform) {
+      hints.add(
+        'Nuxie native SDK targets iOS and Android; current platform is unsupported.',
+      );
+    }
+
+    if (!_configured) {
+      switch (currentStatus) {
+        case NuxieStatus.error:
+          final errText = _formatError(recordedError) ?? 'unknown error';
+          hints.add(
+            'Configuration failed ($errText). Verify your platform API key and native setup, then retry configure().',
+          );
+        case NuxieStatus.configuring:
+          hints.add(
+            'Nuxie.configure() is in progress; await it before issuing SDK commands.',
+          );
+        case NuxieStatus.shuttingDown:
+          hints.add(
+            'Nuxie.shutdown() is in progress; wait for shutdown to finish before reconfiguring.',
+          );
+        case NuxieStatus.unconfigured:
+        case NuxieStatus.configured:
+          hints.add(
+            'Call Nuxie.instance.configure(...) at app startup before triggering events or checking features.',
+          );
+      }
+    } else {
+      if (_stopping == null) {
+        try {
+          distinctId = await getDistinctId();
+        } catch (error) {
+          recordedError ??= error;
+          hints.add(
+            'Unable to read distinctId from the native bridge (${_formatError(error)}).',
+          );
+        }
+      }
+      if (featureSnapshot.state == FeatureState.unknown) {
+        hints.add(
+          'Feature state is unknown; wait for initial native profile sync or call refreshFeatures().',
+        );
+      } else if (featureSnapshot.state == FeatureState.reconciling) {
+        hints.add(
+          'Feature state is reconciling a recent purchase with server authority.',
+        );
+      }
+      if (_configuration?.environment == NuxieEnvironment.development) {
+        hints.add(
+          'Running in NuxieEnvironment.development; switch to NuxieEnvironment.production for release builds.',
+        );
+      }
+      if (recordedError != null) {
+        hints.add('Last recorded SDK error: ${_formatError(recordedError)}.');
+      }
+    }
+
+    return NuxieDiagnosticSnapshot(
+      sdkVersion: _versions.wrapper,
+      nativeVersion: _versions.native,
+      contractVersion: _versions.contract,
+      status: currentStatus,
+      configured: _configured,
+      featureState: featureSnapshot.state,
+      distinctId: distinctId,
+      featureCount: featureSnapshot.all.length,
+      lastError: _formatError(recordedError),
+      hints: hints,
+    );
+  }
 
   @override
   Future<void> configure(NuxieConfiguration configuration) {
@@ -123,6 +276,8 @@ final class Nuxie implements NuxieClient {
       );
     }
     _configuration = configuration;
+    _lastError = null;
+    _setStatus(NuxieStatus.configuring);
     _configuring = _configure(configuration, apiKey);
     return _configuring!;
   }
@@ -178,7 +333,7 @@ final class Nuxie implements NuxieClient {
           apiKey: apiKey,
           options: configuration,
           usingPurchaseController: configuration.billing is ExternalBilling,
-          wrapperVersion: '0.11.0',
+          wrapperVersion: '0.12.0',
           session: session,
         ),
       );
@@ -190,7 +345,9 @@ final class Nuxie implements NuxieClient {
         );
       }
       _configured = true;
-    } catch (_) {
+      _lastError = null;
+      _setStatus(NuxieStatus.configured);
+    } catch (error) {
       if (nativeConfigured) {
         try {
           await _platform!.shutdown();
@@ -200,6 +357,8 @@ final class Nuxie implements NuxieClient {
       }
       await _unbind();
       _configuration = null;
+      _lastError = error;
+      _setStatus(NuxieStatus.error);
       rethrow;
     } finally {
       _configuring = null;
@@ -207,6 +366,7 @@ final class Nuxie implements NuxieClient {
   }
 
   void _featuresError(Object error, StackTrace stack) {
+    _lastError = error;
     // A malformed native snapshot cannot remain an apparent access grant.
     _features.value = NuxieFeatureSnapshot.unknown();
     FlutterError.reportError(
@@ -288,7 +448,7 @@ final class Nuxie implements NuxieClient {
         final rawStatus = details['statusCode'];
         final rawManageUrl = details['manageUrl'];
         final rawRetryAfter = details['retryAfterMs'];
-        throw WebFunnelException(
+        final translated = WebFunnelException(
           code: rawCode is String && rawCode.isNotEmpty ? rawCode : error.code,
           message: rawMessage is String && rawMessage.isNotEmpty
               ? rawMessage
@@ -300,16 +460,22 @@ final class Nuxie implements NuxieClient {
           retryAfterMs: rawRetryAfter is num ? rawRetryAfter.toInt() : null,
           isRetryable: details['isRetryable'] == true,
         );
+        _lastError = translated;
+        throw translated;
       }
-      throw NuxieException(
+      final translated = NuxieException(
         code: error.code,
         message: error.message ?? 'Native SDK call failed.',
       );
+      _lastError = translated;
+      throw translated;
     } on MissingPluginException {
-      throw const NuxieException(
+      const translated = NuxieException(
         code: 'nativeUnavailable',
         message: 'Rebuild the iOS or Android app with the native plugin.',
       );
+      _lastError = translated;
+      throw translated;
     }
   }
 
@@ -419,16 +585,27 @@ final class Nuxie implements NuxieClient {
       _call((p) => p.redeemWebClaim(_name(token)));
 
   @override
-  Future<WebBreakoutSession> prepareWebBreakout(WebBreakoutRequest request) =>
-      _call((p) => p.prepareWebBreakout(_validatedBreakoutRequest(request)));
+  Future<WebSession> prepareWebSession(WebSessionRequest request) =>
+      _call((p) => p.prepareWebSession(_validatedWebSessionRequest(request)));
 
   @override
-  Future<void> openWebBreakout(WebBreakoutSession session) =>
-      _call((p) => p.openWebBreakout(_validatedBreakoutSession(session)));
+  Future<void> openWebSession(WebSession session) =>
+      _call((p) => p.openWebSession(_validatedWebSession(session)));
 
   @override
-  Future<WebBreakoutSession> startWebBreakout(WebBreakoutRequest request) =>
-      _call((p) => p.startWebBreakout(_validatedBreakoutRequest(request)));
+  Future<WebSession> openWebSessionFromRequest(WebSessionRequest request) =>
+      _call(
+        (p) =>
+            p.openWebSessionFromRequest(_validatedWebSessionRequest(request)),
+      );
+
+  @override
+  Future<WebSessionStatus> getWebSessionStatus(String sessionId) =>
+      _call((p) => p.getWebSessionStatus(_name(sessionId)));
+
+  @override
+  Future<void> reconcilePendingWebSession() =>
+      _call((p) => p.reconcilePendingWebSession());
   @override
   Future<FeatureAccess> hasFeature(
     String featureId, {
@@ -463,6 +640,7 @@ final class Nuxie implements NuxieClient {
   @override
   Future<void> shutdown() => _stopping ??= _shutdown();
   Future<void> _shutdown() async {
+    _setStatus(NuxieStatus.shuttingDown);
     try {
       try {
         await _configuring;
@@ -474,7 +652,10 @@ final class Nuxie implements NuxieClient {
       _configured = false;
       await _unbind();
       _configuration = null;
+      _versions = const NuxieVersions(wrapper: '0.12.0');
+      _lastError = null;
       _stopping = null;
+      _setStatus(NuxieStatus.unconfigured);
     }
   }
 
@@ -539,40 +720,70 @@ Map<String, Object?>? _json(Map<String, Object?>? input) {
       : copy(input, r'$', Set.identity()) as Map<String, Object?>;
 }
 
-WebBreakoutRequest _validatedBreakoutRequest(WebBreakoutRequest request) {
-  final experienceId = _name(request.experienceId);
-  final productId = _name(request.productId);
-  final variantId = request.variantId == null ? null : _name(request.variantId!);
+WebSessionRequest _validatedWebSessionRequest(WebSessionRequest request) {
+  final authoredExperienceId = request.authoredExperienceId == null
+      ? null
+      : _name(request.authoredExperienceId!);
+  final experienceId = request.experienceId == null
+      ? null
+      : _name(request.experienceId!);
+  final experienceVersionId = request.experienceVersionId == null
+      ? null
+      : _name(request.experienceVersionId!);
+  final targetRoute = request.targetRoute == null
+      ? null
+      : _name(request.targetRoute!);
+  final productId = request.productId == null
+      ? null
+      : _name(request.productId!);
   final locale = request.locale == null ? null : _name(request.locale!);
   final customerEmail = request.customerEmail == null
       ? null
       : _name(request.customerEmail!);
-  final cleanState = <String, Object>{};
-  for (final entry in request.screenState.entries) {
-    final value = entry.value;
-    if (value is String || value is bool || value is int) {
-      cleanState[entry.key] = value;
-    } else if (value is double && value.isFinite) {
-      cleanState[entry.key] = value;
-    } else {
-      throw ArgumentError(
-        'screenState.${entry.key} must be a String, bool, int, or finite double',
-      );
+  if (targetRoute == null && productId == null) {
+    throw ArgumentError(
+      'WebSessionRequest requires either targetRoute or productId.',
+    );
+  }
+  if (targetRoute != null &&
+      authoredExperienceId == null &&
+      experienceId == null) {
+    throw ArgumentError(
+      'WebSessionRequest requires authoredExperienceId or experienceId when targetRoute is set.',
+    );
+  }
+  Map<String, String>? cleanParams;
+  if (request.targetParams != null && request.targetParams!.isNotEmpty) {
+    cleanParams = <String, String>{};
+    for (final entry in request.targetParams!.entries) {
+      if (entry.key.isEmpty) {
+        throw ArgumentError('targetParams keys must not be empty');
+      }
+      cleanParams[entry.key] = entry.value;
     }
   }
-  return WebBreakoutRequest(
+  final targetQuery =
+      request.targetQuery == null || request.targetQuery!.isEmpty
+      ? null
+      : request.targetQuery;
+  final persistedState = _json(request.persistedState);
+  return WebSessionRequest(
+    authoredExperienceId: authoredExperienceId,
     experienceId: experienceId,
+    experienceVersionId: experienceVersionId,
+    targetRoute: targetRoute,
+    targetParams: cleanParams,
+    targetQuery: targetQuery,
+    persistedState: persistedState,
     productId: productId,
-    variantId: variantId,
     locale: locale,
-    screenState: cleanState,
     customerEmail: customerEmail,
   );
 }
 
-WebBreakoutSession _validatedBreakoutSession(WebBreakoutSession session) {
-  final breakoutId = _name(session.breakoutId);
-  final entryUrl = _name(session.entryUrl);
+WebSession _validatedWebSession(WebSession session) {
+  final sessionId = _name(session.sessionId);
+  final sessionUrl = _name(session.sessionUrl);
   if (session.expiresAtMs < 0) {
     throw ArgumentError.value(
       session.expiresAtMs,
@@ -580,9 +791,19 @@ WebBreakoutSession _validatedBreakoutSession(WebBreakoutSession session) {
       'Must be non-negative',
     );
   }
-  return WebBreakoutSession(
-    breakoutId: breakoutId,
-    entryUrl: entryUrl,
+  final precreatedStripeSessionId = session.precreatedStripeSessionId == null
+      ? null
+      : _name(session.precreatedStripeSessionId!);
+  return WebSession(
+    sessionId: sessionId,
+    sessionUrl: sessionUrl,
     expiresAtMs: session.expiresAtMs,
+    precreatedStripeSessionId: precreatedStripeSessionId,
   );
+}
+
+String? _formatError(Object? error) {
+  if (error == null) return null;
+  if (error is NuxieException) return '${error.code}: ${error.message}';
+  return error.toString();
 }

@@ -40,6 +40,8 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
       StreamController<NuxExternCallEvent>.broadcast();
   final StreamController<NuxStoreRequestEvent> _nuxStoreRequests =
       StreamController<NuxStoreRequestEvent>.broadcast();
+  final StreamController<NuxIntrinsicSizeEvent> _nuxIntrinsicSizes =
+      StreamController<NuxIntrinsicSizeEvent>.broadcast();
 
   late final _NuxieFlutterCallbacks _callbacks = _NuxieFlutterCallbacks(
     onFeatureSnapshotCallback: _featureSnapshots.add,
@@ -51,6 +53,7 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
     onNuxOutcomeCallback: _nuxOutcomes.add,
     onNuxExternCallCallback: _nuxExternCalls.add,
     onNuxStoreRequestCallback: _nuxStoreRequests.add,
+    onNuxIntrinsicSizeCallback: _nuxIntrinsicSizes.add,
   );
 
   @override
@@ -77,6 +80,10 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
 
   @override
   Stream<NuxStoreRequestEvent> get nuxStoreRequests => _nuxStoreRequests.stream;
+
+  @override
+  Stream<NuxIntrinsicSizeEvent> get nuxIntrinsicSizes =>
+      _nuxIntrinsicSizes.stream;
 
   @override
   Future<NuxieVersions> configure({
@@ -169,22 +176,29 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
       fromWebClaimRedemptionResult(await _hostApi.redeemWebClaim(token));
 
   @override
-  Future<WebBreakoutSession> prepareWebBreakout(
-    WebBreakoutRequest request,
-  ) async => fromWebBreakoutSession(
-    await _hostApi.prepareWebBreakout(toWebBreakoutRequest(request)),
+  Future<WebSession> prepareWebSession(WebSessionRequest request) async =>
+      fromWebSession(
+        await _hostApi.prepareWebSession(toWebSessionRequest(request)),
+      );
+
+  @override
+  Future<void> openWebSession(WebSession session) =>
+      _hostApi.openWebSession(toWebSession(session));
+
+  @override
+  Future<WebSession> openWebSessionFromRequest(
+    WebSessionRequest request,
+  ) async => fromWebSession(
+    await _hostApi.openWebSessionFromRequest(toWebSessionRequest(request)),
   );
 
   @override
-  Future<void> openWebBreakout(WebBreakoutSession session) =>
-      _hostApi.openWebBreakout(toWebBreakoutSession(session));
+  Future<WebSessionStatus> getWebSessionStatus(String sessionId) async =>
+      fromWebSessionStatus(await _hostApi.getWebSessionStatus(sessionId));
 
   @override
-  Future<WebBreakoutSession> startWebBreakout(
-    WebBreakoutRequest request,
-  ) async => fromWebBreakoutSession(
-    await _hostApi.startWebBreakout(toWebBreakoutRequest(request)),
-  );
+  Future<void> reconcilePendingWebSession() =>
+      _hostApi.reconcilePendingWebSession();
 
   @override
   Future<FeatureAccess> hasFeature(
@@ -328,6 +342,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
     required this.onNuxOutcomeCallback,
     required this.onNuxExternCallCallback,
     required this.onNuxStoreRequestCallback,
+    required this.onNuxIntrinsicSizeCallback,
   });
 
   final void Function(NativeFeatureSnapshot) onFeatureSnapshotCallback;
@@ -339,6 +354,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   final void Function(NuxOutcomeEvent) onNuxOutcomeCallback;
   final void Function(NuxExternCallEvent) onNuxExternCallCallback;
   final void Function(NuxStoreRequestEvent) onNuxStoreRequestCallback;
+  final void Function(NuxIntrinsicSizeEvent) onNuxIntrinsicSizeCallback;
 
   @override
   void onFeatureSnapshot(PFeatureSnapshot event) {
@@ -382,5 +398,10 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   @override
   void onNuxStoreRequest(PNuxStoreRequest request) {
     onNuxStoreRequestCallback(fromNuxStoreRequest(request));
+  }
+
+  @override
+  void onNuxIntrinsicSize(PNuxIntrinsicSizeEvent event) {
+    onNuxIntrinsicSizeCallback(fromNuxIntrinsicSizeEvent(event));
   }
 }

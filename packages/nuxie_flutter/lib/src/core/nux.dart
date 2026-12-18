@@ -242,6 +242,7 @@ final class _NuxSessionRegistration {
     required this.useDefaultAppAdapter,
     required this.store,
     required this.onOutcome,
+    this.onIntrinsicSizeChanged,
   });
 
   Map<NuxExternKey, NuxExternHandler> sendHandlers;
@@ -249,6 +250,8 @@ final class _NuxSessionRegistration {
   bool useDefaultAppAdapter;
   NuxStoreConfig store;
   void Function(NuxOutcome outcome)? onOutcome;
+  void Function(Size size)? onIntrinsicSizeChanged;
+  Size? lastIntrinsicSize;
   final Completer<NuxOutcome> completer = Completer<NuxOutcome>();
   NuxOutcome? outcome;
   Future<void> handlerUpdateChain = Future<void>.value();
@@ -301,12 +304,14 @@ final class _NuxStandaloneCoordinator {
       platform.nuxStoreRequests.listen((event) {
         unawaited(_handleStoreRequest(platform, event));
       }),
+      platform.nuxIntrinsicSizes.listen(_handleIntrinsicSize),
     ]);
   }
 
   _NuxSessionRegistration register({
     required String sessionId,
     required NuxConfiguration configuration,
+    void Function(Size size)? onIntrinsicSizeChanged,
   }) {
     final registration = _NuxSessionRegistration(
       sendHandlers: Map.unmodifiable(configuration.sendHandlers),
@@ -314,6 +319,7 @@ final class _NuxStandaloneCoordinator {
       useDefaultAppAdapter: configuration.useDefaultAppAdapter,
       store: configuration.store,
       onOutcome: configuration.onOutcome,
+      onIntrinsicSizeChanged: onIntrinsicSizeChanged,
     );
     _sessions[sessionId] = registration;
     return registration;
@@ -326,6 +332,7 @@ final class _NuxStandaloneCoordinator {
     required bool useDefaultAppAdapter,
     required NuxStoreConfig store,
     required void Function(NuxOutcome outcome)? onOutcome,
+    void Function(Size size)? onIntrinsicSizeChanged,
   }) {
     final registration = _sessions[sessionId];
     if (registration == null) return;
@@ -334,10 +341,26 @@ final class _NuxStandaloneCoordinator {
     registration.useDefaultAppAdapter = useDefaultAppAdapter;
     registration.store = store;
     registration.onOutcome = onOutcome;
+    registration.onIntrinsicSizeChanged = onIntrinsicSizeChanged;
   }
 
   void unregister(String sessionId) {
     _sessions.remove(sessionId);
+  }
+
+  void _handleIntrinsicSize(NuxIntrinsicSizeEvent event) {
+    if (!event.width.isFinite ||
+        !event.height.isFinite ||
+        event.width <= 0 ||
+        event.height <= 0) {
+      return;
+    }
+    final registration = _sessions[event.sessionId];
+    if (registration == null || registration.outcome != null) return;
+    final size = Size(event.width, event.height);
+    if (registration.lastIntrinsicSize == size) return;
+    registration.lastIntrinsicSize = size;
+    registration.onIntrinsicSizeChanged?.call(size);
   }
 
   void _handleOutcome(NuxOutcomeEvent event) {
@@ -546,12 +569,16 @@ final class _NuxStandaloneCoordinator {
 }
 
 /// Package-private coordinator helpers used by [NuxView] and [NuxViewController].
-String registerInlineNuxSession({required NuxConfiguration configuration}) {
+String registerInlineNuxSession({
+  required NuxConfiguration configuration,
+  void Function(Size size)? onIntrinsicSizeChanged,
+}) {
   final sessionId = Nux._coordinator.newSessionId();
   Nux._coordinator.ensureBound();
   Nux._coordinator.register(
     sessionId: sessionId,
     configuration: configuration,
+    onIntrinsicSizeChanged: onIntrinsicSizeChanged,
   );
   return sessionId;
 }
@@ -563,6 +590,7 @@ void updateInlineNuxSessionCallbacks(
   required bool useDefaultAppAdapter,
   required NuxStoreConfig store,
   required void Function(NuxOutcome outcome)? onOutcome,
+  void Function(Size size)? onIntrinsicSizeChanged,
 }) {
   Nux._coordinator.updateCallbacks(
     sessionId,
@@ -571,6 +599,7 @@ void updateInlineNuxSessionCallbacks(
     useDefaultAppAdapter: useDefaultAppAdapter,
     store: store,
     onOutcome: onOutcome,
+    onIntrinsicSizeChanged: onIntrinsicSizeChanged,
   );
 }
 

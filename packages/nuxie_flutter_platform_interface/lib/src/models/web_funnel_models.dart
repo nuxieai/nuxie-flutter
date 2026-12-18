@@ -1,3 +1,45 @@
+/// Navigation mode applied when a hosted web surface returns control to a native route.
+enum WebReturnMode {
+  push('push'),
+  replace('replace'),
+  go('go');
+
+  const WebReturnMode(this.wireValue);
+
+  final String wireValue;
+
+  static WebReturnMode? fromWireValue(String? value) {
+    final normalized = value?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    for (final mode in values) {
+      if (mode.wireValue == normalized) return mode;
+    }
+    return null;
+  }
+}
+
+/// Server-side lifecycle state reported by `GET /v1/web/sessions/:id/status`.
+enum WebSessionLifecycleStatus {
+  prepared('prepared'),
+  opened('opened'),
+  completed('completed'),
+  cancelled('cancelled'),
+  expired('expired');
+
+  const WebSessionLifecycleStatus(this.wireValue);
+
+  final String wireValue;
+
+  static WebSessionLifecycleStatus? fromWireValue(String? value) {
+    final normalized = value?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    for (final status in values) {
+      if (status.wireValue == normalized) return status;
+    }
+    return null;
+  }
+}
+
 final class WebClaimFeatureAccess {
   const WebClaimFeatureAccess({
     required this.active,
@@ -53,10 +95,24 @@ final class WebClaimRedemptionResult {
     this.stripeCustomerId,
     Map<String, bool> entitlements = const {},
     Map<String, WebClaimFeatureAccess> features = const {},
+    Map<String, Object?> customerProperties = const {},
     this.webContext,
-    this.breakoutId,
+    this.authoredExperienceId,
+    this.returnRoute,
+    Map<String, String>? returnParams,
+    this.returnMode,
+    Map<String, Object?>? persistedState,
+    this.sessionId,
+    this.cancelled = false,
   }) : entitlements = Map.unmodifiable(entitlements),
-       features = Map.unmodifiable(features);
+       features = Map.unmodifiable(features),
+       customerProperties = Map.unmodifiable(customerProperties),
+       returnParams = returnParams == null
+           ? null
+           : Map.unmodifiable(returnParams),
+       persistedState = persistedState == null
+           ? null
+           : Map.unmodifiable(persistedState);
 
   final String status;
   final String outcome;
@@ -66,10 +122,17 @@ final class WebClaimRedemptionResult {
   final String? stripeCustomerId;
   final Map<String, bool> entitlements;
   final Map<String, WebClaimFeatureAccess> features;
+  final Map<String, Object?> customerProperties;
   final WebClaimContext? webContext;
-  final String? breakoutId;
+  final String? authoredExperienceId;
+  final String? returnRoute;
+  final Map<String, String>? returnParams;
+  final WebReturnMode? returnMode;
+  final Map<String, Object?>? persistedState;
+  final String? sessionId;
+  final bool cancelled;
 
-  bool get isBreakoutReturn => kind == 'breakout_return';
+  bool get isWebSessionReturn => kind == 'web_session_return';
 }
 
 final class NativeWebClaimRedemption {
@@ -84,42 +147,98 @@ final class NativeWebClaimRedemption {
   final WebClaimRedemptionResult value;
 }
 
-final class WebBreakoutRequest {
-  WebBreakoutRequest({
-    required this.experienceId,
-    required this.productId,
-    this.variantId,
+/// Parameters for preparing or opening an App-to-Web surface session.
+///
+/// Callers must supply [targetRoute] or [productId]. When [targetRoute] is set,
+/// either [authoredExperienceId] or [experienceId] is required.
+final class WebSessionRequest {
+  WebSessionRequest({
+    this.authoredExperienceId,
+    this.experienceId,
+    this.experienceVersionId,
+    this.targetRoute,
+    Map<String, String>? targetParams,
+    this.targetQuery,
+    Map<String, Object?>? persistedState,
+    this.productId,
     this.locale,
-    Map<String, Object> screenState = const {},
     this.customerEmail,
-  }) : screenState = Map.unmodifiable(screenState);
+  }) : targetParams = targetParams == null
+           ? null
+           : Map.unmodifiable(targetParams),
+       persistedState = persistedState == null
+           ? null
+           : Map.unmodifiable(persistedState);
 
-  final String experienceId;
-  final String productId;
-  final String? variantId;
+  final String? authoredExperienceId;
+  final String? experienceId;
+  final String? experienceVersionId;
+  final String? targetRoute;
+  final Map<String, String>? targetParams;
+  final String? targetQuery;
+  final Map<String, Object?>? persistedState;
+  final String? productId;
   final String? locale;
-  final Map<String, Object> screenState;
   final String? customerEmail;
 }
 
-final class WebBreakoutSession {
-  const WebBreakoutSession({
-    required this.breakoutId,
-    required this.entryUrl,
+/// Pre-staged App-to-Web surface session returned by `prepareWebSession`.
+final class WebSession {
+  const WebSession({
+    required this.sessionId,
+    required this.sessionUrl,
     required this.expiresAtMs,
+    this.precreatedStripeSessionId,
   });
 
-  final String breakoutId;
-  final String entryUrl;
+  final String sessionId;
+  final String sessionUrl;
   final int expiresAtMs;
+  final String? precreatedStripeSessionId;
 
   @override
   bool operator ==(Object other) =>
-      other is WebBreakoutSession &&
-      breakoutId == other.breakoutId &&
-      entryUrl == other.entryUrl &&
-      expiresAtMs == other.expiresAtMs;
+      other is WebSession &&
+      sessionId == other.sessionId &&
+      sessionUrl == other.sessionUrl &&
+      expiresAtMs == other.expiresAtMs &&
+      precreatedStripeSessionId == other.precreatedStripeSessionId;
 
   @override
-  int get hashCode => Object.hash(breakoutId, entryUrl, expiresAtMs);
+  int get hashCode =>
+      Object.hash(sessionId, sessionUrl, expiresAtMs, precreatedStripeSessionId);
+}
+
+/// Lifecycle snapshot returned by `getWebSessionStatus`.
+final class WebSessionStatus {
+  WebSessionStatus({
+    required this.sessionId,
+    required this.status,
+    this.authoredExperienceId,
+    this.targetRoute,
+    this.returnRoute,
+    Map<String, String>? returnParams,
+    this.returnMode,
+    Map<String, Object?>? persistedState,
+    this.claimToken,
+    this.completedAtMs,
+    required this.expiresAtMs,
+  }) : returnParams = returnParams == null
+           ? null
+           : Map.unmodifiable(returnParams),
+       persistedState = persistedState == null
+           ? null
+           : Map.unmodifiable(persistedState);
+
+  final String sessionId;
+  final WebSessionLifecycleStatus status;
+  final String? authoredExperienceId;
+  final String? targetRoute;
+  final String? returnRoute;
+  final Map<String, String>? returnParams;
+  final WebReturnMode? returnMode;
+  final Map<String, Object?>? persistedState;
+  final String? claimToken;
+  final int? completedAtMs;
+  final int expiresAtMs;
 }

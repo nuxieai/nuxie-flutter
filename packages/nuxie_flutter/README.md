@@ -3,11 +3,11 @@
 Native Experiences, typed App Actions, and reactive Feature access for Flutter.
 
 ```sh
-flutter pub add nuxie_flutter:^0.11.0
+flutter pub add nuxie_flutter:^0.12.0
 ```
 
-Use Flutter 3.41+ / Dart 3.11+, iOS 15+, and Android API 23+. Enable Swift Package
-Manager in your Flutter application's configuration for iOS.
+Use Flutter 3.41+ / Dart 3.11+, iOS 15+, and Android API 23+. Swift Package
+Manager is recommended on iOS; a CocoaPods podspec is also shipped alongside SwiftPM.
 
 Start with the [integration guide](https://github.com/nuxieai/nuxie-flutter#your-first-integration).
 Use `Nuxie.instance` as your production client and depend on `NuxieClient` in

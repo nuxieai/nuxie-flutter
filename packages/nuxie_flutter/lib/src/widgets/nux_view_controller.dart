@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:nuxie_flutter_platform_interface/nuxie_flutter_platform_interface.dart';
@@ -24,8 +25,21 @@ final class InlineNuxViewBinding {
   bool _pendingDismiss = false;
   String? _pendingDismissReason;
   final List<Completer<void>> _dismissWaiters = [];
+  final ValueNotifier<Size?> intrinsicSize = ValueNotifier<Size?>(null);
 
   bool get isCreated => _created && !_disposed;
+
+  void reportIntrinsicSize(Size size) {
+    if (_disposed) return;
+    if (!size.width.isFinite ||
+        !size.height.isFinite ||
+        size.width <= 0 ||
+        size.height <= 0) {
+      return;
+    }
+    if (intrinsicSize.value == size) return;
+    intrinsicSize.value = size;
+  }
 
   Future<T> _enqueueLive<T>(Future<T> Function() action) {
     final previous = _liveQueue;
@@ -237,6 +251,7 @@ final class InlineNuxViewBinding {
         );
       }
     }
+    intrinsicSize.dispose();
   }
 }
 
@@ -257,9 +272,18 @@ final class _PendingHandlerUpdate {
 /// Imperative controller optionally attached to an inline [NuxView] widget.
 final class NuxViewController {
   InlineNuxViewBinding? _binding;
+  final ValueNotifier<Size?> _intrinsicSize = ValueNotifier<Size?>(null);
 
   /// Whether this controller is currently attached to a mounted [NuxView].
   bool get isAttached => _binding != null;
+
+  /// Latest intrinsic size reported by the mounted native inline view, or `null`
+  /// before the first layout measurement or while detached.
+  ValueListenable<Size?> get intrinsicSize => _intrinsicSize;
+
+  void _syncIntrinsicSize() {
+    _intrinsicSize.value = _binding?.intrinsicSize.value;
+  }
 
   /// Reactively updates host-supplied `resource client` values on the mounted view.
   Future<void> updateResources(Map<String, NuxValue> resources) async {
@@ -300,7 +324,12 @@ void attachNuxViewController(
   NuxViewController? controller,
   InlineNuxViewBinding binding,
 ) {
-  controller?._binding = binding;
+  if (controller == null) return;
+  if (identical(controller._binding, binding)) return;
+  controller._binding?.intrinsicSize.removeListener(controller._syncIntrinsicSize);
+  controller._binding = binding;
+  binding.intrinsicSize.addListener(controller._syncIntrinsicSize);
+  controller._syncIntrinsicSize();
 }
 
 void detachNuxViewController(
@@ -309,6 +338,10 @@ void detachNuxViewController(
 ) {
   if (controller == null) return;
   if (sessionId == null || controller._binding?.sessionId == sessionId) {
+    controller._binding?.intrinsicSize.removeListener(
+      controller._syncIntrinsicSize,
+    );
     controller._binding = null;
+    controller._intrinsicSize.value = null;
   }
 }

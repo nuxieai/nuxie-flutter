@@ -9,7 +9,7 @@ void main() {
       final request = toConfigureRequest(
         apiKey: 'NX_TEST',
         session: 'test',
-        wrapperVersion: '0.11.0',
+        wrapperVersion: '0.12.0',
         usingPurchaseController: true,
         options: const NuxieConfiguration(
           apiKeys: NuxieApiKeys(ios: 'ios', android: 'android'),
@@ -21,7 +21,7 @@ void main() {
       );
 
       expect(request.apiKey, 'NX_TEST');
-      expect(request.wrapperVersion, '0.11.0');
+      expect(request.wrapperVersion, '0.12.0');
       expect(request.usingPurchaseController, isTrue);
       expect(request.environment, 'development');
       expect(request.logLevel, 'verbose');
@@ -99,26 +99,12 @@ void main() {
       );
     });
 
-    test('configure request maps webCheckoutRouting', () {
-      final request = toConfigureRequest(
-        apiKey: 'NX_TEST',
-        session: 'test',
-        wrapperVersion: '0.11.0',
-        usingPurchaseController: false,
-        options: const NuxieConfiguration(
-          apiKeys: NuxieApiKeys(ios: 'ios', android: 'android'),
-          webCheckoutRouting: WebCheckoutRouting.preferWebBreakout,
-        ),
-      );
-      expect(request.webCheckoutRouting, 'prefer_web_breakout');
-    });
-
-    test('WebClaimRedemptionResult and WebBreakoutSession mappers round-trip', () {
+    test('WebClaimRedemptionResult, WebSession, and WebSessionStatus mappers round-trip', () {
       final claim = fromWebClaimRedemptionResult(
         PWebClaimRedemptionResult(
           status: 'redeemed',
           outcome: 'merged',
-          kind: 'breakout_return',
+          kind: 'web_session_return',
           personId: 'per_1',
           verifiedEmail: 'a@b.com',
           stripeCustomerId: 'cus_1',
@@ -131,6 +117,7 @@ void main() {
               endsAtMs: 1800000000000,
             ),
           },
+          customerPropertiesJson: '{"plan":"yearly","nested":{"step":3}}',
           webContext: PWebClaimContext(
             experienceId: 'exp_1',
             productId: 'prod_1',
@@ -139,19 +126,37 @@ void main() {
             attribution: <String?, String?>{'utm_source': 'ig'},
             values: <String?, Object?>{'trial': true},
           ),
-          breakoutId: 'brk_1',
+          authoredExperienceId: 'auth_exp_1',
+          returnRoute: 'post_checkout',
+          returnParams: <String?, String?>{'tier': 'pro'},
+          returnMode: 'replace',
+          persistedStateJson: '{"selected":"annual","count":2}',
+          sessionId: 'wss_1',
+          cancelled: false,
         ),
       );
 
-      expect(claim.isBreakoutReturn, isTrue);
+      expect(claim.isWebSessionReturn, isTrue);
       expect(claim.personId, 'per_1');
       expect(claim.verifiedEmail, 'a@b.com');
       expect(claim.stripeCustomerId, 'cus_1');
       expect(claim.entitlements['pro'], isTrue);
       expect(claim.features['pro']?.balance, 5);
+      expect(claim.customerProperties['plan'], 'yearly');
+      expect(
+        (claim.customerProperties['nested'] as Map<String, dynamic>)['step'],
+        3,
+      );
       expect(claim.webContext?.quizAnswers['goal'], 'sleep');
       expect(claim.webContext?.attribution['utm_source'], 'ig');
-      expect(claim.breakoutId, 'brk_1');
+      expect(claim.authoredExperienceId, 'auth_exp_1');
+      expect(claim.returnRoute, 'post_checkout');
+      expect(claim.returnParams?['tier'], 'pro');
+      expect(claim.returnMode, WebReturnMode.replace);
+      expect(claim.persistedState?['selected'], 'annual');
+      expect(claim.persistedState?['count'], 2);
+      expect(claim.sessionId, 'wss_1');
+      expect(claim.cancelled, isFalse);
 
       final event = fromWebClaimRedemptionEvent(
         PWebClaimRedemptionEvent(
@@ -167,31 +172,73 @@ void main() {
       expect(event.session, 'sess_1');
       expect(event.identityGeneration, 4);
       expect(event.value.status, 'redeemed');
+      expect(event.value.isWebSessionReturn, isFalse);
 
-      final breakoutReq = toWebBreakoutRequest(
-        WebBreakoutRequest(
+      final sessionReq = toWebSessionRequest(
+        WebSessionRequest(
+          authoredExperienceId: 'auth_exp_1',
           experienceId: 'exp_1',
+          experienceVersionId: 'ver_1',
+          targetRoute: 'checkout',
+          targetParams: const {'plan': 'yearly'},
+          targetQuery: 'coupon=SAVE20',
+          persistedState: const {'step': 2, 'tags': ['a', 'b']},
           productId: 'price_1',
           locale: 'en-US',
-          screenState: const <String, Object>{'step': 2},
+          customerEmail: 'a@b.com',
         ),
       );
-      expect(breakoutReq.experienceId, 'exp_1');
-      expect(breakoutReq.productId, 'price_1');
-      expect(breakoutReq.locale, 'en-US');
-      expect(breakoutReq.screenState?['step'], 2);
+      expect(sessionReq.authoredExperienceId, 'auth_exp_1');
+      expect(sessionReq.experienceId, 'exp_1');
+      expect(sessionReq.experienceVersionId, 'ver_1');
+      expect(sessionReq.targetRoute, 'checkout');
+      expect(sessionReq.targetParams?['plan'], 'yearly');
+      expect(sessionReq.targetQuery, 'coupon=SAVE20');
+      expect(sessionReq.persistedStateJson, '{"step":2,"tags":["a","b"]}');
+      expect(sessionReq.productId, 'price_1');
+      expect(sessionReq.locale, 'en-US');
+      expect(sessionReq.customerEmail, 'a@b.com');
 
-      final session = fromWebBreakoutSession(
-        PWebBreakoutSession(
-          breakoutId: 'brk_1',
-          entryUrl: 'https://calm.nuxie.app/b/entry',
+      final session = fromWebSession(
+        PWebSession(
+          sessionId: 'wss_1',
+          sessionUrl: 'https://calm.nuxie.app/s/tok_1',
+          expiresAtMs: 1800000000000,
+          precreatedStripeSessionId: 'cs_test_1',
+        ),
+      );
+      final encoded = toWebSession(session);
+      expect(encoded.sessionId, 'wss_1');
+      expect(encoded.sessionUrl, 'https://calm.nuxie.app/s/tok_1');
+      expect(encoded.expiresAtMs, 1800000000000);
+      expect(encoded.precreatedStripeSessionId, 'cs_test_1');
+
+      final status = fromWebSessionStatus(
+        PWebSessionStatus(
+          sessionId: 'wss_1',
+          status: 'completed',
+          authoredExperienceId: 'auth_exp_1',
+          targetRoute: 'checkout',
+          returnRoute: 'welcome',
+          returnParams: <String?, String?>{'from': 'web'},
+          returnMode: 'go',
+          persistedStateJson: '{"done":true}',
+          claimToken: 'clm_123',
+          completedAtMs: 1799999990000,
           expiresAtMs: 1800000000000,
         ),
       );
-      final encoded = toWebBreakoutSession(session);
-      expect(encoded.breakoutId, 'brk_1');
-      expect(encoded.entryUrl, 'https://calm.nuxie.app/b/entry');
-      expect(encoded.expiresAtMs, 1800000000000);
+      expect(status.sessionId, 'wss_1');
+      expect(status.status, WebSessionLifecycleStatus.completed);
+      expect(status.authoredExperienceId, 'auth_exp_1');
+      expect(status.targetRoute, 'checkout');
+      expect(status.returnRoute, 'welcome');
+      expect(status.returnParams?['from'], 'web');
+      expect(status.returnMode, WebReturnMode.go);
+      expect(status.persistedState?['done'], isTrue);
+      expect(status.claimToken, 'clm_123');
+      expect(status.completedAtMs, 1799999990000);
+      expect(status.expiresAtMs, 1800000000000);
     });
   });
 }
