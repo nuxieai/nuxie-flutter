@@ -1957,6 +1957,81 @@ class PNuxIntrinsicSizeEvent {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+class PWebClaimFailureEvent {
+  PWebClaimFailureEvent({
+    this.session,
+    this.identityGeneration,
+    this.code,
+    this.message,
+    this.statusCode,
+    this.manageUrl,
+    this.retryAfterMs,
+    this.isRetryable,
+  });
+
+  String? session;
+
+  int? identityGeneration;
+
+  String? code;
+
+  String? message;
+
+  int? statusCode;
+
+  String? manageUrl;
+
+  int? retryAfterMs;
+
+  bool? isRetryable;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      session,
+      identityGeneration,
+      code,
+      message,
+      statusCode,
+      manageUrl,
+      retryAfterMs,
+      isRetryable,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PWebClaimFailureEvent decode(Object result) {
+    result as List<Object?>;
+    return PWebClaimFailureEvent(
+      session: result[0] as String?,
+      identityGeneration: result[1] as int?,
+      code: result[2] as String?,
+      message: result[3] as String?,
+      statusCode: result[4] as int?,
+      manageUrl: result[5] as String?,
+      retryAfterMs: result[6] as int?,
+      isRetryable: result[7] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PWebClaimFailureEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(session, other.session) && _deepEquals(identityGeneration, other.identityGeneration) && _deepEquals(code, other.code) && _deepEquals(message, other.message) && _deepEquals(statusCode, other.statusCode) && _deepEquals(manageUrl, other.manageUrl) && _deepEquals(retryAfterMs, other.retryAfterMs) && _deepEquals(isRetryable, other.isRetryable);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -2052,6 +2127,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PNuxIntrinsicSizeEvent) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
+    }    else if (value is PWebClaimFailureEvent) {
+      buffer.putUint8(158);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -2118,6 +2196,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PNuxStoreHasResponse.decode(readValue(buffer)!);
       case 157:
         return PNuxIntrinsicSizeEvent.decode(readValue(buffer)!);
+      case 158:
+        return PWebClaimFailureEvent.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2398,8 +2478,27 @@ class PNuxieHostApi {
     return pigeonVar_replyValue as PWebClaimRedemptionResult?;
   }
 
-  Future<PWebClaimRedemptionResult> redeemWebClaim(String token) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaim$pigeonVar_messageChannelSuffix';
+  Future<PWebClaimRedemptionResult> redeemWebClaimUrl(String url, String? claimQueryParameter) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaimUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[url, claimQueryParameter]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as PWebClaimRedemptionResult;
+  }
+
+  Future<PWebClaimRedemptionResult> redeemWebClaimToken(String token) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaimToken$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -2830,6 +2929,8 @@ abstract class PNuxieFlutterApi {
 
   void onWebClaimRedeemed(PWebClaimRedemptionEvent event);
 
+  void onWebClaimFailed(PWebClaimFailureEvent event);
+
   void onPurchaseRequest(PPurchaseRequest request);
 
   void onRestoreRequest(PRestoreRequest request);
@@ -2898,6 +2999,27 @@ abstract class PNuxieFlutterApi {
           final PWebClaimRedemptionEvent arg_event = args[0]! as PWebClaimRedemptionEvent;
           try {
             api.onWebClaimRedeemed(arg_event);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimFailed$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final PWebClaimFailureEvent arg_event = args[0]! as PWebClaimFailureEvent;
+          try {
+            api.onWebClaimFailed(arg_event);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

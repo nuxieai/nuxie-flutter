@@ -1732,6 +1732,68 @@ data class PNuxIntrinsicSizeEvent (
     return result
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class PWebClaimFailureEvent (
+  val session: String? = null,
+  val identityGeneration: Long? = null,
+  val code: String? = null,
+  val message: String? = null,
+  val statusCode: Long? = null,
+  val manageUrl: String? = null,
+  val retryAfterMs: Long? = null,
+  val isRetryable: Boolean? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PWebClaimFailureEvent {
+      val session = pigeonVar_list[0] as String?
+      val identityGeneration = pigeonVar_list[1] as Long?
+      val code = pigeonVar_list[2] as String?
+      val message = pigeonVar_list[3] as String?
+      val statusCode = pigeonVar_list[4] as Long?
+      val manageUrl = pigeonVar_list[5] as String?
+      val retryAfterMs = pigeonVar_list[6] as Long?
+      val isRetryable = pigeonVar_list[7] as Boolean?
+      return PWebClaimFailureEvent(session, identityGeneration, code, message, statusCode, manageUrl, retryAfterMs, isRetryable)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      session,
+      identityGeneration,
+      code,
+      message,
+      statusCode,
+      manageUrl,
+      retryAfterMs,
+      isRetryable,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PWebClaimFailureEvent
+    return NuxieBridgePigeonUtils.deepEquals(this.session, other.session) && NuxieBridgePigeonUtils.deepEquals(this.identityGeneration, other.identityGeneration) && NuxieBridgePigeonUtils.deepEquals(this.code, other.code) && NuxieBridgePigeonUtils.deepEquals(this.message, other.message) && NuxieBridgePigeonUtils.deepEquals(this.statusCode, other.statusCode) && NuxieBridgePigeonUtils.deepEquals(this.manageUrl, other.manageUrl) && NuxieBridgePigeonUtils.deepEquals(this.retryAfterMs, other.retryAfterMs) && NuxieBridgePigeonUtils.deepEquals(this.isRetryable, other.isRetryable)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.session)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.identityGeneration)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.code)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.message)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.statusCode)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.manageUrl)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.retryAfterMs)
+    result = 31 * result + NuxieBridgePigeonUtils.deepHash(this.isRetryable)
+    return result
+  }
+}
 private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1880,6 +1942,11 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
           PNuxIntrinsicSizeEvent.fromList(it)
         }
       }
+      158.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PWebClaimFailureEvent.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -2001,6 +2068,10 @@ private open class NuxieBridgePigeonCodec : StandardMessageCodec() {
         stream.write(157)
         writeValue(stream, value.toList())
       }
+      is PWebClaimFailureEvent -> {
+        stream.write(158)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -2023,7 +2094,8 @@ interface PNuxieHostApi {
   fun canHandleWebClaimUrl(url: String, claimQueryParameter: String?, callback: (Result<Boolean>) -> Unit)
   fun handleDeepLink(url: String, claimQueryParameter: String?, callback: (Result<PWebClaimRedemptionResult?>) -> Unit)
   fun handleIntent(claimQueryParameter: String?, callback: (Result<PWebClaimRedemptionResult?>) -> Unit)
-  fun redeemWebClaim(token: String, callback: (Result<PWebClaimRedemptionResult>) -> Unit)
+  fun redeemWebClaimUrl(url: String, claimQueryParameter: String?, callback: (Result<PWebClaimRedemptionResult>) -> Unit)
+  fun redeemWebClaimToken(token: String, callback: (Result<PWebClaimRedemptionResult>) -> Unit)
   fun prepareWebSession(request: PWebSessionRequest, callback: (Result<PWebSession>) -> Unit)
   fun openWebSession(session: PWebSession, callback: (Result<Unit>) -> Unit)
   fun openWebSessionFromRequest(request: PWebSessionRequest, callback: (Result<PWebSession>) -> Unit)
@@ -2322,12 +2394,33 @@ interface PNuxieHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaim$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaimUrl$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val urlArg = args[0] as String
+            val claimQueryParameterArg = args[1] as String?
+            api.redeemWebClaimUrl(urlArg, claimQueryParameterArg) { result: Result<PWebClaimRedemptionResult> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(NuxieBridgePigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(NuxieBridgePigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaimToken$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val tokenArg = args[0] as String
-            api.redeemWebClaim(tokenArg) { result: Result<PWebClaimRedemptionResult> ->
+            api.redeemWebClaimToken(tokenArg) { result: Result<PWebClaimRedemptionResult> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(NuxieBridgePigeonUtils.wrapError(error))
@@ -2818,6 +2911,23 @@ class PNuxieFlutterApi(private val binaryMessenger: BinaryMessenger, private val
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimRedeemed$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(listOf(eventArg)) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(NuxieBridgePigeonUtils.createConnectionError(channelName)))
+      } 
+    }
+  }
+  fun onWebClaimFailed(eventArg: PWebClaimFailureEvent, callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimFailed$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
     channel.send(listOf(eventArg)) {
       if (it is List<*>) {

@@ -241,7 +241,13 @@ abstract class PNuxieHostApi {
   PWebClaimRedemptionResult? handleIntent(String? claimQueryParameter);
 
   @async
-  PWebClaimRedemptionResult redeemWebClaim(String token);
+  PWebClaimRedemptionResult redeemWebClaimUrl(
+    String url,
+    String? claimQueryParameter,
+  );
+
+  @async
+  PWebClaimRedemptionResult redeemWebClaimToken(String token);
 
   @async
   PWebSession prepareWebSession(PWebSessionRequest request);
@@ -316,6 +322,8 @@ abstract class PNuxieFlutterApi {
   void onAppAction(PAppAction action);
 
   void onWebClaimRedeemed(PWebClaimRedemptionEvent event);
+
+  void onWebClaimFailed(PWebClaimFailureEvent event);
 
   void onPurchaseRequest(PPurchaseRequest request);
 
@@ -404,4 +412,15 @@ class PNuxIntrinsicSizeEvent {
   String? sessionId;
   double? width;
   double? height;
+}
+
+class PWebClaimFailureEvent {
+  String? session;
+  int? identityGeneration;
+  String? code;
+  String? message;
+  int? statusCode;
+  String? manageUrl;
+  int? retryAfterMs;
+  bool? isRetryable;
 }

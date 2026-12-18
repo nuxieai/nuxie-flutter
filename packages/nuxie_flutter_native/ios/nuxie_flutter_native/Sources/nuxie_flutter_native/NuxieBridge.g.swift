@@ -1767,6 +1767,72 @@ struct PNuxIntrinsicSizeEvent: Hashable {
   }
 }
 
+/// Generated class from Pigeon that represents data sent in messages.
+struct PWebClaimFailureEvent: Hashable {
+  var session: String? = nil
+  var identityGeneration: Int64? = nil
+  var code: String? = nil
+  var message: String? = nil
+  var statusCode: Int64? = nil
+  var manageUrl: String? = nil
+  var retryAfterMs: Int64? = nil
+  var isRetryable: Bool? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PWebClaimFailureEvent? {
+    let session: String? = nilOrValue(pigeonVar_list[0])
+    let identityGeneration: Int64? = nilOrValue(pigeonVar_list[1])
+    let code: String? = nilOrValue(pigeonVar_list[2])
+    let message: String? = nilOrValue(pigeonVar_list[3])
+    let statusCode: Int64? = nilOrValue(pigeonVar_list[4])
+    let manageUrl: String? = nilOrValue(pigeonVar_list[5])
+    let retryAfterMs: Int64? = nilOrValue(pigeonVar_list[6])
+    let isRetryable: Bool? = nilOrValue(pigeonVar_list[7])
+
+    return PWebClaimFailureEvent(
+      session: session,
+      identityGeneration: identityGeneration,
+      code: code,
+      message: message,
+      statusCode: statusCode,
+      manageUrl: manageUrl,
+      retryAfterMs: retryAfterMs,
+      isRetryable: isRetryable
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      session,
+      identityGeneration,
+      code,
+      message,
+      statusCode,
+      manageUrl,
+      retryAfterMs,
+      isRetryable,
+    ]
+  }
+  static func == (lhs: PWebClaimFailureEvent, rhs: PWebClaimFailureEvent) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return deepEqualsNuxieBridge(lhs.session, rhs.session) && deepEqualsNuxieBridge(lhs.identityGeneration, rhs.identityGeneration) && deepEqualsNuxieBridge(lhs.code, rhs.code) && deepEqualsNuxieBridge(lhs.message, rhs.message) && deepEqualsNuxieBridge(lhs.statusCode, rhs.statusCode) && deepEqualsNuxieBridge(lhs.manageUrl, rhs.manageUrl) && deepEqualsNuxieBridge(lhs.retryAfterMs, rhs.retryAfterMs) && deepEqualsNuxieBridge(lhs.isRetryable, rhs.isRetryable)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PWebClaimFailureEvent")
+    deepHashNuxieBridge(value: session, hasher: &hasher)
+    deepHashNuxieBridge(value: identityGeneration, hasher: &hasher)
+    deepHashNuxieBridge(value: code, hasher: &hasher)
+    deepHashNuxieBridge(value: message, hasher: &hasher)
+    deepHashNuxieBridge(value: statusCode, hasher: &hasher)
+    deepHashNuxieBridge(value: manageUrl, hasher: &hasher)
+    deepHashNuxieBridge(value: retryAfterMs, hasher: &hasher)
+    deepHashNuxieBridge(value: isRetryable, hasher: &hasher)
+  }
+}
+
 private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -1828,6 +1894,8 @@ private class NuxieBridgePigeonCodecReader: FlutterStandardReader {
       return PNuxStoreHasResponse.fromList(self.readValue() as! [Any?])
     case 157:
       return PNuxIntrinsicSizeEvent.fromList(self.readValue() as! [Any?])
+    case 158:
+      return PWebClaimFailureEvent.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -1923,6 +1991,9 @@ private class NuxieBridgePigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PNuxIntrinsicSizeEvent {
       super.writeByte(157)
       super.writeValue(value.toList())
+    } else if let value = value as? PWebClaimFailureEvent {
+      super.writeByte(158)
+      super.writeValue(value.toList())
     } else {
       super.writeValue(value)
     }
@@ -1960,7 +2031,8 @@ protocol PNuxieHostApi {
   func canHandleWebClaimUrl(url: String, claimQueryParameter: String?, completion: @escaping (Result<Bool, Error>) -> Void)
   func handleDeepLink(url: String, claimQueryParameter: String?, completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void)
   func handleIntent(claimQueryParameter: String?, completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void)
-  func redeemWebClaim(token: String, completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void)
+  func redeemWebClaimUrl(url: String, claimQueryParameter: String?, completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void)
+  func redeemWebClaimToken(token: String, completion: @escaping (Result<PWebClaimRedemptionResult, Error>) -> Void)
   func prepareWebSession(request: PWebSessionRequest, completion: @escaping (Result<PWebSession, Error>) -> Void)
   func openWebSession(session: PWebSession, completion: @escaping (Result<Void, Error>) -> Void)
   func openWebSessionFromRequest(request: PWebSessionRequest, completion: @escaping (Result<PWebSession, Error>) -> Void)
@@ -2218,12 +2290,13 @@ class PNuxieHostApiSetup {
     } else {
       handleIntentChannel.setMessageHandler(nil)
     }
-    let redeemWebClaimChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaim\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let redeemWebClaimUrlChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaimUrl\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      redeemWebClaimChannel.setMessageHandler { message, reply in
+      redeemWebClaimUrlChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let tokenArg = args[0] as! String
-        api.redeemWebClaim(token: tokenArg) { result in
+        let urlArg = args[0] as! String
+        let claimQueryParameterArg: String? = nilOrValue(args[1])
+        api.redeemWebClaimUrl(url: urlArg, claimQueryParameter: claimQueryParameterArg) { result in
           switch result {
           case .success(let res):
             reply(wrapResult(res))
@@ -2233,7 +2306,24 @@ class PNuxieHostApiSetup {
         }
       }
     } else {
-      redeemWebClaimChannel.setMessageHandler(nil)
+      redeemWebClaimUrlChannel.setMessageHandler(nil)
+    }
+    let redeemWebClaimTokenChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.redeemWebClaimToken\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      redeemWebClaimTokenChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let tokenArg = args[0] as! String
+        api.redeemWebClaimToken(token: tokenArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      redeemWebClaimTokenChannel.setMessageHandler(nil)
     }
     let prepareWebSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.prepareWebSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
@@ -2609,6 +2699,7 @@ protocol PNuxieFlutterApiProtocol {
   func onFeatureSnapshot(snapshot snapshotArg: PFeatureSnapshot, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onAppAction(action actionArg: PAppAction, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onWebClaimRedeemed(event eventArg: PWebClaimRedemptionEvent, completion: @escaping (Result<Void, PigeonError>) -> Void)
+  func onWebClaimFailed(event eventArg: PWebClaimFailureEvent, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onPurchaseRequest(request requestArg: PPurchaseRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onRestoreRequest(request requestArg: PRestoreRequest, completion: @escaping (Result<Void, PigeonError>) -> Void)
   func onNuxOutcome(event eventArg: PNuxOutcomeEvent, completion: @escaping (Result<Void, PigeonError>) -> Void)
@@ -2664,6 +2755,24 @@ class PNuxieFlutterApi: PNuxieFlutterApiProtocol {
   }
   func onWebClaimRedeemed(event eventArg: PWebClaimRedemptionEvent, completion: @escaping (Result<Void, PigeonError>) -> Void) {
     let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimRedeemed\(messageChannelSuffix)"
+    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    channel.sendMessage([eventArg] as [Any?]) { response in
+      guard let listResponse = response as? [Any?] else {
+        completion(.failure(createConnectionError(withChannelName: channelName)))
+        return
+      }
+      if listResponse.count > 1 {
+        let code: String = listResponse[0] as! String
+        let message: String? = nilOrValue(listResponse[1])
+        let details: String? = nilOrValue(listResponse[2])
+        completion(.failure(PigeonError(code: code, message: message, details: details)))
+      } else {
+        completion(.success(()))
+      }
+    }
+  }
+  func onWebClaimFailed(event eventArg: PWebClaimFailureEvent, completion: @escaping (Result<Void, PigeonError>) -> Void) {
+    let channelName: String = "dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onWebClaimFailed\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
     channel.sendMessage([eventArg] as [Any?]) { response in
       guard let listResponse = response as? [Any?] else {

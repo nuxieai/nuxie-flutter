@@ -16,4 +16,4 @@ Activities and App Actions are live observation streams. They are not trigger ha
 
 ## Contract changes
 
-`packages/nuxie_flutter_native/pigeons/nuxie_bridge.dart` is canonical. Regenerate all three outputs with Pigeon 26.3.4. Contract version 2 is checked during configuration. Native public API baselines are reviewed in each native repository; changing Dart DTOs cannot substitute for native semantic support.
+`packages/nuxie_flutter_native/pigeons/nuxie_bridge.dart` is canonical. Regenerate all three outputs with Pigeon 26.3.4. Bridge version 4 is checked during configuration. Native public API baselines are reviewed in each native repository; changing Dart DTOs cannot substitute for native semantic support.

@@ -64,6 +64,7 @@ abstract interface class NuxieClient {
   ValueListenable<NuxieFeatureSnapshot> get features;
   Stream<NuxieAppAction> get appActions;
   Stream<WebClaimRedemptionResult> get webClaimRedemptions;
+  Stream<WebFunnelException> get webClaimFailures;
   Future<NuxieDiagnosticSnapshot> diagnose();
   Future<void> identify(
     String distinctId, {
@@ -83,7 +84,11 @@ abstract interface class NuxieClient {
     String? claimQueryParameter,
   });
   Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
-  Future<WebClaimRedemptionResult> redeemWebClaim(String token);
+  Future<WebClaimRedemptionResult> redeemWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  });
+  Future<WebClaimRedemptionResult> redeemWebClaimToken(String token);
   Future<WebSession> prepareWebSession(WebSessionRequest request);
   Future<void> openWebSession(WebSession session);
   Future<WebSession> openWebSessionFromRequest(WebSessionRequest request);
@@ -114,6 +119,7 @@ final class Nuxie implements NuxieClient {
   final _statusController = StreamController<NuxieStatus>.broadcast();
   final _actions = StreamController<NuxieAppAction>.broadcast();
   final _webClaims = StreamController<WebClaimRedemptionResult>.broadcast();
+  final _webClaimFailures = StreamController<WebFunnelException>.broadcast();
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   NuxieConfiguration? _configuration;
   Future<void>? _configuring;
@@ -139,6 +145,8 @@ final class Nuxie implements NuxieClient {
   Stream<NuxieAppAction> get appActions => _actions.stream;
   @override
   Stream<WebClaimRedemptionResult> get webClaimRedemptions => _webClaims.stream;
+  @override
+  Stream<WebFunnelException> get webClaimFailures => _webClaimFailures.stream;
 
   void _setStatus(NuxieStatus next) {
     if (_status.value == next) return;
@@ -321,6 +329,16 @@ final class Nuxie implements NuxieClient {
           }
           _webClaims.add(packet.value);
         }, onError: _webClaims.addError),
+        platform.webClaimFailures.listen((packet) {
+          if (!_configured ||
+              _stopping != null ||
+              _identityTransitions > 0 ||
+              packet.session != _session ||
+              packet.identityGeneration < _identityGeneration) {
+            return;
+          }
+          _webClaimFailures.add(packet.error);
+        }, onError: _webClaimFailures.addError),
         platform.purchaseRequests.listen((request) {
           unawaited(_purchase(platform, session, configuration, request));
         }),
@@ -338,10 +356,10 @@ final class Nuxie implements NuxieClient {
         ),
       );
       nativeConfigured = true;
-      if (_versions.contract != 3) {
+      if (_versions.contract != 4) {
         throw const NuxieException(
           code: 'incompatibleNativeContract',
-          message: 'Native bridge version must be 3.',
+          message: 'Native bridge version must be 4.',
         );
       }
       _configured = true;
@@ -581,8 +599,21 @@ final class Nuxie implements NuxieClient {
   );
 
   @override
-  Future<WebClaimRedemptionResult> redeemWebClaim(String token) =>
-      _call((p) => p.redeemWebClaim(_name(token)));
+  Future<WebClaimRedemptionResult> redeemWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  }) => _call(
+    (p) => p.redeemWebClaimUrl(
+      _name(url),
+      claimQueryParameter: claimQueryParameter == null
+          ? null
+          : _name(claimQueryParameter),
+    ),
+  );
+
+  @override
+  Future<WebClaimRedemptionResult> redeemWebClaimToken(String token) =>
+      _call((p) => p.redeemWebClaimToken(_name(token)));
 
   @override
   Future<WebSession> prepareWebSession(WebSessionRequest request) =>
@@ -687,8 +718,15 @@ int _positiveInt(int value, String name) {
   return value;
 }
 
+const int _maxJsonDepth = 64;
+
 Map<String, Object?>? _json(Map<String, Object?>? input) {
-  Object? copy(Object? value, String path, Set<Object> ancestors) {
+  Object? copy(Object? value, String path, Set<Object> ancestors, int depth) {
+    if (depth > _maxJsonDepth) {
+      throw ArgumentError(
+        'Value at $path exceeds maximum nesting depth of $_maxJsonDepth',
+      );
+    }
     if (value == null || value is String || value is bool || value is int) {
       return value;
     }
@@ -699,13 +737,13 @@ Map<String, Object?>? _json(Map<String, Object?>? input) {
         if (value is List) {
           return List<Object?>.unmodifiable([
             for (var i = 0; i < value.length; i++)
-              copy(value[i], '$path[$i]', ancestors),
+              copy(value[i], '$path[$i]', ancestors, depth + 1),
           ]);
         }
         return Map<String, Object?>.unmodifiable(
           (value as Map).map((key, v) {
             if (key is! String) throw ArgumentError('Non-string key at $path');
-            return MapEntry(key, copy(v, '$path.$key', ancestors));
+            return MapEntry(key, copy(v, '$path.$key', ancestors, depth + 1));
           }),
         );
       } finally {
@@ -717,7 +755,7 @@ Map<String, Object?>? _json(Map<String, Object?>? input) {
 
   return input == null
       ? null
-      : copy(input, r'$', Set.identity()) as Map<String, Object?>;
+      : copy(input, r'$', Set.identity(), 0) as Map<String, Object?>;
 }
 
 WebSessionRequest _validatedWebSessionRequest(WebSessionRequest request) {

@@ -26,6 +26,7 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   Stream<NativeFeatureSnapshot> get featureSnapshots;
   Stream<NuxieAppAction> get appActions;
   Stream<NativeWebClaimRedemption> get webClaimRedemptions;
+  Stream<NativeWebClaimFailure> get webClaimFailures => const Stream.empty();
   Stream<NuxiePurchaseRequest> get purchaseRequests;
   Stream<NuxieRestoreRequest> get restoreRequests;
 
@@ -62,7 +63,11 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
     String? claimQueryParameter,
   });
   Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
-  Future<WebClaimRedemptionResult> redeemWebClaim(String token);
+  Future<WebClaimRedemptionResult> redeemWebClaimUrl(
+    String url, {
+    String? claimQueryParameter,
+  });
+  Future<WebClaimRedemptionResult> redeemWebClaimToken(String token);
   Future<WebSession> prepareWebSession(WebSessionRequest request);
   Future<void> openWebSession(WebSession session);
   Future<WebSession> openWebSessionFromRequest(WebSessionRequest request);

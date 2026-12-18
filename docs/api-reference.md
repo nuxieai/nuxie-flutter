@@ -61,13 +61,15 @@ The product includes Nuxie and store identifiers, platform, optional base plan /
 | `canHandleWebClaimUrl(url, { claimQueryParameter })` | Returns `true` if `url` carries a Nuxie `/r/<token>` or query claim token (safe to call before `configure()`). |
 | `handleDeepLink(url, { claimQueryParameter })` | Redeems a claim link if present, refreshes entitlements, and returns `WebClaimRedemptionResult?`. |
 | `handleIntent({ claimQueryParameter })` | Android helper that inspects and redeems the current launch/resume Activity `Intent` (returns `null` on iOS). |
-| `redeemWebClaim(token)` | Redeems a raw Web2App or Web Surface Session return claim token directly. |
+| `redeemWebClaimUrl(url, { claimQueryParameter })` | Extracts and redeems a web claim token from `url`, throwing `WebFunnelException` (`invalid_url`) if absent. |
+| `redeemWebClaimToken(token)` | Redeems a raw Web2App or Web Surface Session return claim token directly. |
 | `prepareWebSession(WebSessionRequest)` | Pre-stages a `WebSession` (`sessionId`, `sessionUrl`, `expiresAtMs`, optional `precreatedStripeSessionId`). |
 | `openWebSession(WebSession)` | Opens a prepared `WebSession` in the external browser and arms foreground status reconciliation. |
 | `openWebSessionFromRequest(WebSessionRequest)` | Opens a Web Surface Session for a `WebSessionRequest` (reusing a matching pre-staged session or preparing a fresh one). |
 | `getWebSessionStatus(sessionId)` | Queries server-side lifecycle status (`WebSessionStatus`) for a Web Surface Session. |
 | `reconcilePendingWebSession()` | Reconciles any pending App-to-Web surface session on demand. |
 | `webClaimRedemptions` | Live broadcast `Stream<WebClaimRedemptionResult>` emitted when a claim is redeemed. |
+| `webClaimFailures` | Live broadcast `Stream<WebFunnelException>` emitted when claim redemption fails (covers direct and background reconciliation failures on iOS, and direct claim calls on Android). |
 
 ## Errors
 
