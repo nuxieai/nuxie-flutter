@@ -149,6 +149,16 @@ else:
         self.assertEqual(len(bazel_log.read_text().splitlines()), 2)
         self.assertIn('bazel-flutter', [item['command'] for item in commands])
 
+    @unittest.skipUnless(sys.platform == 'darwin', 'iOS consumer fixture requires macOS')
+    def test_v2_ios_isolates_xcode_derived_data(self):
+        self.environment['NUXIE_CI_RUNNER_POLICY_VERSION'] = '2'
+        result, commands = self.check('ios')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        xcode = [item['args'] for item in commands if item['command'] == 'xcodebuild']
+        self.assertEqual(len(xcode), 1)
+        index = xcode[0].index('-derivedDataPath')
+        self.assertEqual(xcode[0][index + 1], str(self.root / '.nuxie/ios-derived-data'))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -148,7 +148,15 @@ def check(selected='all', phase=False):
         workers = env.get('NUXIE_BAZEL_CPU', '2')
         if not re.fullmatch(r'[1-9][0-9]*', workers):
             raise ValueError('iOS workers must be a positive integer')
-        isolated = ['-derivedDataPath', str(ROOT / '.nuxie/ios-derived-data')] if os.environ.get('_NUXIE_SDK_SNAPSHOT') == '1' else []
+        isolated = (
+            ['-derivedDataPath', str(ROOT / '.nuxie/ios-derived-data')]
+            if (
+                os.environ.get('_NUXIE_SDK_SNAPSHOT') == '1'
+                or os.environ.get('NUXIE_CI_RUNNER_POLICY_VERSION') == '2'
+                or os.environ.get('CI') in ('1', 'true')
+            )
+            else []
+        )
         run(['xcodebuild', *isolated, '-jobs', workers, '-workspace', 'Runner.xcworkspace', '-scheme', 'Runner',
              '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator',
              'ARCHS=' + simulator_arch, 'CODE_SIGNING_ALLOWED=NO', 'build'], example / 'ios', env)
