@@ -429,7 +429,7 @@ internal class FlutterNuxStandaloneBridge(
         try {
           for (session in active) {
             when (session) {
-              is ActiveSession.Modal -> runCatching { session.handle.dismiss(reason) }
+              is ActiveSession.Modal -> runCatching { session.handle.teardown() }
               is ActiveSession.Inline -> runCatching {
                 session.contextWrapper.baseContext = applicationContext
                 session.boundActivity = null
@@ -801,13 +801,10 @@ internal class FlutterNuxStandaloneBridge(
           NuxTrustPolicy.Signed.DEFAULT_CLOCK_SKEW_MILLIS,
         )
         val enforceMonotonic = obj.optBoolean("enforceMonotonicVersion", false)
-        val antiRollbackTrustDomain = obj.optString("antiRollbackTrustDomain", "").trim()
-        if (enforceMonotonic && antiRollbackTrustDomain.isNotEmpty()) {
-          throw FlutterError(
-            "unsupportedOperation",
-            "Pinned nuxie-android NuxTrustPolicy.Signed does not support explicit antiRollbackTrustDomain; omit antiRollbackTrustDomain or update nuxie-android.",
-            null,
-          )
+        val antiRollbackTrustDomain = if (obj.has("antiRollbackTrustDomain") && !obj.isNull("antiRollbackTrustDomain")) {
+          obj.getString("antiRollbackTrustDomain")
+        } else {
+          null
         }
         val watermarkFile = obj.optString("watermarkStoragePath", "")
           .takeIf { it.isNotEmpty() }
@@ -820,6 +817,7 @@ internal class FlutterNuxStandaloneBridge(
           clockSkewToleranceMillis = clockSkewMs,
           enforceMonotonicVersion = enforceMonotonic,
           watermarkStoreFile = watermarkFile,
+          antiRollbackTrustDomain = antiRollbackTrustDomain,
         )
       }
       else -> throw FlutterError("invalidTrustPolicy", "Unknown NuxTrustPolicy kind '$kind'.", null)
