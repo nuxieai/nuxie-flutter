@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.13.0]
+
+- Bump to `0.13.0` and align dependency constraint with `nuxie_flutter` `^0.13.0`.
+
 ## [0.12.0]
 
 - Bump to `0.12.0` and align dependency constraint with `nuxie_flutter` `^0.12.0`.

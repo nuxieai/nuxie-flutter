@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.13.0]
+
+- Bump to `0.13.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.13.0`, and pin `nuxie-ios` `0.13.0` (`0617d83b8e8e`) and `nuxie-android` `0.13.0` (`da04c2d15ba0`).
+- Adopt `nux` `0.16.0` native runtimes with strict `PRMP` v35 standalone bundle enforcement, haptic playback, exhaustive permissions/capability manifests, and host-extensible adapters.
+
 ## [0.12.0]
 
 - Bump to `0.12.0` and pin `nuxie-ios` `0.12.0` (`d189993718`) and `nuxie-android` `0.12.0` (`7365977f6d`).

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.13.0]
+
+- Bump to `0.13.0` for the `0.13.0` Nuxie Flutter SDK release.
+
 ## [0.12.0]
 
 - Bump to `0.12.0` and add `NuxIntrinsicSizeEvent` / `NuxieFlutterPlatform.nuxIntrinsicSizes`.

@@ -66,7 +66,7 @@ class _FakeDxPlatform extends NuxieFlutterPlatform {
     }
     return NuxieVersions(
       wrapper: wrapperVersion,
-      native: '0.12.0',
+      native: '0.13.0',
       contract: 4,
     );
   }
@@ -440,7 +440,7 @@ void main() {
       addTearDown(sub.cancel);
 
       final before = await client.diagnose();
-      expect(before.sdkVersion, '0.12.0');
+      expect(before.sdkVersion, '0.13.0');
       expect(before.status, NuxieStatus.unconfigured);
       expect(before.configured, isFalse);
       expect(before.distinctId, isNull);
@@ -490,8 +490,8 @@ void main() {
       });
 
       final readyDiag = await client.diagnose();
-      expect(readyDiag.sdkVersion, '0.12.0');
-      expect(readyDiag.nativeVersion, '0.12.0');
+      expect(readyDiag.sdkVersion, '0.13.0');
+      expect(readyDiag.nativeVersion, '0.13.0');
       expect(readyDiag.contractVersion, 4);
       expect(readyDiag.status, NuxieStatus.configured);
       expect(readyDiag.configured, isTrue);
