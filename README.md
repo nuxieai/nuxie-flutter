@@ -12,7 +12,7 @@ maintain Feature access. Dart gives you a small, typed interface and reactive st
 Use Flutter 3.41+ / Dart 3.11+, iOS 15+, and Android API 23+. Install the SDK:
 
 ```sh
-flutter pub add nuxie_flutter:^0.12.0
+flutter pub add nuxie_flutter:^0.13.0
 ```
 
 iOS supports Swift Package Manager (recommended) and ships a CocoaPods podspec alongside SwiftPM. Android resolves Nuxie's native SDK from Maven

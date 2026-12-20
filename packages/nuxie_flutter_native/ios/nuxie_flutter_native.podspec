@@ -5,13 +5,13 @@
 # Flutter resolves `ios/nuxie_flutter_native/Package.swift` and pulls `nuxie-ios`
 # automatically. For CocoaPods-based host apps, this podspec compiles the Flutter
 # plugin sources; add the `nuxie-ios` Swift package
-# (`https://github.com/nuxieai/nuxie-ios.git`, version `0.12.0` /
-# revision `b6e532c41977edf1a4d42c00f0e7a7d45cd3331a`) to the host Runner target
+# (`https://github.com/nuxieai/nuxie-ios.git`, version `0.13.0` /
+# revision `0617d83b8e8e8c7eac2095e1a2da0c2b13d4db2a`) to the host Runner target
 # so the `Nux` and `Nuxie` modules are linked.
 #
 Pod::Spec.new do |s|
   s.name             = 'nuxie_flutter_native'
-  s.version          = '0.12.0'
+  s.version          = '0.13.0'
   s.summary          = 'Native iOS/Android implementation for nuxie_flutter.'
   s.description      = <<-DESC
 Native iOS bridge for the Nuxie Flutter SDK supporting SwiftPM and CocoaPods host integration.

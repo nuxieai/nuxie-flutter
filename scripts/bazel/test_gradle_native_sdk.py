@@ -18,7 +18,8 @@ class GradleNativeSdkTests(unittest.TestCase):
     def test_kotlin_example_resolves_the_public_sdk_without_repo_helpers(self):
         with tempfile.TemporaryDirectory(prefix="flutter-kotlin-maven-consumer-") as directory:
             project = Path(directory).resolve()
-            aar, _, _ = self.product_fixture(project, version="0.11.0")
+            android_version = json.loads((ROOT / "NATIVE-PINS.json").read_text())["android"]["version"]
+            aar, _, _ = self.product_fixture(project, version=android_version)
             app = project / "packages/nuxie_flutter/example/android/app"
             app.mkdir(parents=True)
             (project / "settings.gradle.kts").write_text(
@@ -123,7 +124,7 @@ class GradleNativeSdkTests(unittest.TestCase):
             (project / "settings.gradle").write_text("rootProject.name = 'init-script-consumer'\n")
             (project / "build.gradle").write_text(
                 "configurations { nativeSdk }\n"
-                "dependencies { nativeSdk 'ai.nuxie:nuxie-android:0.11.0' }\n"
+                f"dependencies {{ nativeSdk 'ai.nuxie:nuxie-android:{json.loads((ROOT / 'NATIVE-PINS.json').read_text())['android']['version']}' }}\n"
                 "tasks.register('verifyProduct') { doLast { assert configurations.nativeSdk.singleFile.name == '"
                 + aar.name + "'; println 'Substituted verified prepared AAR' } }\n"
             )

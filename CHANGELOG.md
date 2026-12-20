@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0]
+
+- Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.13.0` and pin `nuxie-ios` `0.13.0` (`0617d83b8e8e`) and `nuxie-android` `0.13.0` (`da04c2d15ba0`).
+- Adopt the unified `nux` `0.16.0` embedded runtime across iOS (`nux-apple-v0.16.0`) and Android (`nux-android-v0.16.0`) with strict `PRMP` v35 standalone bundle enforcement.
+  - **Breaking standalone bundle format change (`PRMP` v30 -> v35):** standalone `.nux` bundles built for `0.12.0` (`planFormat: 30`) or earlier pre-v35 formats are rejected by native manifest and binary-header validation. Rebuild standalone bundles with a `PRMP` v35-compatible `nux` compiler (`0.16.0+`), re-sign signed bundles, and increment the bundle `version` when anti-rollback protection is enabled.
+- Bring in native `0.13.0` runtime upgrades across iOS and Android: Core Haptics / Android `Vibrator` haptic playback, exhaustive system permissions and capability manifests, host-extensible auth/health/system adapters, and priority media scheduling / startup performance improvements.
+
 ## [0.12.0]
 
 - Upgrade `NATIVE-PINS.json` to canonical schema v2 and pin `nuxie-ios` `0.12.0` (`d189993718`) and `nuxie-android` `0.12.0` (`7365977f6d`).
