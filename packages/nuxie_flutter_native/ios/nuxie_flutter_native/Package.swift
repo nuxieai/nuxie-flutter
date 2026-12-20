@@ -4,7 +4,7 @@ import Foundation
 
 let nativeDependency: Package.Dependency = ProcessInfo.processInfo.environment["NUXIE_IOS_SDK_PATH"].map {
   .package(name: "nuxie-ios", path: $0)
-} ?? .package(url: "https://github.com/nuxieai/nuxie-ios.git", revision: "4adcc386c5a196fae295fd581c73575d35ff1e80")
+} ?? .package(url: "https://github.com/nuxieai/nuxie-ios.git", revision: "b6e532c41977edf1a4d42c00f0e7a7d45cd3331a")
 
 let package = Package(
   name: "nuxie_flutter_native",
