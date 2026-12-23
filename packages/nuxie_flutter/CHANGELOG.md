@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.0]
+
+- Bump to `0.14.0` alongside `nuxie_flutter_platform_interface` `^0.14.0` and `nuxie_flutter_native` `^0.14.0`, targeting `nuxie-ios` `0.14.0` and `nuxie-android` `0.14.0` (`nux` `0.17.0`, C-API ABI v5, zero `.riv`, strict `PRMP` v36 standalone bundle format).
+
 ## [0.13.0]
 
 - Bump to `0.13.0` alongside `nuxie_flutter_platform_interface` `^0.13.0` and `nuxie_flutter_native` `^0.13.0`, targeting `nuxie-ios` `0.13.0` and `nuxie-android` `0.13.0` (`nux` `0.16.0`, strict `PRMP` v35 standalone bundle format).

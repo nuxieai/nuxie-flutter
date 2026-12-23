@@ -130,7 +130,7 @@ final class Nuxie implements NuxieClient {
   int _identityGeneration = -1;
   int _identityTransitions = 0;
   Object? _lastError;
-  NuxieVersions _versions = const NuxieVersions(wrapper: '0.13.0');
+  NuxieVersions _versions = const NuxieVersions(wrapper: '0.14.0');
   @override
   bool get isConfigured => _configured;
   @override
@@ -351,7 +351,7 @@ final class Nuxie implements NuxieClient {
           apiKey: apiKey,
           options: configuration,
           usingPurchaseController: configuration.billing is ExternalBilling,
-          wrapperVersion: '0.13.0',
+          wrapperVersion: '0.14.0',
           session: session,
         ),
       );
@@ -683,7 +683,7 @@ final class Nuxie implements NuxieClient {
       _configured = false;
       await _unbind();
       _configuration = null;
-      _versions = const NuxieVersions(wrapper: '0.13.0');
+      _versions = const NuxieVersions(wrapper: '0.14.0');
       _lastError = null;
       _stopping = null;
       _setStatus(NuxieStatus.unconfigured);

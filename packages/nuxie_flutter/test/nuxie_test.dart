@@ -78,7 +78,7 @@ class FakePlatform extends NuxieFlutterPlatform {
     }
     return NuxieVersions(
       wrapper: wrapperVersion,
-      native: '0.13.0',
+      native: '0.14.0',
       contract: contract,
     );
   }
@@ -364,7 +364,7 @@ void main() {
       ]);
       await Future<void>.delayed(Duration.zero);
       expect(platform.setupCount, 1);
-      expect(client.versions.wrapper, '0.13.0');
+      expect(client.versions.wrapper, '0.14.0');
       expect(received, ['startup_action']);
       await subscription.cancel();
     },
