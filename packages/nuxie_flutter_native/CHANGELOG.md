@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.14.0]
+
+- Bump to `0.14.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.14.0`, and pin `nuxie-ios` `0.14.0` (`12540acde662`) and `nuxie-android` `0.14.0` (`820f6f6f3c68`).
+- Adopt `nux` `0.17.0` native runtimes (`nux-apple-v0.17.0` / `nux-android-v0.17.0`, C-API ABI v5, zero `.riv`) with strict `PRMP` v36 standalone bundle enforcement, Primer root `status-bar` / `home-bar` appearance, and `pk_draft` / W25 `PreviewSession` support.
+
 ## [0.13.0]
 
 - Bump to `0.13.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.13.0`, and pin `nuxie-ios` `0.13.0` (`0617d83b8e8e`) and `nuxie-android` `0.13.0` (`da04c2d15ba0`).

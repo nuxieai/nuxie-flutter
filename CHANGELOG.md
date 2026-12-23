@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0]
+
+- Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.14.0` and pin `nuxie-ios` `0.14.0` (`12540acde662`) and `nuxie-android` `0.14.0` (`820f6f6f3c68`).
+- Adopt the unified `nux` `0.17.0` embedded runtime across iOS (`nux-apple-v0.17.0`) and Android (`nux-android-v0.17.0`) (`a9f419961e97`) with C-API ABI v5, zero legacy `.riv` runtime code, and strict `PRMP` v36 standalone bundle enforcement.
+  - **Breaking standalone bundle format change (`PRMP` v35 -> v36):** standalone `.nux` bundles built for `0.13.0` (`planFormat: 35`) or earlier pre-v36 formats are rejected by native manifest and binary-header validation. Rebuild standalone bundles with a `PRMP` v36-compatible `nux` compiler (`0.17.0+`), re-sign signed bundles, and increment the bundle `version` when anti-rollback protection is enabled.
+- Bring in native `0.14.0` runtime upgrades across iOS and Android: Primer root `status-bar` and `home-bar` appearance wired into UIKit / Android `WindowInsetsControllerCompat`, plus `pk_draft` staging key support, W25 `PreviewSession` redemption, `show_experience` push delivery, and fail-closed `410` handling.
+
 ## [0.13.0]
 
 - Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.13.0` and pin `nuxie-ios` `0.13.0` (`0617d83b8e8e`) and `nuxie-android` `0.13.0` (`da04c2d15ba0`).

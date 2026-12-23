@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.0]
+
+- Bump to `0.14.0` for the `0.14.0` Nuxie Flutter SDK release.
+
 ## [0.13.0]
 
 - Bump to `0.13.0` for the `0.13.0` Nuxie Flutter SDK release.
