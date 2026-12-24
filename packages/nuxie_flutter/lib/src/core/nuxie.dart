@@ -144,7 +144,7 @@ final class Nuxie implements NuxieClient {
   int _identityGeneration = -1;
   int _identityTransitions = 0;
   int _previewEventSeq = 0;
-  ({String url, String? claimQueryParameter})? _pendingDeepLink;
+  final List<({String url, String? claimQueryParameter})> _pendingDeepLinks = [];
   ({bool queued, String? claimQueryParameter})? _pendingIntent;
   Object? _lastError;
   NuxieVersions _versions = const NuxieVersions(wrapper: '0.14.0');
@@ -347,6 +347,7 @@ final class Nuxie implements NuxieClient {
       _subscriptions.addAll([
         platform.featureSnapshots.listen((packet) {
           if (packet.session != _session ||
+              _previewSession.value is PreviewSessionEnded ||
               packet.revision <= _revision ||
               packet.identityGeneration < _identityGeneration) {
             return;
@@ -407,12 +408,14 @@ final class Nuxie implements NuxieClient {
       _configured = true;
       _lastError = null;
       _setStatus(NuxieStatus.configured);
-      final pendingLink = _pendingDeepLink;
+      final pendingLinks = List<({String url, String? claimQueryParameter})>.of(
+        _pendingDeepLinks,
+      );
       final pendingIntent = _pendingIntent;
-      _pendingDeepLink = null;
+      _pendingDeepLinks.clear();
       _pendingIntent = null;
-      if (pendingLink != null) {
-        unawaited(_drainPendingDeepLink(pendingLink, session));
+      if (pendingLinks.isNotEmpty) {
+        unawaited(_drainPendingDeepLinks(pendingLinks, session));
       } else if (pendingIntent != null && pendingIntent.queued) {
         unawaited(_drainPendingIntent(pendingIntent.claimQueryParameter, session));
       }
@@ -644,20 +647,24 @@ final class Nuxie implements NuxieClient {
     );
   }
 
-  Future<void> _drainPendingDeepLink(
-    ({String url, String? claimQueryParameter}) pending,
+  static const int _maxPendingDeepLinks = 16;
+
+  Future<void> _drainPendingDeepLinks(
+    List<({String url, String? claimQueryParameter})> pending,
     String expectedSession,
   ) async {
-    if (!_configured || _stopping != null || _session != expectedSession) {
-      return;
-    }
-    try {
-      await handleDeepLink(
-        pending.url,
-        claimQueryParameter: pending.claimQueryParameter,
-      );
-    } catch (error) {
-      _lastError = error;
+    for (final item in pending) {
+      if (!_configured || _stopping != null || _session != expectedSession) {
+        return;
+      }
+      try {
+        await handleDeepLink(
+          item.url,
+          claimQueryParameter: item.claimQueryParameter,
+        );
+      } catch (error) {
+        _lastError = error;
+      }
     }
   }
 
@@ -686,7 +693,12 @@ final class Nuxie implements NuxieClient {
         : _name(claimQueryParameter);
     if (_stopping != null) return null;
     if (!_configured) {
-      _pendingDeepLink = (url: normalized, claimQueryParameter: param);
+      final alreadyQueued = _pendingDeepLinks.any(
+        (item) => item.url == normalized && item.claimQueryParameter == param,
+      );
+      if (!alreadyQueued && _pendingDeepLinks.length < _maxPendingDeepLinks) {
+        _pendingDeepLinks.add((url: normalized, claimQueryParameter: param));
+      }
       _pendingIntent = null;
       return null;
     }
@@ -714,7 +726,7 @@ final class Nuxie implements NuxieClient {
         : _name(claimQueryParameter);
     if (_stopping != null) return null;
     if (!_configured) {
-      if (_pendingDeepLink == null) {
+      if (_pendingDeepLinks.isEmpty) {
         _pendingIntent = (queued: true, claimQueryParameter: param);
       }
       return null;
@@ -870,7 +882,7 @@ final class Nuxie implements NuxieClient {
       if (_configured) await _translate(() => _platform!.shutdown());
     } finally {
       _configured = false;
-      _pendingDeepLink = null;
+      _pendingDeepLinks.clear();
       _pendingIntent = null;
       await _unbind();
       _configuration = null;

@@ -175,36 +175,38 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           try NuxieSDK.shared.setup(with: configuration)
         }
         Self.configurationKey = key
-        let emitSnapshot: (FeatureInfo.Snapshot) -> Void = { [weak self] value in
-          let stateName = switch value.state {
-          case .unknown: "unknown"
-          case .reconciling: "reconciling"
-          case .ready: "ready"
-          }
-          self?.flutterApi.onFeatureSnapshot(snapshot: PFeatureSnapshot(
-            session: session,
-            identityGeneration: Int64(value.identityGeneration),
-            revision: Int64(value.revision),
-            state: stateName,
-            all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
-          )) { _ in }
-        }
-        self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink(receiveValue: emitSnapshot)
         var lastRuntimeKey: String?
         self.previewSubscription = NuxieSDK.shared.preview.$state.sink { [weak self] value in
           guard let self else { return }
+          let nextRuntimeKey = value.runtimeTransitionKey
+          if let previousKey = lastRuntimeKey, previousKey != nextRuntimeKey {
+            self.clearWebSessionCache()
+          }
+          lastRuntimeKey = nextRuntimeKey
           self.flutterApi.onPreviewSessionState(
             event: PPreviewSessionStateEvent(
               session: session,
               state: value.pigeon
             )
           ) { _ in }
-          let nextRuntimeKey = value.runtimeTransitionKey
-          if let previousKey = lastRuntimeKey, previousKey != nextRuntimeKey {
-            self.clearWebSessionCache()
-            emitSnapshot(NuxieSDK.shared.features.snapshot)
+        }
+        self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink { [weak self] value in
+          guard let self else { return }
+          if case .ended = NuxieSDK.shared.preview.state {
+            return
           }
-          lastRuntimeKey = nextRuntimeKey
+          let stateName = switch value.state {
+          case .unknown: "unknown"
+          case .reconciling: "reconciling"
+          case .ready: "ready"
+          }
+          self.flutterApi.onFeatureSnapshot(snapshot: PFeatureSnapshot(
+            session: session,
+            identityGeneration: Int64(value.identityGeneration),
+            revision: Int64(value.revision),
+            state: stateName,
+            all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
+          )) { _ in }
         }
         completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 5)))
       } catch {
