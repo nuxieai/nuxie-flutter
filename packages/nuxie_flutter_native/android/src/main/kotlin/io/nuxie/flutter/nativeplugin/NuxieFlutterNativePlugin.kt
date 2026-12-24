@@ -221,42 +221,61 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
         Nuxie.setup(activity ?: applicationContext, config)
       }
       configurationKey = key
+      fun emitFeatureSnapshot(value: FeatureInfo.Snapshot) {
+        if (currentSession != session) return
+        if (Nuxie.previewSessionState.value is PreviewSessionState.Ended) return
+        flutterApi?.onFeatureSnapshot(
+          PFeatureSnapshot(
+            session = session,
+            identityGeneration = value.identityGeneration,
+            revision = value.revision,
+            state = when (value.state) {
+              FeatureInfo.State.Unknown -> "unknown"
+              FeatureInfo.State.Ready -> "ready"
+              FeatureInfo.State.Reconciling -> "reconciling"
+            },
+            all = value.all.entries.associate { (k, v) -> k as String? to v.toPigeon() as PFeatureAccess? },
+          ),
+        ) { }
+      }
+      var lastRuntimeKey: String? = null
+      var lastEmittedPreviewState: PreviewSessionState? = null
+      fun emitPreviewIfChanged(value: PreviewSessionState, replaySnapshotOnTransition: Boolean) {
+        if (currentSession != session) return
+        if (lastEmittedPreviewState == value) return
+        val nextRuntimeKey = value.runtimeTransitionKey()
+        val runtimeChanged = lastRuntimeKey != null && lastRuntimeKey != nextRuntimeKey
+        if (runtimeChanged) {
+          cachedWebSessions.clear()
+          identityEpoch++
+          lastRequestedDistinctId = null
+        }
+        lastRuntimeKey = nextRuntimeKey
+        lastEmittedPreviewState = value
+        flutterApi?.onPreviewSessionState(
+          PPreviewSessionStateEvent(
+            session = session,
+            state = value.toPigeon(),
+          ),
+        ) { }
+        if (runtimeChanged && replaySnapshotOnTransition && value !is PreviewSessionState.Ended) {
+          emitFeatureSnapshot(Nuxie.features.snapshot.value)
+        }
+      }
       previewJob = scope.launch {
-        var lastRuntimeKey: String? = null
         Nuxie.previewSessionState.collect { value ->
-          val nextRuntimeKey = value.runtimeTransitionKey()
-          if (lastRuntimeKey != null && lastRuntimeKey != nextRuntimeKey) {
-            cachedWebSessions.clear()
-            identityEpoch++
-            lastRequestedDistinctId = null
-          }
-          lastRuntimeKey = nextRuntimeKey
-          flutterApi?.onPreviewSessionState(
-            PPreviewSessionStateEvent(
-              session = session,
-              state = value.toPigeon(),
-            ),
-          ) { }
+          emitPreviewIfChanged(value, replaySnapshotOnTransition = true)
         }
       }
       snapshotJob = scope.launch {
         Nuxie.features.snapshot.collect { value ->
-          if (Nuxie.previewSessionState.value is PreviewSessionState.Ended) {
+          if (currentSession != session) return@collect
+          val currentPreview = Nuxie.previewSessionState.value
+          emitPreviewIfChanged(currentPreview, replaySnapshotOnTransition = false)
+          if (currentPreview is PreviewSessionState.Ended) {
             return@collect
           }
-          flutterApi?.onFeatureSnapshot(
-            PFeatureSnapshot(
-              session = session,
-              identityGeneration = value.identityGeneration,
-              revision = value.revision,
-              state = when (value.state) {
-                FeatureInfo.State.Unknown -> "unknown"
-                FeatureInfo.State.Ready -> "ready"
-                FeatureInfo.State.Reconciling -> "reconciling"
-              },
-              all = value.all.entries.associate { (k, v) -> k as String? to v.toPigeon() as PFeatureAccess? },
-            ),
-          ) { }
+          emitFeatureSnapshot(value)
         }
       }
       PVersions(Nuxie.version, 5)

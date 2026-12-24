@@ -73,8 +73,11 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   deinit {
     snapshotSubscription?.cancel()
     previewSubscription?.cancel()
+    inactiveRefreshTask?.cancel()
     currentSession = nil
 #if canImport(Nuxie)
+    lastInactiveSnapshot = nil
+    exitStartedAtRevision = nil
     purchaseBridge.cancelPending(reason: "engine_detached")
 #endif
 #if os(iOS) && canImport(Nux)
@@ -118,8 +121,11 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 
   private var snapshotSubscription: AnyCancellable?
   private var previewSubscription: AnyCancellable?
+  private var inactiveRefreshTask: Task<Void, Never>?
   private var currentSession: String?
 #if canImport(Nuxie)
+  private var lastInactiveSnapshot: FeatureInfo.Snapshot?
+  private var exitStartedAtRevision: UInt64?
   private var cachedWebSessions: [String: WebSession] = [:]
   private var cachedWebSessionOrder: [String] = []
 #endif
@@ -163,6 +169,10 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
         self.purchaseBridge.cancelPending(reason: "session_replaced")
         self.snapshotSubscription?.cancel()
         self.previewSubscription?.cancel()
+        self.inactiveRefreshTask?.cancel()
+        self.inactiveRefreshTask = nil
+        self.lastInactiveSnapshot = nil
+        self.exitStartedAtRevision = nil
         self.clearWebSessionCache()
         let configuration = self.configuration(apiKey: apiKey, request: request)
 #if DEBUG
@@ -175,26 +185,12 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           try NuxieSDK.shared.setup(with: configuration)
         }
         Self.configurationKey = key
-        var lastRuntimeKey: String?
-        self.previewSubscription = NuxieSDK.shared.preview.$state.sink { [weak self] value in
-          guard let self else { return }
-          let nextRuntimeKey = value.runtimeTransitionKey
-          if let previousKey = lastRuntimeKey, previousKey != nextRuntimeKey {
-            self.clearWebSessionCache()
-          }
-          lastRuntimeKey = nextRuntimeKey
-          self.flutterApi.onPreviewSessionState(
-            event: PPreviewSessionStateEvent(
-              session: session,
-              state: value.pigeon
-            )
-          ) { _ in }
+        if case .inactive = NuxieSDK.shared.preview.state,
+           NuxieSDK.shared.features.snapshot.state != .unknown {
+          self.lastInactiveSnapshot = NuxieSDK.shared.features.snapshot
         }
-        self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink { [weak self] value in
-          guard let self else { return }
-          if case .ended = NuxieSDK.shared.preview.state {
-            return
-          }
+        let emitSnapshot: (FeatureInfo.Snapshot) -> Void = { [weak self] value in
+          guard let self, self.currentSession == session else { return }
           let stateName = switch value.state {
           case .unknown: "unknown"
           case .reconciling: "reconciling"
@@ -208,11 +204,133 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
             all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
           )) { _ in }
         }
+        var lastRuntimeKey: String?
+        var endedAtSnapshotRevision: UInt64?
+        self.previewSubscription = NuxieSDK.shared.preview.$state.sink { [weak self] value in
+          guard let self, self.currentSession == session else { return }
+          self.inactiveRefreshTask?.cancel()
+          self.inactiveRefreshTask = nil
+          let previousKey = lastRuntimeKey
+          let nextRuntimeKey = value.runtimeTransitionKey
+          let runtimeChanged = previousKey != nil && previousKey != nextRuntimeKey
+          if runtimeChanged {
+            self.clearWebSessionCache()
+          }
+          lastRuntimeKey = nextRuntimeKey
+          var restoredInactiveSnapshot: FeatureInfo.Snapshot?
+          var needsInactiveFallback = false
+          switch value {
+          case .ended:
+            endedAtSnapshotRevision = NuxieSDK.shared.features.snapshot.revision
+            self.exitStartedAtRevision = nil
+          case .active:
+            endedAtSnapshotRevision = nil
+            self.exitStartedAtRevision = nil
+          case .inactive:
+            let priorEndedRevision = endedAtSnapshotRevision
+            endedAtSnapshotRevision = nil
+            let priorExitRevision = self.exitStartedAtRevision
+            self.exitStartedAtRevision = nil
+            if runtimeChanged {
+              let currentSnapshot = NuxieSDK.shared.features.snapshot
+              let guaranteedFreshProduction =
+                (priorEndedRevision != nil && currentSnapshot.revision > priorEndedRevision!) ||
+                (priorExitRevision != nil && currentSnapshot.revision > priorExitRevision!)
+              if guaranteedFreshProduction {
+                self.lastInactiveSnapshot = currentSnapshot.state == .unknown ? nil : currentSnapshot
+                restoredInactiveSnapshot = currentSnapshot
+              } else if let savedProduction = self.lastInactiveSnapshot {
+                restoredInactiveSnapshot = FeatureInfo.Snapshot(
+                  all: savedProduction.all,
+                  state: savedProduction.state,
+                  identityGeneration: savedProduction.identityGeneration,
+                  revision: currentSnapshot.revision
+                )
+              } else {
+                needsInactiveFallback = true
+              }
+            }
+          }
+          self.flutterApi.onPreviewSessionState(
+            event: PPreviewSessionStateEvent(
+              session: session,
+              state: value.pigeon
+            )
+          ) { _ in }
+          if let restoredInactiveSnapshot {
+            emitSnapshot(restoredInactiveSnapshot)
+          } else if needsInactiveFallback {
+            let baselineRevision = NuxieSDK.shared.features.snapshot.revision
+            self.inactiveRefreshTask = Task { @MainActor [weak self] in
+              guard let self, !Task.isCancelled, self.currentSession == session else { return }
+              guard case .inactive = NuxieSDK.shared.preview.state else { return }
+              if let refreshed = try? await NuxieSDK.shared.refreshFeatures() {
+                guard !Task.isCancelled, self.currentSession == session else { return }
+                guard case .inactive = NuxieSDK.shared.preview.state else { return }
+                let latest = NuxieSDK.shared.features.snapshot
+                if latest.revision == baselineRevision {
+                  let restored = FeatureInfo.Snapshot(
+                    all: refreshed,
+                    state: .ready,
+                    identityGeneration: latest.identityGeneration,
+                    revision: latest.revision
+                  )
+                  self.lastInactiveSnapshot = restored
+                  emitSnapshot(restored)
+                }
+                return
+              }
+              guard !Task.isCancelled, self.currentSession == session else { return }
+              guard case .inactive = NuxieSDK.shared.preview.state else { return }
+              let latest = NuxieSDK.shared.features.snapshot
+              guard latest.revision == baselineRevision, latest.state == .ready else { return }
+              if latest.all.isEmpty {
+                self.lastInactiveSnapshot = latest
+                emitSnapshot(latest)
+                return
+              }
+              var verified: [String: FeatureAccess] = [:]
+              for key in latest.all.keys {
+                guard let access = try? await NuxieSDK.shared.hasFeature(key, requiredBalance: 1, refresh: false) else {
+                  return
+                }
+                guard !Task.isCancelled, self.currentSession == session else { return }
+                guard case .inactive = NuxieSDK.shared.preview.state else { return }
+                verified[key] = access
+              }
+              let postVerify = NuxieSDK.shared.features.snapshot
+              if postVerify.revision == baselineRevision {
+                let restored = FeatureInfo.Snapshot(
+                  all: verified,
+                  state: .ready,
+                  identityGeneration: postVerify.identityGeneration,
+                  revision: postVerify.revision
+                )
+                self.lastInactiveSnapshot = restored
+                emitSnapshot(restored)
+              }
+            }
+          }
+        }
+        self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink { [weak self] value in
+          guard let self, self.currentSession == session else { return }
+          if case .ended = NuxieSDK.shared.preview.state {
+            return
+          }
+          if case .inactive = NuxieSDK.shared.preview.state {
+            self.lastInactiveSnapshot = value.state == .unknown ? nil : value
+          }
+          emitSnapshot(value)
+        }
         completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 5)))
       } catch {
         if !NuxieSDK.shared.isSetup {
           self.snapshotSubscription?.cancel()
           self.previewSubscription?.cancel()
+          self.inactiveRefreshTask?.cancel()
+          self.inactiveRefreshTask = nil
+          self.lastInactiveSnapshot = nil
+          self.exitStartedAtRevision = nil
           Self.owner = nil
           self.currentSession = nil
         }
@@ -245,6 +363,10 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     snapshotSubscription = nil
     previewSubscription?.cancel()
     previewSubscription = nil
+    inactiveRefreshTask?.cancel()
+    inactiveRefreshTask = nil
+    lastInactiveSnapshot = nil
+    exitStartedAtRevision = nil
     Self.configurationKey = nil
     Self.owner = nil
     currentSession = nil
@@ -291,7 +413,12 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   func reset(completion: @escaping (Result<Void, Error>) -> Void) {
 #if canImport(Nuxie)
     Task {
-      await MainActor.run { self.clearWebSessionCache() }
+      await MainActor.run {
+        self.clearWebSessionCache()
+        if case .inactive = NuxieSDK.shared.preview.state {
+          self.lastInactiveSnapshot = nil
+        }
+      }
       await NuxieSDK.shared.reset()
       completion(.success(()))
     }
@@ -460,7 +587,9 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
     completion: @escaping (Result<Void, Error>) -> Void
   ) {
 #if canImport(Nuxie)
-    Task {
+    Task { @MainActor in
+      self.exitStartedAtRevision = NuxieSDK.shared.features.snapshot.revision
+      defer { self.exitStartedAtRevision = nil }
       await NuxieSDK.shared.exitPreviewSession()
       completion(.success(()))
     }
