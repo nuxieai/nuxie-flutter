@@ -1,10 +1,11 @@
 module(name = "nuxie_flutter")
 
 bazel_dep(name = "rules_flutter", version = "0.0.0")
-git_override(
+archive_override(
     module_name = "rules_flutter",
-    remote = "https://github.com/SpencerC/rules_flutter.git",
-    commit = "32b34b2cfe6dbd3bfa5c98e740b386e0126004ff",
+    urls = ["https://github.com/SpencerC/rules_flutter/archive/32b34b2cfe6dbd3bfa5c98e740b386e0126004ff.tar.gz"],
+    integrity = "sha256-/LaomJ+H4R1Rxwy3Ml/1j9i17XN4j8VPsw1oZ69M8IA=",
+    strip_prefix = "rules_flutter-32b34b2cfe6dbd3bfa5c98e740b386e0126004ff",
     patches = ["//scripts/bazel:pub-checksums.patch"],
     patch_strip = 1,
 )
