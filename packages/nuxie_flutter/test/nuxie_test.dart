@@ -783,11 +783,15 @@ void main() {
   });
 
   test('buffers cold-start deep links before configure, rebases feature fencing across preview transitions, and preserves newer native preview events', () async {
-    // Cold-start link delivered before configure() is buffered instead of throwing notConfigured.
+    // Cold-start preview link delivered before configure() is preserved even if an unrelated app URL follows.
     expect(
       await client.handleDeepLink(
         Uri.parse('https://acme.nuxie.app/nuxie-preview/plat_1#token=bs_cold'),
       ),
+      isNull,
+    );
+    expect(
+      await client.handleDeepLink(Uri.parse('myapp://settings/profile')),
       isNull,
     );
     expect(platform.commands, isEmpty);
@@ -796,7 +800,10 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(
       platform.commands,
-      contains('handleDeepLink:https://acme.nuxie.app/nuxie-preview/plat_1#token=bs_cold/'),
+      containsAllInOrder([
+        'handleDeepLink:https://acme.nuxie.app/nuxie-preview/plat_1#token=bs_cold/',
+        'handleDeepLink:myapp://settings/profile/',
+      ]),
     );
     expect(client.previewSession.value, isA<PreviewSessionActive>());
 
@@ -804,7 +811,7 @@ void main() {
     platform.emit(5, 3, balance: 99);
     expect(client.features.value['credits']?.balance, 99);
 
-    // Transitioning to ended clears visible feature access immediately.
+    // Transitioning to ended clears visible feature access immediately and suppresses subsequent feature snapshots while ended.
     platform.previewStates.add(
       NativePreviewSessionState(
         session: platform.session,
@@ -815,6 +822,9 @@ void main() {
         ),
       ),
     );
+    expect(client.features.value.state, FeatureState.unknown);
+    expect(client.features.value.all, isEmpty);
+    platform.emit(6, 3, balance: 99);
     expect(client.features.value.state, FeatureState.unknown);
     expect(client.features.value.all, isEmpty);
 
