@@ -366,7 +366,7 @@
     },
     "@@rules_flutter+//flutter:extensions.bzl%flutter": {
       "general": {
-        "bzlTransitiveDigest": "Cw47XDivpFV5wMcfW7hOiGXrdfIg3mEgaYuwopEUyjA=",
+        "bzlTransitiveDigest": "fHvP/KFCX9SnobNZtDGAr1cFHeQMw4SPK36EZV/1V1A=",
         "usagesDigest": "HRsL/q/Ju7jLv/caBFq2dRNajklEP38NiGVG9aUR6LU=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
