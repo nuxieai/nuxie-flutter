@@ -6,7 +6,10 @@ archive_override(
     urls = ["https://github.com/SpencerC/rules_flutter/archive/32b34b2cfe6dbd3bfa5c98e740b386e0126004ff.tar.gz"],
     integrity = "sha256-/LaomJ+H4R1Rxwy3Ml/1j9i17XN4j8VPsw1oZ69M8IA=",
     strip_prefix = "rules_flutter-32b34b2cfe6dbd3bfa5c98e740b386e0126004ff",
-    patches = ["//scripts/bazel:pub-checksums.patch"],
+    patches = [
+        "//scripts/bazel:pub-checksums.patch",
+        "//scripts/bazel:host-precache.patch",
+    ],
     patch_strip = 1,
 )
 flutter = use_extension("@rules_flutter//flutter:extensions.bzl", "flutter")
