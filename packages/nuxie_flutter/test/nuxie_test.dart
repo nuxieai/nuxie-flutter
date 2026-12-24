@@ -781,4 +781,111 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('buffers cold-start deep links before configure, rebases feature fencing across preview transitions, and preserves newer native preview events', () async {
+    // Cold-start link delivered before configure() is buffered instead of throwing notConfigured.
+    expect(
+      await client.handleDeepLink(
+        Uri.parse('https://acme.nuxie.app/nuxie-preview/plat_1#token=bs_cold'),
+      ),
+      isNull,
+    );
+    expect(platform.commands, isEmpty);
+
+    await client.configure(configuration);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      platform.commands,
+      contains('handleDeepLink:https://acme.nuxie.app/nuxie-preview/plat_1#token=bs_cold/'),
+    );
+    expect(client.previewSession.value, isA<PreviewSessionActive>());
+
+    // Production/preview high-water marks rebase on preview runtime transitions.
+    platform.emit(5, 3, balance: 99);
+    expect(client.features.value['credits']?.balance, 99);
+
+    // Transitioning to ended clears visible feature access immediately.
+    platform.previewStates.add(
+      NativePreviewSessionState(
+        session: platform.session,
+        value: PreviewSessionState.ended(
+          session: client.previewSession.value.session,
+          reason: 'expired',
+          message: 'This preview session has expired.',
+        ),
+      ),
+    );
+    expect(client.features.value.state, FeatureState.unknown);
+    expect(client.features.value.all, isEmpty);
+
+    // Exiting preview rebases fencing so lower identityGeneration/revision from Production is admitted.
+    await client.exitPreviewSession();
+    platform.emit(1, 1, balance: 7);
+    expect(client.features.value['credits']?.balance, 7);
+
+    // Command completion does not overwrite a newer native preview event emitted while in flight.
+    final newerSession = PreviewSession(
+      sessionId: 'ps_123',
+      targetKind: PreviewTargetKind.draft,
+      draftId: 'draft_1',
+      draftName: 'Onboarding Refresh',
+      draftSlug: 'onboarding-refresh',
+      pinMode: PreviewPinMode.followHead,
+      buildId: 'build_1',
+      stateGeneration: 1,
+      clockOffsetSecs: 0,
+      expiresAtMs: 1800003600000,
+      initialExperienceId: 'exp_welcome',
+      lastPushedExperienceId: 'exp_pushed_live',
+      pushSeq: 4,
+      deviceName: 'QA Phone',
+      namespace: 'ps:ps_123_g1',
+    );
+    final originalStart = platform.startPreviewSession;
+    // Emit newer native state while startPreviewSession is executing.
+    final customPlatform = _InFlightPreviewPlatform(
+      base: platform,
+      onStart: (session) {
+        platform.previewStates.add(
+          NativePreviewSessionState(
+            session: session,
+            value: PreviewSessionState.active(newerSession),
+          ),
+        );
+      },
+    );
+    await client.shutdown();
+    NuxieFlutterPlatform.instance = customPlatform;
+    await client.configure(configuration);
+    await client.startPreviewSession('bs_race');
+    expect(client.previewSession.value.session?.pushSeq, 4);
+    expect(
+      client.previewSession.value.session?.lastPushedExperienceId,
+      'exp_pushed_live',
+    );
+    expect(originalStart, isNotNull);
+  });
+}
+
+class _InFlightPreviewPlatform extends FakePlatform {
+  _InFlightPreviewPlatform({required this.base, required this.onStart});
+  final FakePlatform base;
+  final void Function(String session) onStart;
+
+  @override
+  Stream<NativePreviewSessionState> get previewSessionStates =>
+      base.previewSessionStates;
+
+  @override
+  Future<PreviewSession> startPreviewSession(
+    String token, {
+    String? deviceName,
+  }) async {
+    final result = await super.startPreviewSession(
+      token,
+      deviceName: deviceName,
+    );
+    onStart(session);
+    return result;
+  }
 }

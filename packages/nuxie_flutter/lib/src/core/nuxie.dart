@@ -143,6 +143,9 @@ final class Nuxie implements NuxieClient {
   int _revision = -1;
   int _identityGeneration = -1;
   int _identityTransitions = 0;
+  int _previewEventSeq = 0;
+  ({String url, String? claimQueryParameter})? _pendingDeepLink;
+  ({bool queued, String? claimQueryParameter})? _pendingIntent;
   Object? _lastError;
   NuxieVersions _versions = const NuxieVersions(wrapper: '0.14.0');
   @override
@@ -176,7 +179,14 @@ final class Nuxie implements NuxieClient {
   }
 
   void _setPreviewSession(PreviewSessionState next) {
-    if (_previewSession.value == next) return;
+    final previous = _previewSession.value;
+    if (previous == next) return;
+    final runtimeChanged = _isPreviewRuntimeTransition(previous, next);
+    if (runtimeChanged) {
+      _revision = -1;
+      _identityGeneration = -1;
+      _features.value = NuxieFeatureSnapshot.unknown();
+    }
     _previewSession.value = next;
     if (!_previewSessionController.isClosed) {
       _previewSessionController.add(next);
@@ -347,6 +357,7 @@ final class Nuxie implements NuxieClient {
         }, onError: _featuresError),
         platform.previewSessionStates.listen((packet) {
           if (packet.session != _session) return;
+          _previewEventSeq++;
           _setPreviewSession(packet.value);
         }, onError: _previewSessionController.addError),
         platform.appActions.listen(_actions.add, onError: _actions.addError),
@@ -396,6 +407,15 @@ final class Nuxie implements NuxieClient {
       _configured = true;
       _lastError = null;
       _setStatus(NuxieStatus.configured);
+      final pendingLink = _pendingDeepLink;
+      final pendingIntent = _pendingIntent;
+      _pendingDeepLink = null;
+      _pendingIntent = null;
+      if (pendingLink != null) {
+        unawaited(_drainPendingDeepLink(pendingLink, session));
+      } else if (pendingIntent != null && pendingIntent.queued) {
+        unawaited(_drainPendingIntent(pendingIntent.claimQueryParameter, session));
+      }
     } catch (error) {
       if (nativeConfigured) {
         try {
@@ -624,6 +644,37 @@ final class Nuxie implements NuxieClient {
     );
   }
 
+  Future<void> _drainPendingDeepLink(
+    ({String url, String? claimQueryParameter}) pending,
+    String expectedSession,
+  ) async {
+    if (!_configured || _stopping != null || _session != expectedSession) {
+      return;
+    }
+    try {
+      await handleDeepLink(
+        pending.url,
+        claimQueryParameter: pending.claimQueryParameter,
+      );
+    } catch (error) {
+      _lastError = error;
+    }
+  }
+
+  Future<void> _drainPendingIntent(
+    String? claimQueryParameter,
+    String expectedSession,
+  ) async {
+    if (!_configured || _stopping != null || _session != expectedSession) {
+      return;
+    }
+    try {
+      await handleIntent(claimQueryParameter: claimQueryParameter);
+    } catch (error) {
+      _lastError = error;
+    }
+  }
+
   @override
   Future<NuxieDeepLinkResult?> handleDeepLink(
     Object url, {
@@ -633,10 +684,22 @@ final class Nuxie implements NuxieClient {
     final param = claimQueryParameter == null
         ? null
         : _name(claimQueryParameter);
+    if (_stopping != null) return null;
+    if (!_configured) {
+      _pendingDeepLink = (url: normalized, claimQueryParameter: param);
+      _pendingIntent = null;
+      return null;
+    }
+    final startSeq = _previewEventSeq;
+    final startSession = _session;
     final result = await _call(
       (p) => p.handleDeepLink(normalized, claimQueryParameter: param),
     );
-    if (result is PreviewDeepLinkResult) {
+    if (result is PreviewDeepLinkResult &&
+        _previewEventSeq == startSeq &&
+        _configured &&
+        _stopping == null &&
+        _session == startSession) {
       _setPreviewSession(PreviewSessionState.active(result.session));
     }
     return result;
@@ -649,10 +712,23 @@ final class Nuxie implements NuxieClient {
     final param = claimQueryParameter == null
         ? null
         : _name(claimQueryParameter);
+    if (_stopping != null) return null;
+    if (!_configured) {
+      if (_pendingDeepLink == null) {
+        _pendingIntent = (queued: true, claimQueryParameter: param);
+      }
+      return null;
+    }
+    final startSeq = _previewEventSeq;
+    final startSession = _session;
     final result = await _call(
       (p) => p.handleIntent(claimQueryParameter: param),
     );
-    if (result is PreviewDeepLinkResult) {
+    if (result is PreviewDeepLinkResult &&
+        _previewEventSeq == startSeq &&
+        _configured &&
+        _stopping == null &&
+        _session == startSession) {
       _setPreviewSession(PreviewSessionState.active(result.session));
     }
     return result;
@@ -665,29 +741,50 @@ final class Nuxie implements NuxieClient {
   }) async {
     final normalizedToken = _name(token);
     final normalizedDeviceName = deviceName == null ? null : _name(deviceName);
+    final startSeq = _previewEventSeq;
+    final startSession = _session;
     final session = await _call(
       (p) => p.startPreviewSession(
         normalizedToken,
         deviceName: normalizedDeviceName,
       ),
     );
-    _setPreviewSession(PreviewSessionState.active(session));
+    if (_previewEventSeq == startSeq &&
+        _configured &&
+        _stopping == null &&
+        _session == startSession) {
+      _setPreviewSession(PreviewSessionState.active(session));
+    }
     return session;
   }
 
   @override
   Future<PreviewSession> resetPreviewSession({bool resetClock = true}) async {
+    final startSeq = _previewEventSeq;
+    final startSession = _session;
     final session = await _call(
       (p) => p.resetPreviewSession(resetClock: resetClock),
     );
-    _setPreviewSession(PreviewSessionState.active(session));
+    if (_previewEventSeq == startSeq &&
+        _configured &&
+        _stopping == null &&
+        _session == startSession) {
+      _setPreviewSession(PreviewSessionState.active(session));
+    }
     return session;
   }
 
   @override
   Future<void> exitPreviewSession() async {
+    final startSeq = _previewEventSeq;
+    final startSession = _session;
     await _call((p) => p.exitPreviewSession());
-    _setPreviewSession(const PreviewSessionState.inactive());
+    if (_previewEventSeq == startSeq &&
+        _configured &&
+        _stopping == null &&
+        _session == startSession) {
+      _setPreviewSession(const PreviewSessionState.inactive());
+    }
   }
 
   @override
@@ -773,6 +870,8 @@ final class Nuxie implements NuxieClient {
       if (_configured) await _translate(() => _platform!.shutdown());
     } finally {
       _configured = false;
+      _pendingDeepLink = null;
+      _pendingIntent = null;
       await _unbind();
       _configuration = null;
       _versions = const NuxieVersions(wrapper: '0.14.0');
@@ -784,6 +883,9 @@ final class Nuxie implements NuxieClient {
 
   Future<void> _unbind() async {
     _session = null;
+    _revision = -1;
+    _identityGeneration = -1;
+    _previewEventSeq = 0;
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
@@ -791,6 +893,18 @@ final class Nuxie implements NuxieClient {
     _features.value = NuxieFeatureSnapshot.unknown();
     _setPreviewSession(const PreviewSessionState.inactive());
   }
+}
+
+bool _isPreviewRuntimeTransition(
+  PreviewSessionState previous,
+  PreviewSessionState next,
+) {
+  if (previous.runtimeType != next.runtimeType) return true;
+  if (previous is PreviewSessionActive && next is PreviewSessionActive) {
+    return previous.session.sessionId != next.session.sessionId ||
+        previous.session.stateGeneration != next.session.stateGeneration;
+  }
+  return false;
 }
 
 String _uriOrUrlString(Object value, String name) {

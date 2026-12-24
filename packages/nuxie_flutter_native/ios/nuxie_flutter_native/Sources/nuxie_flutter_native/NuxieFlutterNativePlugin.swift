@@ -175,7 +175,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           try NuxieSDK.shared.setup(with: configuration)
         }
         Self.configurationKey = key
-        self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink { [weak self] value in
+        let emitSnapshot: (FeatureInfo.Snapshot) -> Void = { [weak self] value in
           let stateName = switch value.state {
           case .unknown: "unknown"
           case .reconciling: "reconciling"
@@ -189,13 +189,22 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
             all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
           )) { _ in }
         }
+        self.snapshotSubscription = NuxieSDK.shared.features.$snapshot.sink(receiveValue: emitSnapshot)
+        var lastRuntimeKey: String?
         self.previewSubscription = NuxieSDK.shared.preview.$state.sink { [weak self] value in
-          self?.flutterApi.onPreviewSessionState(
+          guard let self else { return }
+          self.flutterApi.onPreviewSessionState(
             event: PPreviewSessionStateEvent(
               session: session,
               state: value.pigeon
             )
           ) { _ in }
+          let nextRuntimeKey = value.runtimeTransitionKey
+          if let previousKey = lastRuntimeKey, previousKey != nextRuntimeKey {
+            self.clearWebSessionCache()
+            emitSnapshot(NuxieSDK.shared.features.snapshot)
+          }
+          lastRuntimeKey = nextRuntimeKey
         }
         completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 5)))
       } catch {
@@ -983,6 +992,17 @@ private extension PreviewSessionInfo {
 }
 
 private extension PreviewSessionState {
+  var runtimeTransitionKey: String {
+    switch self {
+    case .inactive:
+      return "inactive"
+    case .active(let info):
+      return "active:\(info.sessionId):\(info.stateGeneration)"
+    case .ended(_, let reason):
+      return "ended:\(reason.rawValue)"
+    }
+  }
+
   var pigeon: PPreviewSessionState {
     switch self {
     case .inactive:
