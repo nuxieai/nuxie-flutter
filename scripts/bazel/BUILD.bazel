@@ -16,6 +16,6 @@ define_kt_toolchain(
     jvm_runtime = ["@flutter_maven//:org_jetbrains_kotlin_kotlin_stdlib"],
 )
 
-exports_files(["pub-checksums.patch", "pub-archives.json"])
+exports_files(["host-precache.patch", "pub-checksums.patch", "pub-archives.json"])
 
 exports_files(["rules-kotlin-2.0-adapter.patch", "rules-android-min-sdk-23.patch"])

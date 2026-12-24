@@ -1,0 +1,14 @@
+diff --git a/flutter/repositories.bzl b/flutter/repositories.bzl
+--- a/flutter/repositories.bzl
++++ b/flutter/repositories.bzl
+@@ -109,7 +109,9 @@ def _ensure_precached_artifacts(repository_ctx):
+     missing = [
+         group
+         for group in repository_ctx.attr.precache
+-        if not repository_ctx.path("flutter/bin/cache/" + _PRECACHE_SENTINELS[group]).exists
++        # Match the host restriction used by _warm_first_run_stamps below.
++        if (_PRECACHE_GROUP_HOSTS.get(group) == None or _PRECACHE_GROUP_HOSTS[group] == repository_ctx.attr.platform) and
++           not repository_ctx.path("flutter/bin/cache/" + _PRECACHE_SENTINELS[group]).exists
+     ]
+     if not missing:
+         return
