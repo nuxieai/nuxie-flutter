@@ -317,8 +317,8 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           if case .ended = NuxieSDK.shared.preview.state {
             return
           }
-          if case .inactive = NuxieSDK.shared.preview.state {
-            self.lastInactiveSnapshot = value.state == .unknown ? nil : value
+          if case .inactive = NuxieSDK.shared.preview.state, value.state != .unknown {
+            self.lastInactiveSnapshot = value
           }
           emitSnapshot(value)
         }
@@ -397,6 +397,9 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
       let trimmedId = distinctId.trimmingCharacters(in: .whitespacesAndNewlines)
       if !NuxieSDK.shared.isIdentified || NuxieSDK.shared.getDistinctId() != trimmedId {
         self.clearWebSessionCache()
+        if case .inactive = NuxieSDK.shared.preview.state {
+          self.lastInactiveSnapshot = nil
+        }
       }
       NuxieSDK.shared.identify(
         distinctId,
