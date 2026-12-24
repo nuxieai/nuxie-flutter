@@ -1,6 +1,6 @@
 name: nuxie_flutter
 description: Flutter SDK for Nuxie.
-version: 0.14.0
+version: 0.15.0
 repository: https://github.com/nuxieai/nuxie-flutter/tree/main/packages/nuxie_flutter
 
 environment:
@@ -10,8 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  nuxie_flutter_platform_interface: ^0.14.0
-  nuxie_flutter_native: ^0.14.0
+  nuxie_flutter_platform_interface: ^0.15.0
+  nuxie_flutter_native: ^0.15.0
 
 dev_dependencies:
   flutter_test:

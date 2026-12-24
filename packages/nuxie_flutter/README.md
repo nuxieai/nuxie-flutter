@@ -3,7 +3,7 @@
 Native Experiences, typed App Actions, and reactive Feature access for Flutter.
 
 ```sh
-flutter pub add nuxie_flutter:^0.14.0
+flutter pub add nuxie_flutter:^0.15.0
 ```
 
 Use Flutter 3.41+ / Dart 3.11+, iOS 15+, and Android API 23+. Swift Package

@@ -9,7 +9,7 @@ void main() {
       final request = toConfigureRequest(
         apiKey: 'NX_TEST',
         session: 'test',
-        wrapperVersion: '0.14.0',
+        wrapperVersion: '0.15.0',
         usingPurchaseController: true,
         options: const NuxieConfiguration(
           apiKeys: NuxieApiKeys(ios: 'ios', android: 'android'),
@@ -24,7 +24,7 @@ void main() {
       );
 
       expect(request.apiKey, 'NX_TEST');
-      expect(request.wrapperVersion, '0.14.0');
+      expect(request.wrapperVersion, '0.15.0');
       expect(request.usingPurchaseController, isTrue);
       expect(request.environment, 'development');
       expect(request.logLevel, 'verbose');

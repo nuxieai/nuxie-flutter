@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.15.0]
+
+- Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.15.0`, advance bridge contract to v5, and pin `nuxie-ios` `0.15.0` (`e66aa593a13e`) and `nuxie-android` `0.15.0` (`e8edf8b787b6`).
+- Add Host-App QR preview bridge (`PreviewSession`, `PreviewSessionState`, `NuxiePreviewMode`, `previewSession`, `previewSessionStream`, `startPreviewSession`, `resetPreviewSession`, `exitPreviewSession`) and unified deep-link routing (`handleDeepLink`, `handleIntent`, `NuxieDeepLinkResult`), with cold-start link buffering, preview transition fencing, and offline Production feature snapshot preservation/restoration on preview exit across iOS and Android.
+- Bring in native `0.15.0` updates across iOS and Android while keeping the embedded runtime at `nux` `0.17.0` (`nux-apple-v0.17.0` / `nux-android-v0.17.0`, C-API ABI v5, strict `PRMP` v36):
+  - **Breaking native channel-mode change:** retires `NuxieRuntimeMode.staging` and the `pk_draft` staging key namespace in favor of isolated host-app `PreviewSession` links (`ps:*`).
+  - Hardens Android API 23–25 dialog navigation bar scrim handling and system-bar presentation coordination.
+
 ## [0.14.0]
 
 - Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.14.0` and pin `nuxie-ios` `0.14.0` (`12540acde662`) and `nuxie-android` `0.14.0` (`820f6f6f3c68`).
