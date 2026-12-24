@@ -6,7 +6,7 @@
 # automatically. For CocoaPods-based host apps, this podspec compiles the Flutter
 # plugin sources; add the `nuxie-ios` Swift package
 # (`https://github.com/nuxieai/nuxie-ios.git`, version `0.14.0` /
-# revision `12540acde66275422ecb6579f76e158bf3fa1143`) to the host Runner target
+# revision `7fb3daa29153404c6d829687b651e077f8ce211d`) to the host Runner target
 # so the `Nux` and `Nuxie` modules are linked.
 #
 Pod::Spec.new do |s|
