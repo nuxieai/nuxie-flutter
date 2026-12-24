@@ -48,9 +48,27 @@ void main() {
       apiKeys: keys,
       experiencesEnabled: false,
     );
+    const previewDisabled = NuxieConfiguration(
+      apiKeys: keys,
+      previewMode: NuxiePreviewMode.disabled,
+      previewOverlayEnabled: false,
+      previewUrlScheme: 'stillwater',
+    );
     expect(native.equivalentTo(const NuxieConfiguration(apiKeys: keys)), true);
     expect(native.equivalentTo(observer), false);
     expect(native.equivalentTo(noExperiences), false);
+    expect(native.equivalentTo(previewDisabled), false);
+    expect(
+      previewDisabled.equivalentTo(
+        const NuxieConfiguration(
+          apiKeys: keys,
+          previewMode: NuxiePreviewMode.disabled,
+          previewOverlayEnabled: false,
+          previewUrlScheme: 'stillwater',
+        ),
+      ),
+      true,
+    );
   });
   test('Web Surface Session models deep-freeze state and bound nesting depth', () {
     final nested = <String, Object?>{'step': 2, 'tags': ['a']};

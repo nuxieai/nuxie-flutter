@@ -19,8 +19,8 @@ Future<void> validateSdk(
 
   await client.configure(configuration);
   check(
-    client.isConfigured && client.versions.contract == 4,
-    'Native setup negotiated bridge version 4',
+    client.isConfigured && client.versions.contract == 5,
+    'Native setup negotiated bridge version 5',
   );
   check(client.versions.native?.isNotEmpty == true, 'Native version available');
   final anonymous = await client.getAnonymousId();

@@ -72,6 +72,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 
   deinit {
     snapshotSubscription?.cancel()
+    previewSubscription?.cancel()
     currentSession = nil
 #if canImport(Nuxie)
     purchaseBridge.cancelPending(reason: "engine_detached")
@@ -116,6 +117,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
   }
 
   private var snapshotSubscription: AnyCancellable?
+  private var previewSubscription: AnyCancellable?
   private var currentSession: String?
 #if canImport(Nuxie)
   private var cachedWebSessions: [String: WebSession] = [:]
@@ -146,6 +148,9 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
           String(request.experiencesEnabled ?? true),
           request.purchaseHandlingMode ?? "full",
           String(request.usingPurchaseController ?? false),
+          request.previewMode ?? "automatic",
+          String(request.previewOverlayEnabled ?? true),
+          request.previewUrlScheme ?? "",
         ].joined(separator: "\u{0}")
         if let previous = Self.configurationKey, previous != key {
           throw bridgeError("alreadyConfigured", "Native configuration differs; shutdown first")
@@ -157,6 +162,7 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
         self.currentSession = session
         self.purchaseBridge.cancelPending(reason: "session_replaced")
         self.snapshotSubscription?.cancel()
+        self.previewSubscription?.cancel()
         self.clearWebSessionCache()
         let configuration = self.configuration(apiKey: apiKey, request: request)
 #if DEBUG
@@ -183,9 +189,19 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
             all: Dictionary(uniqueKeysWithValues: value.all.map { (Optional($0.key), Optional($0.value.pigeon)) })
           )) { _ in }
         }
-        completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 4)))
+        self.previewSubscription = NuxieSDK.shared.preview.$state.sink { [weak self] value in
+          self?.flutterApi.onPreviewSessionState(
+            event: PPreviewSessionStateEvent(
+              session: session,
+              state: value.pigeon
+            )
+          ) { _ in }
+        }
+        completion(.success(PVersions(nativeVersion: NuxieSDK.shared.version, contract: 5)))
       } catch {
         if !NuxieSDK.shared.isSetup {
+          self.snapshotSubscription?.cancel()
+          self.previewSubscription?.cancel()
           Self.owner = nil
           self.currentSession = nil
         }
@@ -216,6 +232,8 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #if canImport(Nuxie)
     snapshotSubscription?.cancel()
     snapshotSubscription = nil
+    previewSubscription?.cancel()
+    previewSubscription = nil
     Self.configurationKey = nil
     Self.owner = nil
     currentSession = nil
@@ -342,10 +360,25 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 #endif
   }
 
+  func canHandlePreviewUrl(
+    url: String,
+    completion: @escaping (Result<Bool, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    guard let parsed = URL(string: url) else {
+      completion(.success(false))
+      return
+    }
+    completion(.success(NuxieSDK.shared.canHandlePreviewURL(parsed)))
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
   func handleDeepLink(
     url: String,
     claimQueryParameter: String?,
-    completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void
+    completion: @escaping (Result<PDeepLinkResult?, Error>) -> Void
   ) {
 #if canImport(Nuxie)
     Task {
@@ -367,9 +400,62 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
 
   func handleIntent(
     claimQueryParameter: String?,
-    completion: @escaping (Result<PWebClaimRedemptionResult?, Error>) -> Void
+    completion: @escaping (Result<PDeepLinkResult?, Error>) -> Void
   ) {
     completion(.success(nil))
+  }
+
+  func startPreviewSession(
+    token: String,
+    deviceName: String?,
+    completion: @escaping (Result<PPreviewSession, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        let info = try await NuxieSDK.shared.startPreviewSession(
+          token: token,
+          deviceName: deviceName
+        )
+        completion(.success(info.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func resetPreviewSession(
+    resetClock: Bool,
+    completion: @escaping (Result<PPreviewSession, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      do {
+        let info = try await NuxieSDK.shared.resetPreviewSession(resetClock: resetClock)
+        completion(.success(info.pigeon))
+      } catch {
+        completion(.failure(mapNativeError(error)))
+      }
+    }
+#else
+    completion(.failure(bridgeError("NATIVE_SDK_UNAVAILABLE", "Nuxie iOS SDK is not linked")))
+#endif
+  }
+
+  func exitPreviewSession(
+    completion: @escaping (Result<Void, Error>) -> Void
+  ) {
+#if canImport(Nuxie)
+    Task {
+      await NuxieSDK.shared.exitPreviewSession()
+      completion(.success(()))
+    }
+#else
+    completion(.success(()))
+#endif
   }
 
   func redeemWebClaimUrl(
@@ -702,6 +788,12 @@ public final class NuxieFlutterNativePlugin: NSObject, FlutterPlugin, PNuxieHost
       }
     }
     value.experiencesEnabled = request.experiencesEnabled ?? true
+    value.showPreviewOverlay = request.previewOverlayEnabled ?? true
+    value.previewMode = switch request.previewMode {
+    case "enabled": .enabled
+    case "disabled": .disabled
+    default: .automatic
+    }
     value.purchaseHandlingMode = request.purchaseHandlingMode == "observer" ? .observer : .full
     if request.usingPurchaseController == true {
       value.purchaseDelegate = purchaseBridge
@@ -845,7 +937,78 @@ private func mapNativeError(_ error: Error) -> Error {
     }
     return PigeonError(code: webError.code, message: webError.message, details: details)
   }
+  if let previewError = error as? PreviewSessionError {
+    let code: String = switch previewError {
+    case .notConfigured: "notConfigured"
+    case .previewDisabledInBuild: "previewDisabledInBuild"
+    case .userCancelled: "previewUserCancelled"
+    case .invalidPreviewURL: "invalidPreviewUrl"
+    case .invalidBootstrapToken: "invalidBootstrapToken"
+    case .overrideDisabled: "previewOverrideDisabled"
+    case .draftBuildRequired: "draftBuildRequired"
+    case .sessionRequired: "previewSessionNotActive"
+    case .sessionEnded: "previewSessionEnded"
+    case .networkError: "networkError"
+    }
+    return PigeonError(
+      code: code,
+      message: previewError.errorDescription ?? "Preview session operation failed.",
+      details: nil
+    )
+  }
   return error
+}
+
+private extension PreviewSessionInfo {
+  var pigeon: PPreviewSession {
+    PPreviewSession(
+      sessionId: sessionId,
+      targetKind: targetKind.rawValue,
+      draftId: draftId,
+      draftName: draftName,
+      draftSlug: draftSlug,
+      targetReleaseId: targetReleaseId,
+      pinMode: pinMode.rawValue,
+      buildId: buildId,
+      stateGeneration: Int64(stateGeneration),
+      clockOffsetSecs: clockOffsetSecs,
+      expiresAtMs: Int64((expiresAt.timeIntervalSince1970 * 1_000).rounded()),
+      initialExperienceId: initialExperienceId,
+      lastPushedExperienceId: lastPushedExperienceId,
+      pushSeq: Int64(pushSeq),
+      deviceName: deviceName,
+      namespace: namespace
+    )
+  }
+}
+
+private extension PreviewSessionState {
+  var pigeon: PPreviewSessionState {
+    switch self {
+    case .inactive:
+      return PPreviewSessionState(status: "inactive")
+    case .active(let info):
+      return PPreviewSessionState(status: "active", session: info.pigeon)
+    case .ended(let info, let reason):
+      return PPreviewSessionState(
+        status: "ended",
+        session: info?.pigeon,
+        reason: reason.rawValue,
+        message: reason.displayMessage
+      )
+    }
+  }
+}
+
+private extension NuxieDeepLinkResult {
+  var pigeon: PDeepLinkResult {
+    switch self {
+    case .previewSession(let info):
+      return PDeepLinkResult(kind: "preview", previewSession: info.pigeon)
+    case .webClaim(let claim):
+      return PDeepLinkResult(kind: "webClaim", webClaim: claim.pigeon)
+    }
+  }
 }
 
 private func encodeOptionalWebJSONObject(_ values: [String: WebJSONValue]?) -> String? {

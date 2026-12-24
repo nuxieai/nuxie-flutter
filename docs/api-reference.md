@@ -11,7 +11,7 @@ Import `package:nuxie_flutter/nuxie_flutter.dart`. Depend on `NuxieClient` in yo
 | `versions` | Wrapper version plus native version and bridge contract after setup. |
 | `shutdown()` | Tears down the connection, settles pending native controller requests, and returns Features to unknown. Await before configuring again. |
 
-Configuration contains platform public keys, environment (`production` by default), log level (`warning`), `experiencesEnabled` (`true` by default), and billing (`NuxieBilling.native()` by default). External billing accepts one `NuxiePurchaseController`. Observer handling is a native billing option.
+Configuration contains platform public keys, environment (`production` by default), log level (`warning`), `experiencesEnabled` (`true` by default), `previewMode` (`NuxiePreviewMode.automatic` by default), `previewOverlayEnabled` (`true` by default), optional `previewUrlScheme`, and billing (`NuxieBilling.native()` by default). External billing accepts one `NuxiePurchaseController`. Observer handling is a native billing option.
 
 ## Customer identity
 
@@ -54,13 +54,24 @@ An external controller implements `purchase(NuxieStoreProduct)` and `restorePurc
 
 The product includes Nuxie and store identifiers, platform, optional base plan / purchase option / offer / Placement, available display name and price, Apple billing plan, and Apple introductory eligibility JWS. Available description, product type, period/count, and introductory terms are preserved; Android may omit terms that its public native model does not expose. Preserve the exact selected commercial context. If your provider cannot honor an eligibility override or billing plan, fail explicitly. Do not log eligibility tokens. Android display price can be absent; resolve the selected offer through your billing provider.
 
-## Web Funnels & Web Surface Sessions
+## Host-App QR Previews, Web Funnels & Web Surface Sessions
+
+Connect incoming Universal Links, Android App Links, and custom-scheme preview links in one line using `app_links`:
+
+```dart
+AppLinks().uriLinkStream.listen(Nuxie.instance.handleDeepLink);
+```
 
 | Method / Stream | Behavior |
 | --- | --- |
+| `canHandlePreviewUrl(url)` | Returns `true` if `url` (`Uri` or `String`) carries a Nuxie Host-App preview bootstrap token (safe to call before `configure()`). |
 | `canHandleWebClaimUrl(url, { claimQueryParameter })` | Returns `true` if `url` carries a Nuxie `/r/<token>` or query claim token (safe to call before `configure()`). |
-| `handleDeepLink(url, { claimQueryParameter })` | Redeems a claim link if present, refreshes entitlements, and returns `WebClaimRedemptionResult?`. |
-| `handleIntent({ claimQueryParameter })` | Android helper that inspects and redeems the current launch/resume Activity `Intent` (returns `null` on iOS). |
+| `handleDeepLink(url, { claimQueryParameter })` | Accepts a `Uri` or `String`, checks preview links first then web-claim links, and returns `NuxieDeepLinkResult?` (`PreviewDeepLinkResult` or `WebClaimDeepLinkResult`). |
+| `handleIntent({ claimQueryParameter })` | Android helper that inspects and handles the current launch/resume Activity `Intent` for preview or web-claim links (returns `null` on iOS). |
+| `startPreviewSession(token, { deviceName })` | Redeems a single-use preview bootstrap token (or full preview URL) manually and activates an isolated `ps:*` preview session. |
+| `resetPreviewSession({ resetClock = true })` | Resets isolated preview state (`POST /v1/preview/reset`) and starts a fresh preview state generation. |
+| `exitPreviewSession()` | Exits the active or fail-closed ended preview session, wiping isolated preview storage and restoring the configured channel. |
+| `previewSession` / `previewSessionStream` | Reactive `ValueListenable<PreviewSessionState>` and broadcast `Stream<PreviewSessionState>` (`PreviewSessionInactive`, `PreviewSessionActive`, `PreviewSessionEnded`). |
 | `redeemWebClaimUrl(url, { claimQueryParameter })` | Extracts and redeems a web claim token from `url`, throwing `WebFunnelException` (`invalid_url`) if absent. |
 | `redeemWebClaimToken(token)` | Redeems a raw Web2App or Web Surface Session return claim token directly. |
 | `prepareWebSession(WebSessionRequest)` | Pre-stages a `WebSession` (`sessionId`, `sessionUrl`, `expiresAtMs`, optional `precreatedStripeSessionId`). |

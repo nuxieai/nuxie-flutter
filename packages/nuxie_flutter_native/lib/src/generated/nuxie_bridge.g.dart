@@ -117,6 +117,9 @@ class PConfigureRequest {
     this.logLevel,
     this.experiencesEnabled,
     this.purchaseHandlingMode,
+    this.previewMode,
+    this.previewOverlayEnabled,
+    this.previewUrlScheme,
   });
 
   String? session;
@@ -135,6 +138,12 @@ class PConfigureRequest {
 
   String? purchaseHandlingMode;
 
+  String? previewMode;
+
+  bool? previewOverlayEnabled;
+
+  String? previewUrlScheme;
+
   List<Object?> _toList() {
     return <Object?>[
       session,
@@ -145,6 +154,9 @@ class PConfigureRequest {
       logLevel,
       experiencesEnabled,
       purchaseHandlingMode,
+      previewMode,
+      previewOverlayEnabled,
+      previewUrlScheme,
     ];
   }
 
@@ -162,6 +174,9 @@ class PConfigureRequest {
       logLevel: result[5] as String?,
       experiencesEnabled: result[6] as bool?,
       purchaseHandlingMode: result[7] as String?,
+      previewMode: result[8] as String?,
+      previewOverlayEnabled: result[9] as bool?,
+      previewUrlScheme: result[10] as String?,
     );
   }
 
@@ -174,7 +189,7 @@ class PConfigureRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(session, other.session) && _deepEquals(apiKey, other.apiKey) && _deepEquals(wrapperVersion, other.wrapperVersion) && _deepEquals(usingPurchaseController, other.usingPurchaseController) && _deepEquals(environment, other.environment) && _deepEquals(logLevel, other.logLevel) && _deepEquals(experiencesEnabled, other.experiencesEnabled) && _deepEquals(purchaseHandlingMode, other.purchaseHandlingMode);
+    return _deepEquals(session, other.session) && _deepEquals(apiKey, other.apiKey) && _deepEquals(wrapperVersion, other.wrapperVersion) && _deepEquals(usingPurchaseController, other.usingPurchaseController) && _deepEquals(environment, other.environment) && _deepEquals(logLevel, other.logLevel) && _deepEquals(experiencesEnabled, other.experiencesEnabled) && _deepEquals(purchaseHandlingMode, other.purchaseHandlingMode) && _deepEquals(previewMode, other.previewMode) && _deepEquals(previewOverlayEnabled, other.previewOverlayEnabled) && _deepEquals(previewUrlScheme, other.previewUrlScheme);
   }
 
   @override
@@ -1372,6 +1387,271 @@ class PWebSessionStatus {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+class PPreviewSession {
+  PPreviewSession({
+    this.sessionId,
+    this.targetKind,
+    this.draftId,
+    this.draftName,
+    this.draftSlug,
+    this.targetReleaseId,
+    this.pinMode,
+    this.buildId,
+    this.stateGeneration,
+    this.clockOffsetSecs,
+    this.expiresAtMs,
+    this.initialExperienceId,
+    this.lastPushedExperienceId,
+    this.pushSeq,
+    this.deviceName,
+    this.namespace,
+  });
+
+  String? sessionId;
+
+  String? targetKind;
+
+  String? draftId;
+
+  String? draftName;
+
+  String? draftSlug;
+
+  String? targetReleaseId;
+
+  String? pinMode;
+
+  String? buildId;
+
+  int? stateGeneration;
+
+  int? clockOffsetSecs;
+
+  int? expiresAtMs;
+
+  String? initialExperienceId;
+
+  String? lastPushedExperienceId;
+
+  int? pushSeq;
+
+  String? deviceName;
+
+  String? namespace;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      sessionId,
+      targetKind,
+      draftId,
+      draftName,
+      draftSlug,
+      targetReleaseId,
+      pinMode,
+      buildId,
+      stateGeneration,
+      clockOffsetSecs,
+      expiresAtMs,
+      initialExperienceId,
+      lastPushedExperienceId,
+      pushSeq,
+      deviceName,
+      namespace,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PPreviewSession decode(Object result) {
+    result as List<Object?>;
+    return PPreviewSession(
+      sessionId: result[0] as String?,
+      targetKind: result[1] as String?,
+      draftId: result[2] as String?,
+      draftName: result[3] as String?,
+      draftSlug: result[4] as String?,
+      targetReleaseId: result[5] as String?,
+      pinMode: result[6] as String?,
+      buildId: result[7] as String?,
+      stateGeneration: result[8] as int?,
+      clockOffsetSecs: result[9] as int?,
+      expiresAtMs: result[10] as int?,
+      initialExperienceId: result[11] as String?,
+      lastPushedExperienceId: result[12] as String?,
+      pushSeq: result[13] as int?,
+      deviceName: result[14] as String?,
+      namespace: result[15] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PPreviewSession || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sessionId, other.sessionId) && _deepEquals(targetKind, other.targetKind) && _deepEquals(draftId, other.draftId) && _deepEquals(draftName, other.draftName) && _deepEquals(draftSlug, other.draftSlug) && _deepEquals(targetReleaseId, other.targetReleaseId) && _deepEquals(pinMode, other.pinMode) && _deepEquals(buildId, other.buildId) && _deepEquals(stateGeneration, other.stateGeneration) && _deepEquals(clockOffsetSecs, other.clockOffsetSecs) && _deepEquals(expiresAtMs, other.expiresAtMs) && _deepEquals(initialExperienceId, other.initialExperienceId) && _deepEquals(lastPushedExperienceId, other.lastPushedExperienceId) && _deepEquals(pushSeq, other.pushSeq) && _deepEquals(deviceName, other.deviceName) && _deepEquals(namespace, other.namespace);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PPreviewSessionState {
+  PPreviewSessionState({
+    this.status,
+    this.session,
+    this.reason,
+    this.message,
+  });
+
+  String? status;
+
+  PPreviewSession? session;
+
+  String? reason;
+
+  String? message;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      status,
+      session,
+      reason,
+      message,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PPreviewSessionState decode(Object result) {
+    result as List<Object?>;
+    return PPreviewSessionState(
+      status: result[0] as String?,
+      session: result[1] as PPreviewSession?,
+      reason: result[2] as String?,
+      message: result[3] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PPreviewSessionState || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(status, other.status) && _deepEquals(session, other.session) && _deepEquals(reason, other.reason) && _deepEquals(message, other.message);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PPreviewSessionStateEvent {
+  PPreviewSessionStateEvent({
+    this.session,
+    this.state,
+  });
+
+  String? session;
+
+  PPreviewSessionState? state;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      session,
+      state,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PPreviewSessionStateEvent decode(Object result) {
+    result as List<Object?>;
+    return PPreviewSessionStateEvent(
+      session: result[0] as String?,
+      state: result[1] as PPreviewSessionState?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PPreviewSessionStateEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(session, other.session) && _deepEquals(state, other.state);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class PDeepLinkResult {
+  PDeepLinkResult({
+    this.kind,
+    this.previewSession,
+    this.webClaim,
+  });
+
+  String? kind;
+
+  PPreviewSession? previewSession;
+
+  PWebClaimRedemptionResult? webClaim;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      kind,
+      previewSession,
+      webClaim,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PDeepLinkResult decode(Object result) {
+    result as List<Object?>;
+    return PDeepLinkResult(
+      kind: result[0] as String?,
+      previewSession: result[1] as PPreviewSession?,
+      webClaim: result[2] as PWebClaimRedemptionResult?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PDeepLinkResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(kind, other.kind) && _deepEquals(previewSession, other.previewSession) && _deepEquals(webClaim, other.webClaim);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 class PNuxExternKey {
   PNuxExternKey({
     this.library,
@@ -2097,38 +2377,50 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PWebSessionStatus) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxExternKey) {
+    }    else if (value is PPreviewSession) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxOutcomeEvent) {
+    }    else if (value is PPreviewSessionState) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxExternCallRequest) {
+    }    else if (value is PPreviewSessionStateEvent) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxExternResult) {
+    }    else if (value is PDeepLinkResult) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreRequest) {
+    }    else if (value is PNuxExternKey) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreOffer) {
+    }    else if (value is PNuxOutcomeEvent) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreProduct) {
+    }    else if (value is PNuxExternCallRequest) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreProductResponse) {
+    }    else if (value is PNuxExternResult) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxStoreHasResponse) {
+    }    else if (value is PNuxStoreRequest) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    }    else if (value is PNuxIntrinsicSizeEvent) {
+    }    else if (value is PNuxStoreOffer) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    }    else if (value is PWebClaimFailureEvent) {
+    }    else if (value is PNuxStoreProduct) {
       buffer.putUint8(158);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreProductResponse) {
+      buffer.putUint8(159);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxStoreHasResponse) {
+      buffer.putUint8(160);
+      writeValue(buffer, value.encode());
+    }    else if (value is PNuxIntrinsicSizeEvent) {
+      buffer.putUint8(161);
+      writeValue(buffer, value.encode());
+    }    else if (value is PWebClaimFailureEvent) {
+      buffer.putUint8(162);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2177,26 +2469,34 @@ class _PigeonCodec extends StandardMessageCodec {
       case 147:
         return PWebSessionStatus.decode(readValue(buffer)!);
       case 148:
-        return PNuxExternKey.decode(readValue(buffer)!);
+        return PPreviewSession.decode(readValue(buffer)!);
       case 149:
-        return PNuxOutcomeEvent.decode(readValue(buffer)!);
+        return PPreviewSessionState.decode(readValue(buffer)!);
       case 150:
-        return PNuxExternCallRequest.decode(readValue(buffer)!);
+        return PPreviewSessionStateEvent.decode(readValue(buffer)!);
       case 151:
-        return PNuxExternResult.decode(readValue(buffer)!);
+        return PDeepLinkResult.decode(readValue(buffer)!);
       case 152:
-        return PNuxStoreRequest.decode(readValue(buffer)!);
+        return PNuxExternKey.decode(readValue(buffer)!);
       case 153:
-        return PNuxStoreOffer.decode(readValue(buffer)!);
+        return PNuxOutcomeEvent.decode(readValue(buffer)!);
       case 154:
-        return PNuxStoreProduct.decode(readValue(buffer)!);
+        return PNuxExternCallRequest.decode(readValue(buffer)!);
       case 155:
-        return PNuxStoreProductResponse.decode(readValue(buffer)!);
+        return PNuxExternResult.decode(readValue(buffer)!);
       case 156:
-        return PNuxStoreHasResponse.decode(readValue(buffer)!);
+        return PNuxStoreRequest.decode(readValue(buffer)!);
       case 157:
-        return PNuxIntrinsicSizeEvent.decode(readValue(buffer)!);
+        return PNuxStoreOffer.decode(readValue(buffer)!);
       case 158:
+        return PNuxStoreProduct.decode(readValue(buffer)!);
+      case 159:
+        return PNuxStoreProductResponse.decode(readValue(buffer)!);
+      case 160:
+        return PNuxStoreHasResponse.decode(readValue(buffer)!);
+      case 161:
+        return PNuxIntrinsicSizeEvent.decode(readValue(buffer)!);
+      case 162:
         return PWebClaimFailureEvent.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -2440,7 +2740,26 @@ class PNuxieHostApi {
     return pigeonVar_replyValue! as bool;
   }
 
-  Future<PWebClaimRedemptionResult?> handleDeepLink(String url, String? claimQueryParameter) async {
+  Future<bool> canHandlePreviewUrl(String url) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.canHandlePreviewUrl$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[url]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<PDeepLinkResult?> handleDeepLink(String url, String? claimQueryParameter) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.handleDeepLink$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -2456,10 +2775,10 @@ class PNuxieHostApi {
         isNullValid: true,
     )
     ;
-    return pigeonVar_replyValue as PWebClaimRedemptionResult?;
+    return pigeonVar_replyValue as PDeepLinkResult?;
   }
 
-  Future<PWebClaimRedemptionResult?> handleIntent(String? claimQueryParameter) async {
+  Future<PDeepLinkResult?> handleIntent(String? claimQueryParameter) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.handleIntent$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -2475,7 +2794,63 @@ class PNuxieHostApi {
         isNullValid: true,
     )
     ;
-    return pigeonVar_replyValue as PWebClaimRedemptionResult?;
+    return pigeonVar_replyValue as PDeepLinkResult?;
+  }
+
+  Future<PPreviewSession> startPreviewSession(String token, String? deviceName) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.startPreviewSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[token, deviceName]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as PPreviewSession;
+  }
+
+  Future<PPreviewSession> resetPreviewSession(bool resetClock) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.resetPreviewSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[resetClock]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as PPreviewSession;
+  }
+
+  Future<void> exitPreviewSession() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.nuxie_flutter_native.PNuxieHostApi.exitPreviewSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<PWebClaimRedemptionResult> redeemWebClaimUrl(String url, String? claimQueryParameter) async {
@@ -2925,6 +3300,8 @@ abstract class PNuxieFlutterApi {
 
   void onFeatureSnapshot(PFeatureSnapshot snapshot);
 
+  void onPreviewSessionState(PPreviewSessionStateEvent event);
+
   void onAppAction(PAppAction action);
 
   void onWebClaimRedeemed(PWebClaimRedemptionEvent event);
@@ -2957,6 +3334,27 @@ abstract class PNuxieFlutterApi {
           final PFeatureSnapshot arg_snapshot = args[0]! as PFeatureSnapshot;
           try {
             api.onFeatureSnapshot(arg_snapshot);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.nuxie_flutter_native.PNuxieFlutterApi.onPreviewSessionState$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final PPreviewSessionStateEvent arg_event = args[0]! as PPreviewSessionStateEvent;
+          try {
+            api.onPreviewSessionState(arg_event);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

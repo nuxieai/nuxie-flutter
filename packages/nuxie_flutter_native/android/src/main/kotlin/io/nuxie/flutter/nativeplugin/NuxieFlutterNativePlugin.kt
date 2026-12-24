@@ -5,8 +5,10 @@ import ai.nuxie.sdk.AppActionValue
 import ai.nuxie.sdk.LogLevel
 import ai.nuxie.sdk.Nuxie
 import ai.nuxie.sdk.NuxieConfiguration
+import ai.nuxie.sdk.NuxieDeepLinkResult
 import ai.nuxie.sdk.NuxieEnvironment
 import ai.nuxie.sdk.NuxieListener
+import ai.nuxie.sdk.NuxiePreviewMode
 import ai.nuxie.sdk.billing.NuxiePurchaseDelegate
 import ai.nuxie.sdk.billing.PurchaseHandlingMode
 import ai.nuxie.sdk.billing.PurchaseResult
@@ -15,6 +17,9 @@ import ai.nuxie.sdk.billing.StoreProduct
 import ai.nuxie.sdk.features.FeatureAccess
 import ai.nuxie.sdk.features.FeatureInfo
 import ai.nuxie.sdk.features.SpendResult
+import ai.nuxie.sdk.preview.PreviewSession
+import ai.nuxie.sdk.preview.PreviewSessionException
+import ai.nuxie.sdk.preview.PreviewSessionState
 import ai.nuxie.sdk.webfunnel.WebClaimContext
 import ai.nuxie.sdk.webfunnel.WebClaimFeatureAccess
 import ai.nuxie.sdk.webfunnel.WebClaimRedemptionResult
@@ -25,6 +30,7 @@ import ai.nuxie.sdk.webfunnel.WebSessionStatus
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -158,11 +164,13 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     latestIntent = null
     cachedWebSessions.clear()
     snapshotJob?.cancel()
+    previewJob?.cancel()
     flutterApi = null
     scope.cancel()
   }
 
   private var snapshotJob: Job? = null
+  private var previewJob: Job? = null
   companion object {
     private var owner: NuxieFlutterNativePlugin? = null
     private var configurationKey: List<Any?>? = null
@@ -184,6 +192,9 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
         request.experiencesEnabled ?: true,
         request.purchaseHandlingMode,
         request.usingPurchaseController,
+        request.previewMode ?: "automatic",
+        request.previewOverlayEnabled ?: true,
+        request.previewUrlScheme,
       )
       if (configurationKey != null && configurationKey != key) {
         throw FlutterError("alreadyConfigured", "Shutdown before changing configuration", null)
@@ -197,6 +208,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
       lastRequestedDistinctId = null
       purchaseBridge.cancelPending("session_replaced")
       snapshotJob?.cancel()
+      previewJob?.cancel()
       cachedWebSessions.clear()
       Nuxie.listener = sdkListener
       val config = configuration(apiKey, request)
@@ -226,13 +238,24 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
           ) { }
         }
       }
-      PVersions(Nuxie.version, 4)
+      previewJob = scope.launch {
+        Nuxie.previewSessionState.collect { value ->
+          flutterApi?.onPreviewSessionState(
+            PPreviewSessionStateEvent(
+              session = session,
+              state = value.toPigeon(),
+            ),
+          ) { }
+        }
+      }
+      PVersions(Nuxie.version, 5)
     }.onFailure {
       if (owner === this && !Nuxie.isSetup) {
         owner = null
         currentSession = null
         if (Nuxie.listener === sdkListener) Nuxie.listener = null
         snapshotJob?.cancel()
+        previewJob?.cancel()
         purchaseBridge.cancelPending("setup_failed")
       }
     }.let(callback)
@@ -252,6 +275,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
 
   override fun shutdown(callback: (Result<Unit>) -> Unit) {
     snapshotJob?.cancel()
+    previewJob?.cancel()
     configurationKey = null
     owner = null
     currentSession = null
@@ -349,10 +373,17 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
     runCatching { Nuxie.canHandleWebClaimUrl(url, claimQueryParameter) }.let(callback)
   }
 
+  override fun canHandlePreviewUrl(
+    url: String,
+    callback: (Result<Boolean>) -> Unit,
+  ) {
+    runCatching { Nuxie.canHandlePreviewUrl(url) }.let(callback)
+  }
+
   override fun handleDeepLink(
     url: String,
     claimQueryParameter: String?,
-    callback: (Result<PWebClaimRedemptionResult?>) -> Unit,
+    callback: (Result<PDeepLinkResult?>) -> Unit,
   ) {
     val session = currentSession
     val epoch = identityEpoch
@@ -368,7 +399,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
 
   override fun handleIntent(
     claimQueryParameter: String?,
-    callback: (Result<PWebClaimRedemptionResult?>) -> Unit,
+    callback: (Result<PDeepLinkResult?>) -> Unit,
   ) {
     val session = currentSession
     val epoch = identityEpoch
@@ -381,6 +412,43 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
           emitWebClaimFailureIfCurrent(session, epoch, it)
           callback(Result.failure(mapNativeError(it)))
         }
+    }
+  }
+
+  override fun startPreviewSession(
+    token: String,
+    deviceName: String?,
+    callback: (Result<PPreviewSession>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching {
+        Nuxie.startPreviewSession(
+          bootstrapToken = token,
+          deviceName = deviceName?.trim()?.takeIf { it.isNotEmpty() },
+        ).toPigeon()
+      }.onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun resetPreviewSession(
+    resetClock: Boolean,
+    callback: (Result<PPreviewSession>) -> Unit,
+  ) {
+    scope.launch {
+      runCatching { Nuxie.resetPreviewSession(resetClock = resetClock).toPigeon() }
+        .onSuccess { callback(Result.success(it)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
+    }
+  }
+
+  override fun exitPreviewSession(callback: (Result<Unit>) -> Unit) {
+    scope.launch {
+      runCatching {
+        Nuxie.exitPreviewSession()
+        Unit
+      }.onSuccess { callback(Result.success(Unit)) }
+        .onFailure { callback(Result.failure(mapNativeError(it))) }
     }
   }
 
@@ -407,7 +475,7 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
         return@launch
       }
       runCatching {
-        Nuxie.handleDeepLink(url, claimQueryParameter)?.toPigeon()
+        Nuxie.redeemWebClaim(Uri.parse(url), claimQueryParameter)?.toPigeon()
           ?: throw WebFunnelException(
             code = "invalid_url",
             message = "URL does not carry a valid web claim token.",
@@ -728,6 +796,15 @@ class NuxieFlutterNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.Ne
       else -> LogLevel.WARN
     }
     experiencesEnabled = request.experiencesEnabled ?: true
+    previewMode = when (request.previewMode) {
+      "enabled" -> NuxiePreviewMode.ENABLED
+      "disabled" -> NuxiePreviewMode.DISABLED
+      else -> NuxiePreviewMode.AUTOMATIC
+    }
+    previewOverlayEnabled = request.previewOverlayEnabled ?: true
+    request.previewUrlScheme?.trim()?.takeIf { it.isNotEmpty() }?.let {
+      previewUrlScheme = it
+    }
     purchaseHandlingMode = if (request.purchaseHandlingMode == "observer") {
       PurchaseHandlingMode.APP_MANAGED
     } else {
@@ -784,7 +861,64 @@ private fun mapNativeError(error: Throwable): Throwable {
     error.retryAfterMillis?.let { details["retryAfterMs"] = it }
     return FlutterError(error.code, error.message, details)
   }
+  if (error is PreviewSessionException) {
+    val code = when (error) {
+      is PreviewSessionException.PreviewDisabledInBuild -> "previewDisabledInBuild"
+      is PreviewSessionException.UserCancelled -> "previewUserCancelled"
+      is PreviewSessionException.OverrideDisabled -> "previewOverrideDisabled"
+      is PreviewSessionException.DraftBuildRequired -> "draftBuildRequired"
+      is PreviewSessionException.Ended -> "previewSessionEnded"
+      is PreviewSessionException.InvalidBootstrapToken -> "invalidBootstrapToken"
+      is PreviewSessionException.NotActive -> "previewSessionNotActive"
+      is PreviewSessionException.NetworkError -> "networkError"
+    }
+    return FlutterError(code, error.message, null)
+  }
   return error
+}
+
+private fun PreviewSession.toPigeon(): PPreviewSession = PPreviewSession(
+  sessionId = sessionId,
+  targetKind = if (isDraftPreview) "draft" else "production",
+  draftId = draftId,
+  draftName = draftName,
+  draftSlug = draftSlug,
+  targetReleaseId = targetReleaseId,
+  pinMode = pinMode.wireValue,
+  buildId = buildId,
+  stateGeneration = stateGeneration.toLong(),
+  clockOffsetSecs = clockOffsetSecs,
+  expiresAtMs = expiresAtMillis,
+  initialExperienceId = initialExperienceId,
+  lastPushedExperienceId = lastPushedExperienceId,
+  pushSeq = pushSeq.toLong(),
+  deviceName = deviceName,
+  namespace = namespace,
+)
+
+private fun PreviewSessionState.toPigeon(): PPreviewSessionState = when (this) {
+  is PreviewSessionState.Inactive -> PPreviewSessionState(status = "inactive")
+  is PreviewSessionState.Active -> PPreviewSessionState(
+    status = "active",
+    session = session.toPigeon(),
+  )
+  is PreviewSessionState.Ended -> PPreviewSessionState(
+    status = "ended",
+    session = session?.toPigeon(),
+    reason = rawReason?.takeIf { it.isNotBlank() } ?: reason.wireValue,
+    message = reason.humanSummary,
+  )
+}
+
+private fun NuxieDeepLinkResult.toPigeon(): PDeepLinkResult = when (this) {
+  is NuxieDeepLinkResult.Preview -> PDeepLinkResult(
+    kind = "preview",
+    previewSession = session.toPigeon(),
+  )
+  is NuxieDeepLinkResult.WebClaim -> PDeepLinkResult(
+    kind = "webClaim",
+    webClaim = result.toPigeon(),
+  )
 }
 
 private const val MAX_WEB_JSON_DEPTH = 64

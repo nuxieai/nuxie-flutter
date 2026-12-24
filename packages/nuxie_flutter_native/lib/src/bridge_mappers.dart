@@ -21,6 +21,9 @@ PConfigureRequest toConfigureRequest({
   purchaseHandlingMode: options.billing is NativeBilling
       ? (options.billing as NativeBilling).handling.name
       : 'full',
+  previewMode: options.previewMode.name,
+  previewOverlayEnabled: options.previewOverlayEnabled,
+  previewUrlScheme: options.previewUrlScheme,
 );
 
 T requiredField<T>(T? value, String name) {
@@ -265,6 +268,108 @@ NativeWebClaimFailure fromWebClaimFailureEvent(PWebClaimFailureEvent value) =>
         isRetryable: value.isRetryable ?? false,
       ),
     );
+
+PreviewSession fromPreviewSession(PPreviewSession value) {
+  final sessionId = requiredField(value.sessionId, 'previewSession.sessionId');
+  final rawTargetKind = requiredField(
+    value.targetKind,
+    'previewSession.targetKind',
+  );
+  final targetKind = PreviewTargetKind.fromWireValue(rawTargetKind);
+  if (targetKind == null) {
+    throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown PreviewTargetKind: $rawTargetKind.',
+    );
+  }
+  final rawPinMode = requiredField(value.pinMode, 'previewSession.pinMode');
+  final pinMode = PreviewPinMode.fromWireValue(rawPinMode);
+  if (pinMode == null) {
+    throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown PreviewPinMode: $rawPinMode.',
+    );
+  }
+  final stateGeneration = requiredField(
+    value.stateGeneration,
+    'previewSession.stateGeneration',
+  );
+  final rawNamespace = value.namespace;
+  final namespace = (rawNamespace != null && rawNamespace.isNotEmpty)
+      ? rawNamespace
+      : 'ps:${sessionId}_g$stateGeneration';
+  return PreviewSession(
+    sessionId: sessionId,
+    targetKind: targetKind,
+    draftId: value.draftId,
+    draftName: value.draftName,
+    draftSlug: value.draftSlug,
+    targetReleaseId: value.targetReleaseId,
+    pinMode: pinMode,
+    buildId: value.buildId,
+    stateGeneration: stateGeneration,
+    clockOffsetSecs: requiredField(
+      value.clockOffsetSecs,
+      'previewSession.clockOffsetSecs',
+    ),
+    expiresAtMs: requiredField(value.expiresAtMs, 'previewSession.expiresAtMs'),
+    initialExperienceId: value.initialExperienceId,
+    lastPushedExperienceId: value.lastPushedExperienceId,
+    pushSeq: requiredField(value.pushSeq, 'previewSession.pushSeq'),
+    deviceName: value.deviceName,
+    namespace: namespace,
+  );
+}
+
+PreviewSessionState fromPreviewSessionState(PPreviewSessionState value) {
+  final status = requiredField(value.status, 'previewSessionState.status');
+  return switch (status) {
+    'inactive' => const PreviewSessionState.inactive(),
+    'active' => PreviewSessionState.active(
+      fromPreviewSession(
+        requiredField(value.session, 'previewSessionState.session'),
+      ),
+    ),
+    'ended' => PreviewSessionState.ended(
+      session: value.session == null
+          ? null
+          : fromPreviewSession(value.session!),
+      reason: requiredField(value.reason, 'previewSessionState.reason'),
+      message: requiredField(value.message, 'previewSessionState.message'),
+    ),
+    _ => throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown preview session state: $status.',
+    ),
+  };
+}
+
+NativePreviewSessionState fromPreviewSessionStateEvent(
+  PPreviewSessionStateEvent value,
+) => NativePreviewSessionState(
+  session: requiredField(value.session, 'session'),
+  value: fromPreviewSessionState(requiredField(value.state, 'state')),
+);
+
+NuxieDeepLinkResult fromDeepLinkResult(PDeepLinkResult value) {
+  final kind = requiredField(value.kind, 'deepLinkResult.kind');
+  return switch (kind) {
+    'preview' => NuxieDeepLinkResult.preview(
+      fromPreviewSession(
+        requiredField(value.previewSession, 'deepLinkResult.previewSession'),
+      ),
+    ),
+    'webClaim' => NuxieDeepLinkResult.webClaim(
+      fromWebClaimRedemptionResult(
+        requiredField(value.webClaim, 'deepLinkResult.webClaim'),
+      ),
+    ),
+    _ => throw NuxieException(
+      code: 'incompatibleNativeContract',
+      message: 'Unknown deep link result kind: $kind.',
+    ),
+  };
+}
 
 PWebSessionRequest toWebSessionRequest(WebSessionRequest value) =>
     PWebSessionRequest(

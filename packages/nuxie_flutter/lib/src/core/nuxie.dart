@@ -62,6 +62,8 @@ abstract interface class NuxieClient {
   Stream<NuxieStatus> get statusStream;
   NuxieVersions get versions;
   ValueListenable<NuxieFeatureSnapshot> get features;
+  ValueListenable<PreviewSessionState> get previewSession;
+  Stream<PreviewSessionState> get previewSessionStream;
   Stream<NuxieAppAction> get appActions;
   Stream<WebClaimRedemptionResult> get webClaimRedemptions;
   Stream<WebFunnelException> get webClaimFailures;
@@ -79,11 +81,18 @@ abstract interface class NuxieClient {
   Future<void> dismiss();
   Future<bool> navigate(String url);
   Future<bool> canHandleWebClaimUrl(String url, {String? claimQueryParameter});
-  Future<WebClaimRedemptionResult?> handleDeepLink(
-    String url, {
+  Future<bool> canHandlePreviewUrl(Object url);
+  Future<NuxieDeepLinkResult?> handleDeepLink(
+    Object url, {
     String? claimQueryParameter,
   });
-  Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
+  Future<NuxieDeepLinkResult?> handleIntent({String? claimQueryParameter});
+  Future<PreviewSession> startPreviewSession(
+    String token, {
+    String? deviceName,
+  });
+  Future<PreviewSession> resetPreviewSession({bool resetClock = true});
+  Future<void> exitPreviewSession();
   Future<WebClaimRedemptionResult> redeemWebClaimUrl(
     String url, {
     String? claimQueryParameter,
@@ -115,6 +124,11 @@ final class Nuxie implements NuxieClient {
   static final Nuxie instance = Nuxie._();
   NuxieFlutterPlatform? _platform;
   final _features = ValueNotifier(NuxieFeatureSnapshot.unknown());
+  final _previewSession = ValueNotifier<PreviewSessionState>(
+    const PreviewSessionState.inactive(),
+  );
+  final _previewSessionController =
+      StreamController<PreviewSessionState>.broadcast();
   final _status = ValueNotifier<NuxieStatus>(NuxieStatus.unconfigured);
   final _statusController = StreamController<NuxieStatus>.broadcast();
   final _actions = StreamController<NuxieAppAction>.broadcast();
@@ -142,6 +156,11 @@ final class Nuxie implements NuxieClient {
   @override
   ValueListenable<NuxieFeatureSnapshot> get features => _features;
   @override
+  ValueListenable<PreviewSessionState> get previewSession => _previewSession;
+  @override
+  Stream<PreviewSessionState> get previewSessionStream =>
+      _previewSessionController.stream;
+  @override
   Stream<NuxieAppAction> get appActions => _actions.stream;
   @override
   Stream<WebClaimRedemptionResult> get webClaimRedemptions => _webClaims.stream;
@@ -153,6 +172,14 @@ final class Nuxie implements NuxieClient {
     _status.value = next;
     if (!_statusController.isClosed) {
       _statusController.add(next);
+    }
+  }
+
+  void _setPreviewSession(PreviewSessionState next) {
+    if (_previewSession.value == next) return;
+    _previewSession.value = next;
+    if (!_previewSessionController.isClosed) {
+      _previewSessionController.add(next);
     }
   }
 
@@ -318,6 +345,10 @@ final class Nuxie implements NuxieClient {
           _identityGeneration = packet.identityGeneration;
           _features.value = packet.value;
         }, onError: _featuresError),
+        platform.previewSessionStates.listen((packet) {
+          if (packet.session != _session) return;
+          _setPreviewSession(packet.value);
+        }, onError: _previewSessionController.addError),
         platform.appActions.listen(_actions.add, onError: _actions.addError),
         platform.webClaimRedemptions.listen((packet) {
           if (!_configured ||
@@ -356,10 +387,10 @@ final class Nuxie implements NuxieClient {
         ),
       );
       nativeConfigured = true;
-      if (_versions.contract != 4) {
+      if (_versions.contract != 5) {
         throw const NuxieException(
           code: 'incompatibleNativeContract',
-          message: 'Native bridge version must be 4.',
+          message: 'Native bridge version must be 5.',
         );
       }
       _configured = true;
@@ -575,28 +606,89 @@ final class Nuxie implements NuxieClient {
   }
 
   @override
-  Future<WebClaimRedemptionResult?> handleDeepLink(
-    String url, {
-    String? claimQueryParameter,
-  }) => _call(
-    (p) => p.handleDeepLink(
-      _name(url),
-      claimQueryParameter: claimQueryParameter == null
-          ? null
-          : _name(claimQueryParameter),
-    ),
-  );
+  Future<bool> canHandlePreviewUrl(Object url) async {
+    final normalized = _uriOrUrlString(url, 'url').trim();
+    if (normalized.isEmpty) return false;
+    if (!NuxieFlutterPlatform.isRegistered) {
+      if (kIsWeb ||
+          ![
+            TargetPlatform.iOS,
+            TargetPlatform.android,
+          ].contains(defaultTargetPlatform)) {
+        return false;
+      }
+      registerNuxieFlutterNative();
+    }
+    return _translate(
+      () => NuxieFlutterPlatform.instance.canHandlePreviewUrl(normalized),
+    );
+  }
 
   @override
-  Future<WebClaimRedemptionResult?> handleIntent({
+  Future<NuxieDeepLinkResult?> handleDeepLink(
+    Object url, {
     String? claimQueryParameter,
-  }) => _call(
-    (p) => p.handleIntent(
-      claimQueryParameter: claimQueryParameter == null
-          ? null
-          : _name(claimQueryParameter),
-    ),
-  );
+  }) async {
+    final normalized = _name(_uriOrUrlString(url, 'url'));
+    final param = claimQueryParameter == null
+        ? null
+        : _name(claimQueryParameter);
+    final result = await _call(
+      (p) => p.handleDeepLink(normalized, claimQueryParameter: param),
+    );
+    if (result is PreviewDeepLinkResult) {
+      _setPreviewSession(PreviewSessionState.active(result.session));
+    }
+    return result;
+  }
+
+  @override
+  Future<NuxieDeepLinkResult?> handleIntent({
+    String? claimQueryParameter,
+  }) async {
+    final param = claimQueryParameter == null
+        ? null
+        : _name(claimQueryParameter);
+    final result = await _call(
+      (p) => p.handleIntent(claimQueryParameter: param),
+    );
+    if (result is PreviewDeepLinkResult) {
+      _setPreviewSession(PreviewSessionState.active(result.session));
+    }
+    return result;
+  }
+
+  @override
+  Future<PreviewSession> startPreviewSession(
+    String token, {
+    String? deviceName,
+  }) async {
+    final normalizedToken = _name(token);
+    final normalizedDeviceName = deviceName == null ? null : _name(deviceName);
+    final session = await _call(
+      (p) => p.startPreviewSession(
+        normalizedToken,
+        deviceName: normalizedDeviceName,
+      ),
+    );
+    _setPreviewSession(PreviewSessionState.active(session));
+    return session;
+  }
+
+  @override
+  Future<PreviewSession> resetPreviewSession({bool resetClock = true}) async {
+    final session = await _call(
+      (p) => p.resetPreviewSession(resetClock: resetClock),
+    );
+    _setPreviewSession(PreviewSessionState.active(session));
+    return session;
+  }
+
+  @override
+  Future<void> exitPreviewSession() async {
+    await _call((p) => p.exitPreviewSession());
+    _setPreviewSession(const PreviewSessionState.inactive());
+  }
 
   @override
   Future<WebClaimRedemptionResult> redeemWebClaimUrl(
@@ -697,7 +789,14 @@ final class Nuxie implements NuxieClient {
     }
     _subscriptions.clear();
     _features.value = NuxieFeatureSnapshot.unknown();
+    _setPreviewSession(const PreviewSessionState.inactive());
   }
+}
+
+String _uriOrUrlString(Object value, String name) {
+  if (value is Uri) return value.toString();
+  if (value is String) return value;
+  throw ArgumentError.value(value, name, 'Must be a Uri or String');
 }
 
 String _name(String value) {
