@@ -6,6 +6,10 @@ enum NuxieLogLevel { verbose, debug, info, warning, error, none }
 
 enum PurchaseHandlingMode { full, observer }
 
+/// Controls when the native SDK permits Host-App `PreviewSession` links and
+/// persisted preview session restoration.
+enum NuxiePreviewMode { automatic, enabled, disabled }
+
 final class NuxieApiKeys {
   const NuxieApiKeys({required this.ios, required this.android});
   final String ios;
@@ -37,12 +41,18 @@ final class NuxieConfiguration {
     this.environment = NuxieEnvironment.production,
     this.logLevel = NuxieLogLevel.warning,
     this.experiencesEnabled = true,
+    this.previewMode = NuxiePreviewMode.automatic,
+    this.previewOverlayEnabled = true,
+    this.previewUrlScheme,
     this.billing = const NuxieBilling.native(),
   });
   final NuxieApiKeys apiKeys;
   final NuxieEnvironment environment;
   final NuxieLogLevel logLevel;
   final bool experiencesEnabled;
+  final NuxiePreviewMode previewMode;
+  final bool previewOverlayEnabled;
+  final String? previewUrlScheme;
   final NuxieBilling billing;
 
   bool equivalentTo(NuxieConfiguration other) =>
@@ -51,6 +61,9 @@ final class NuxieConfiguration {
       environment == other.environment &&
       logLevel == other.logLevel &&
       experiencesEnabled == other.experiencesEnabled &&
+      previewMode == other.previewMode &&
+      previewOverlayEnabled == other.previewOverlayEnabled &&
+      previewUrlScheme == other.previewUrlScheme &&
       switch ((billing, other.billing)) {
         (NativeBilling a, NativeBilling b) => a.handling == b.handling,
         (ExternalBilling a, ExternalBilling b) => identical(

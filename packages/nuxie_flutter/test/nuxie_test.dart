@@ -13,6 +13,9 @@ class FakePlatform extends NuxieFlutterPlatform {
   final snapshots = StreamController<NativeFeatureSnapshot>.broadcast(
     sync: true,
   );
+  final previewStates = StreamController<NativePreviewSessionState>.broadcast(
+    sync: true,
+  );
   final actions = StreamController<NuxieAppAction>.broadcast(sync: true);
   final webClaims = StreamController<NativeWebClaimRedemption>.broadcast(
     sync: true,
@@ -27,7 +30,7 @@ class FakePlatform extends NuxieFlutterPlatform {
   final completion = Completer<void>();
   int setupCount = 0;
   int shutdownCount = 0;
-  int contract = 4;
+  int contract = 5;
   String session = '';
   PurchaseResult? purchaseResult;
   bool failSetup = false;
@@ -36,6 +39,9 @@ class FakePlatform extends NuxieFlutterPlatform {
 
   @override
   Stream<NativeFeatureSnapshot> get featureSnapshots => snapshots.stream;
+  @override
+  Stream<NativePreviewSessionState> get previewSessionStates =>
+      previewStates.stream;
   @override
   Stream<NuxieAppAction> get appActions => actions.stream;
   @override
@@ -134,39 +140,94 @@ class FakePlatform extends NuxieFlutterPlatform {
     return url.contains('/r/') || url.contains('claim=');
   }
 
+  PreviewSession _samplePreviewSession({
+    int stateGeneration = 1,
+    int clockOffsetSecs = 0,
+    String? deviceName = 'iPhone 16 Pro',
+  }) => PreviewSession(
+    sessionId: 'ps_123',
+    targetKind: PreviewTargetKind.draft,
+    draftId: 'draft_1',
+    draftName: 'Onboarding Refresh',
+    draftSlug: 'onboarding-refresh',
+    pinMode: PreviewPinMode.followHead,
+    buildId: 'build_1',
+    stateGeneration: stateGeneration,
+    clockOffsetSecs: clockOffsetSecs,
+    expiresAtMs: 1800003600000,
+    initialExperienceId: 'exp_welcome',
+    pushSeq: 0,
+    deviceName: deviceName,
+    namespace: 'ps:ps_123_g$stateGeneration',
+  );
+
   @override
-  Future<WebClaimRedemptionResult?> handleDeepLink(
+  Future<bool> canHandlePreviewUrl(String url) async {
+    commands.add('canHandlePreviewUrl:$url');
+    return url.contains('nuxie-preview') || url.contains('nuxie_preview_token=');
+  }
+
+  @override
+  Future<NuxieDeepLinkResult?> handleDeepLink(
     String url, {
     String? claimQueryParameter,
   }) async {
     commands.add('handleDeepLink:$url/${claimQueryParameter ?? ''}');
+    if (url.contains('nuxie-preview') || url.contains('nuxie_preview_token=')) {
+      return NuxieDeepLinkResult.preview(_samplePreviewSession());
+    }
     if (!url.contains('/r/')) return null;
-    return WebClaimRedemptionResult(
-      status: 'redeemed',
-      outcome: 'folded_web_person',
-      kind: 'web_claim',
-      personId: 'person_1',
-      verifiedEmail: 'alice@example.com',
-      stripeCustomerId: 'cus_123',
-      entitlements: const {'pro': true},
-      features: const {
-        'pro': WebClaimFeatureAccess(active: true, unlimited: true),
-      },
-      webContext: WebClaimContext(
-        experienceId: 'exp_1',
-        productId: 'prod_yearly',
-        quizAnswers: const {'goal': 'focus', 'streak': 7},
-        attribution: const {'utm_source': 'meta'},
+    return NuxieDeepLinkResult.webClaim(
+      WebClaimRedemptionResult(
+        status: 'redeemed',
+        outcome: 'folded_web_person',
+        kind: 'web_claim',
+        personId: 'person_1',
+        verifiedEmail: 'alice@example.com',
+        stripeCustomerId: 'cus_123',
+        entitlements: const {'pro': true},
+        features: const {
+          'pro': WebClaimFeatureAccess(active: true, unlimited: true),
+        },
+        webContext: WebClaimContext(
+          experienceId: 'exp_1',
+          productId: 'prod_yearly',
+          quizAnswers: const {'goal': 'focus', 'streak': 7},
+          attribution: const {'utm_source': 'meta'},
+        ),
       ),
     );
   }
 
   @override
-  Future<WebClaimRedemptionResult?> handleIntent({
+  Future<NuxieDeepLinkResult?> handleIntent({
     String? claimQueryParameter,
   }) async {
     commands.add('handleIntent:${claimQueryParameter ?? ''}');
     return null;
+  }
+
+  @override
+  Future<PreviewSession> startPreviewSession(
+    String token, {
+    String? deviceName,
+  }) async {
+    commands.add('startPreviewSession:$token/${deviceName ?? ''}');
+    return _samplePreviewSession(deviceName: deviceName ?? 'iPhone 16 Pro');
+  }
+
+  @override
+  Future<PreviewSession> resetPreviewSession({bool resetClock = true}) async {
+    commands.add('resetPreviewSession:$resetClock');
+    return _samplePreviewSession(
+      stateGeneration: 2,
+      clockOffsetSecs: resetClock ? 0 : 86400,
+    );
+  }
+
+  @override
+  Future<void> exitPreviewSession() async {
+    commands.add('exitPreviewSession');
   }
 
   @override
@@ -378,7 +439,7 @@ void main() {
     );
     expect(client.isConfigured, isFalse);
     expect(platform.shutdownCount, 1);
-    platform.contract = 4;
+    platform.contract = 5;
     await client.configure(configuration);
     expect(client.isConfigured, isTrue);
   });
@@ -504,9 +565,11 @@ void main() {
 
     expect(await client.handleDeepLink('https://demo.nuxie.app/home'), isNull);
     final redeemed = await client.handleDeepLink('https://demo.nuxie.app/r/tok_abc');
-    expect(redeemed?.status, 'redeemed');
-    expect(redeemed?.isWebSessionReturn, isFalse);
-    expect(redeemed?.webContext?.quizAnswers['goal'], 'focus');
+    expect(redeemed, isA<WebClaimDeepLinkResult>());
+    final claim = (redeemed as WebClaimDeepLinkResult).webClaim;
+    expect(claim.status, 'redeemed');
+    expect(claim.isWebSessionReturn, isFalse);
+    expect(claim.webContext?.quizAnswers['goal'], 'focus');
 
     expect(await client.handleIntent(claimQueryParameter: 'claim'), isNull);
 
@@ -630,6 +693,92 @@ void main() {
         isA<WebFunnelException>()
             .having((e) => e.code, 'code', 'invalid_url'),
       ),
+    );
+  });
+
+  test('supports Host-App QR preview sessions, Uri app_links stream, and session-fenced previewSessionStream', () async {
+    expect(
+      await client.canHandlePreviewUrl(
+        Uri.parse('https://acme.nuxie.app/nuxie-preview/plat_1#token=bs_123'),
+      ),
+      isTrue,
+    );
+    expect(await client.canHandlePreviewUrl('   '), isFalse);
+
+    await client.configure(configuration);
+    expect(client.previewSession.value, const PreviewSessionState.inactive());
+
+    final states = <PreviewSessionState>[];
+    final sub = client.previewSessionStream.listen(states.add);
+    addTearDown(sub.cancel);
+
+    // Proves 1-line app_links integration compiles and dispatches Uri directly:
+    final uriLinks = StreamController<Uri>();
+    final linkSub = uriLinks.stream.listen(client.handleDeepLink);
+    addTearDown(() async {
+      await linkSub.cancel();
+      await uriLinks.close();
+    });
+    uriLinks.add(Uri.parse('stillwater://nuxie-preview?token=bs_app_links'));
+    await Future<void>.delayed(Duration.zero);
+    expect(client.previewSession.value, isA<PreviewSessionActive>());
+    expect(
+      platform.commands,
+      contains('handleDeepLink:stillwater://nuxie-preview?token=bs_app_links/'),
+    );
+
+    final resetSession = await client.resetPreviewSession(resetClock: false);
+    expect(resetSession.stateGeneration, 2);
+    expect(resetSession.clockOffsetSecs, 86400);
+
+    final started = await client.startPreviewSession(
+      'bs_manual',
+      deviceName: 'QA Phone',
+    );
+    expect(started.deviceName, 'QA Phone');
+
+    // Stale native session event is ignored; current session ended event is delivered.
+    platform.previewStates.add(
+      const NativePreviewSessionState(
+        session: 'stale-session',
+        value: PreviewSessionState.ended(
+          reason: 'revoked',
+          message: 'Stale',
+        ),
+      ),
+    );
+    expect(client.previewSession.value, isA<PreviewSessionActive>());
+
+    platform.previewStates.add(
+      NativePreviewSessionState(
+        session: platform.session,
+        value: PreviewSessionState.ended(
+          session: started,
+          reason: 'draft_published',
+          message: 'The previewed Draft has been published.',
+        ),
+      ),
+    );
+    expect(client.previewSession.value, isA<PreviewSessionEnded>());
+    expect(
+      (client.previewSession.value as PreviewSessionEnded).reason,
+      'draft_published',
+    );
+
+    await client.exitPreviewSession();
+    expect(client.previewSession.value, const PreviewSessionState.inactive());
+
+    await Future<void>.delayed(Duration.zero);
+    expect(states.length, 5);
+    expect(states.last, const PreviewSessionState.inactive());
+
+    await expectLater(
+      () => client.startPreviewSession('   '),
+      throwsArgumentError,
+    );
+    await expectLater(
+      () => client.handleDeepLink(123),
+      throwsArgumentError,
     );
   });
 }

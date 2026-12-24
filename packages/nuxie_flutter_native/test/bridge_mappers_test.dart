@@ -16,6 +16,9 @@ void main() {
           environment: NuxieEnvironment.development,
           logLevel: NuxieLogLevel.verbose,
           experiencesEnabled: false,
+          previewMode: NuxiePreviewMode.enabled,
+          previewOverlayEnabled: false,
+          previewUrlScheme: 'stillwater',
           billing: NuxieBilling.native(handling: PurchaseHandlingMode.observer),
         ),
       );
@@ -26,6 +29,9 @@ void main() {
       expect(request.environment, 'development');
       expect(request.logLevel, 'verbose');
       expect(request.experiencesEnabled, isFalse);
+      expect(request.previewMode, 'enabled');
+      expect(request.previewOverlayEnabled, isFalse);
+      expect(request.previewUrlScheme, 'stillwater');
       expect(request.purchaseHandlingMode, 'observer');
     });
 
@@ -259,6 +265,76 @@ void main() {
       expect(failure.error.manageUrl, 'https://demo.nuxie.app/manage');
       expect(failure.error.retryAfterMs, 3000);
       expect(failure.error.isRetryable, isFalse);
+    });
+
+    test('PreviewSession, PreviewSessionState, and DeepLinkResult mappers round-trip', () {
+      final rawSession = PPreviewSession(
+        sessionId: 'ps_123',
+        targetKind: 'draft',
+        draftId: 'draft_1',
+        draftName: 'Onboarding Refresh',
+        draftSlug: 'onboarding-refresh',
+        targetReleaseId: null,
+        pinMode: 'follow_head',
+        buildId: 'build_1',
+        stateGeneration: 2,
+        clockOffsetSecs: 3600,
+        expiresAtMs: 1800003600000,
+        initialExperienceId: 'exp_welcome',
+        lastPushedExperienceId: 'exp_paywall',
+        pushSeq: 3,
+        deviceName: 'Pixel 9',
+        namespace: 'ps:ps_123_g2',
+      );
+
+      final session = fromPreviewSession(rawSession);
+      expect(session.sessionId, 'ps_123');
+      expect(session.isDraftPreview, isTrue);
+      expect(session.isProductionPreview, isFalse);
+      expect(session.pinMode, PreviewPinMode.followHead);
+      expect(session.stateGeneration, 2);
+      expect(session.clockOffsetSecs, 3600);
+      expect(session.pushSeq, 3);
+      expect(session.namespace, 'ps:ps_123_g2');
+
+      final activeEvent = fromPreviewSessionStateEvent(
+        PPreviewSessionStateEvent(
+          session: 'sess_1',
+          state: PPreviewSessionState(status: 'active', session: rawSession),
+        ),
+      );
+      expect(activeEvent.session, 'sess_1');
+      expect(activeEvent.value, isA<PreviewSessionActive>());
+      expect(activeEvent.value.session, session);
+
+      final ended = fromPreviewSessionState(
+        PPreviewSessionState(
+          status: 'ended',
+          session: rawSession,
+          reason: 'draft_published',
+          message: 'The previewed Draft has been published.',
+        ),
+      );
+      expect(ended, isA<PreviewSessionEnded>());
+      expect((ended as PreviewSessionEnded).reason, 'draft_published');
+
+      final previewLink = fromDeepLinkResult(
+        PDeepLinkResult(kind: 'preview', previewSession: rawSession),
+      );
+      expect(previewLink, PreviewDeepLinkResult(session));
+
+      final webClaimLink = fromDeepLinkResult(
+        PDeepLinkResult(
+          kind: 'webClaim',
+          webClaim: PWebClaimRedemptionResult(
+            status: 'redeemed',
+            outcome: 'same_person',
+            kind: 'web_claim',
+          ),
+        ),
+      );
+      expect(webClaimLink, isA<WebClaimDeepLinkResult>());
+      expect((webClaimLink as WebClaimDeepLinkResult).webClaim.status, 'redeemed');
     });
   });
 }

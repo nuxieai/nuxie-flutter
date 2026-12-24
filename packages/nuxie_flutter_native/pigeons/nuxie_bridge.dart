@@ -22,6 +22,9 @@ class PConfigureRequest {
   String? logLevel;
   bool? experiencesEnabled;
   String? purchaseHandlingMode;
+  String? previewMode;
+  bool? previewOverlayEnabled;
+  String? previewUrlScheme;
 }
 
 class PFeatureAccess {
@@ -190,6 +193,43 @@ class PWebSessionStatus {
   int? expiresAtMs;
 }
 
+class PPreviewSession {
+  String? sessionId;
+  String? targetKind;
+  String? draftId;
+  String? draftName;
+  String? draftSlug;
+  String? targetReleaseId;
+  String? pinMode;
+  String? buildId;
+  int? stateGeneration;
+  int? clockOffsetSecs;
+  int? expiresAtMs;
+  String? initialExperienceId;
+  String? lastPushedExperienceId;
+  int? pushSeq;
+  String? deviceName;
+  String? namespace;
+}
+
+class PPreviewSessionState {
+  String? status;
+  PPreviewSession? session;
+  String? reason;
+  String? message;
+}
+
+class PPreviewSessionStateEvent {
+  String? session;
+  PPreviewSessionState? state;
+}
+
+class PDeepLinkResult {
+  String? kind;
+  PPreviewSession? previewSession;
+  PWebClaimRedemptionResult? webClaim;
+}
+
 @HostApi()
 abstract class PNuxieHostApi {
   @async
@@ -232,13 +272,25 @@ abstract class PNuxieHostApi {
   bool canHandleWebClaimUrl(String url, String? claimQueryParameter);
 
   @async
-  PWebClaimRedemptionResult? handleDeepLink(
+  bool canHandlePreviewUrl(String url);
+
+  @async
+  PDeepLinkResult? handleDeepLink(
     String url,
     String? claimQueryParameter,
   );
 
   @async
-  PWebClaimRedemptionResult? handleIntent(String? claimQueryParameter);
+  PDeepLinkResult? handleIntent(String? claimQueryParameter);
+
+  @async
+  PPreviewSession startPreviewSession(String token, String? deviceName);
+
+  @async
+  PPreviewSession resetPreviewSession(bool resetClock);
+
+  @async
+  void exitPreviewSession();
 
   @async
   PWebClaimRedemptionResult redeemWebClaimUrl(
@@ -318,6 +370,8 @@ abstract class PNuxieHostApi {
 @FlutterApi()
 abstract class PNuxieFlutterApi {
   void onFeatureSnapshot(PFeatureSnapshot snapshot);
+
+  void onPreviewSessionState(PPreviewSessionStateEvent event);
 
   void onAppAction(PAppAction action);
 

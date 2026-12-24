@@ -67,7 +67,7 @@ class _FakeDxPlatform extends NuxieFlutterPlatform {
     return NuxieVersions(
       wrapper: wrapperVersion,
       native: '0.14.0',
-      contract: 4,
+      contract: 5,
     );
   }
 
@@ -492,7 +492,7 @@ void main() {
       final readyDiag = await client.diagnose();
       expect(readyDiag.sdkVersion, '0.14.0');
       expect(readyDiag.nativeVersion, '0.14.0');
-      expect(readyDiag.contractVersion, 4);
+      expect(readyDiag.contractVersion, 5);
       expect(readyDiag.status, NuxieStatus.configured);
       expect(readyDiag.configured, isTrue);
       expect(readyDiag.featureState, FeatureState.ready);

@@ -4,6 +4,7 @@ import '../models/feature_models.dart';
 import '../models/journey_models.dart';
 import '../models/nux_models.dart';
 import '../models/nuxie_configuration.dart';
+import '../models/preview_models.dart';
 import '../models/purchase_models.dart';
 import '../models/web_funnel_models.dart';
 
@@ -24,6 +25,8 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   }
 
   Stream<NativeFeatureSnapshot> get featureSnapshots;
+  Stream<NativePreviewSessionState> get previewSessionStates =>
+      const Stream.empty();
   Stream<NuxieAppAction> get appActions;
   Stream<NativeWebClaimRedemption> get webClaimRedemptions;
   Stream<NativeWebClaimFailure> get webClaimFailures => const Stream.empty();
@@ -58,11 +61,18 @@ abstract class NuxieFlutterPlatform extends PlatformInterface {
   Future<bool> navigate(String url);
 
   Future<bool> canHandleWebClaimUrl(String url, {String? claimQueryParameter});
-  Future<WebClaimRedemptionResult?> handleDeepLink(
+  Future<bool> canHandlePreviewUrl(String url);
+  Future<NuxieDeepLinkResult?> handleDeepLink(
     String url, {
     String? claimQueryParameter,
   });
-  Future<WebClaimRedemptionResult?> handleIntent({String? claimQueryParameter});
+  Future<NuxieDeepLinkResult?> handleIntent({String? claimQueryParameter});
+  Future<PreviewSession> startPreviewSession(
+    String token, {
+    String? deviceName,
+  });
+  Future<PreviewSession> resetPreviewSession({bool resetClock = true});
+  Future<void> exitPreviewSession();
   Future<WebClaimRedemptionResult> redeemWebClaimUrl(
     String url, {
     String? claimQueryParameter,

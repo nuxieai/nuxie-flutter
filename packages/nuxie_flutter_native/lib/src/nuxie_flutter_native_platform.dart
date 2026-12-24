@@ -26,6 +26,8 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   final PNuxieHostApi _hostApi;
   final StreamController<NativeFeatureSnapshot> _featureSnapshots =
       StreamController<NativeFeatureSnapshot>.broadcast();
+  final StreamController<NativePreviewSessionState> _previewStates =
+      StreamController<NativePreviewSessionState>.broadcast();
   final StreamController<NuxieAppAction> _appActions =
       StreamController<NuxieAppAction>.broadcast();
   final StreamController<NativeWebClaimRedemption> _webClaims =
@@ -48,6 +50,7 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   late final _NuxieFlutterCallbacks _callbacks = _NuxieFlutterCallbacks(
     onFeatureSnapshotCallback: _featureSnapshots.add,
     onFeatureError: _featureSnapshots.addError,
+    onPreviewSessionStateCallback: _previewStates.add,
     onAppActionCallback: _appActions.add,
     onWebClaimRedeemedCallback: _webClaims.add,
     onWebClaimFailedCallback: _webClaimFailures.add,
@@ -62,6 +65,10 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   @override
   Stream<NativeFeatureSnapshot> get featureSnapshots =>
       _featureSnapshots.stream;
+
+  @override
+  Stream<NativePreviewSessionState> get previewSessionStates =>
+      _previewStates.stream;
 
   @override
   Stream<NuxieAppAction> get appActions => _appActions.stream;
@@ -162,21 +169,40 @@ class NuxieFlutterNativePlatformImpl extends NuxieFlutterPlatform {
   }) => _hostApi.canHandleWebClaimUrl(url, claimQueryParameter);
 
   @override
-  Future<WebClaimRedemptionResult?> handleDeepLink(
+  Future<bool> canHandlePreviewUrl(String url) =>
+      _hostApi.canHandlePreviewUrl(url);
+
+  @override
+  Future<NuxieDeepLinkResult?> handleDeepLink(
     String url, {
     String? claimQueryParameter,
   }) async {
     final result = await _hostApi.handleDeepLink(url, claimQueryParameter);
-    return result == null ? null : fromWebClaimRedemptionResult(result);
+    return result == null ? null : fromDeepLinkResult(result);
   }
 
   @override
-  Future<WebClaimRedemptionResult?> handleIntent({
+  Future<NuxieDeepLinkResult?> handleIntent({
     String? claimQueryParameter,
   }) async {
     final result = await _hostApi.handleIntent(claimQueryParameter);
-    return result == null ? null : fromWebClaimRedemptionResult(result);
+    return result == null ? null : fromDeepLinkResult(result);
   }
+
+  @override
+  Future<PreviewSession> startPreviewSession(
+    String token, {
+    String? deviceName,
+  }) async => fromPreviewSession(
+    await _hostApi.startPreviewSession(token, deviceName),
+  );
+
+  @override
+  Future<PreviewSession> resetPreviewSession({bool resetClock = true}) async =>
+      fromPreviewSession(await _hostApi.resetPreviewSession(resetClock));
+
+  @override
+  Future<void> exitPreviewSession() => _hostApi.exitPreviewSession();
 
   @override
   Future<WebClaimRedemptionResult> redeemWebClaimUrl(
@@ -350,6 +376,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
   _NuxieFlutterCallbacks({
     required this.onFeatureSnapshotCallback,
     required this.onFeatureError,
+    required this.onPreviewSessionStateCallback,
     required this.onAppActionCallback,
     required this.onWebClaimRedeemedCallback,
     required this.onWebClaimFailedCallback,
@@ -363,6 +390,7 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
 
   final void Function(NativeFeatureSnapshot) onFeatureSnapshotCallback;
   final void Function(Object, StackTrace) onFeatureError;
+  final void Function(NativePreviewSessionState) onPreviewSessionStateCallback;
   final void Function(NuxieAppAction) onAppActionCallback;
   final void Function(NativeWebClaimRedemption) onWebClaimRedeemedCallback;
   final void Function(NativeWebClaimFailure) onWebClaimFailedCallback;
@@ -380,6 +408,11 @@ class _NuxieFlutterCallbacks extends PNuxieFlutterApi {
     } catch (error, stack) {
       onFeatureError(error, stack);
     }
+  }
+
+  @override
+  void onPreviewSessionState(PPreviewSessionStateEvent event) {
+    onPreviewSessionStateCallback(fromPreviewSessionStateEvent(event));
   }
 
   @override
