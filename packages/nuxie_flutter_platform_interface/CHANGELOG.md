@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.15.0]
+
+- Bump to `0.15.0` for the `0.15.0` Nuxie Flutter SDK release and add Host-App QR preview models (`PreviewSession`, `PreviewSessionState`, `NuxiePreviewMode`, `NuxieDeepLinkResult`) and platform interface methods.
+
 ## [0.14.0]
 
 - Bump to `0.14.0` for the `0.14.0` Nuxie Flutter SDK release.

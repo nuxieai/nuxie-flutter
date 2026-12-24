@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.15.0]
+
+- Bump to `0.15.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.15.0`, and pin `nuxie-ios` `0.15.0` (`e66aa593a13e`) and `nuxie-android` `0.15.0` (`e8edf8b787b6`), keeping `nux` `0.17.0` (`nux-apple-v0.17.0` / `nux-android-v0.17.0`, C-API ABI v5, strict `PRMP` v36).
+- Add Pigeon/Swift/Kotlin Host-App QR preview bridge and unified deep-link routing (bridge contract v5), preview transition fencing, and offline Production feature snapshot preservation/restoration on preview exit across iOS and Android.
+- Adopt native `0.15.0` updates retiring `NuxieRuntimeMode.staging` / `pk_draft` and adding Android API 23–25 dialog navigation bar scrim handling.
+
 ## [0.14.0]
 
 - Bump to `0.14.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.14.0`, and pin `nuxie-ios` `0.14.0` (`12540acde662`) and `nuxie-android` `0.14.0` (`820f6f6f3c68`).

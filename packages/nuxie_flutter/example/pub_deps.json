@@ -3,7 +3,7 @@
   "packages": [
     {
       "name": "nuxie_flutter_example",
-      "version": "0.14.0+1",
+      "version": "0.15.0+1",
       "kind": "root",
       "source": "root",
       "dependencies": [
@@ -531,7 +531,7 @@
     },
     {
       "name": "nuxie_flutter",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "kind": "direct",
       "source": "path",
       "dependencies": [
@@ -547,7 +547,7 @@
     },
     {
       "name": "nuxie_flutter_native",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "kind": "transitive",
       "source": "path",
       "dependencies": [
@@ -563,7 +563,7 @@
     },
     {
       "name": "nuxie_flutter_platform_interface",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "kind": "transitive",
       "source": "path",
       "dependencies": [

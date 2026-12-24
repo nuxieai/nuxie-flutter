@@ -1,6 +1,6 @@
 name: nuxie_flutter_bloc
 description: Optional Bloc adapters for nuxie_flutter.
-version: 0.14.0
+version: 0.15.0
 repository: https://github.com/nuxieai/nuxie-flutter/tree/main/packages/nuxie_flutter_bloc
 
 environment:
@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   bloc: ^9.0.0
-  nuxie_flutter: ^0.14.0
+  nuxie_flutter: ^0.15.0
 
 dev_dependencies:
   flutter_test:

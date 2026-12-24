@@ -147,7 +147,7 @@ final class Nuxie implements NuxieClient {
   final List<({String url, String? claimQueryParameter})> _pendingDeepLinks = [];
   ({bool queued, String? claimQueryParameter})? _pendingIntent;
   Object? _lastError;
-  NuxieVersions _versions = const NuxieVersions(wrapper: '0.14.0');
+  NuxieVersions _versions = const NuxieVersions(wrapper: '0.15.0');
   @override
   bool get isConfigured => _configured;
   @override
@@ -394,7 +394,7 @@ final class Nuxie implements NuxieClient {
           apiKey: apiKey,
           options: configuration,
           usingPurchaseController: configuration.billing is ExternalBilling,
-          wrapperVersion: '0.14.0',
+          wrapperVersion: '0.15.0',
           session: session,
         ),
       );
@@ -886,7 +886,7 @@ final class Nuxie implements NuxieClient {
       _pendingIntent = null;
       await _unbind();
       _configuration = null;
-      _versions = const NuxieVersions(wrapper: '0.14.0');
+      _versions = const NuxieVersions(wrapper: '0.15.0');
       _lastError = null;
       _stopping = null;
       _setStatus(NuxieStatus.unconfigured);
