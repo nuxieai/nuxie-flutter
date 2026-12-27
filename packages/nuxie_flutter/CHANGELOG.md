@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.0]
+
+- Bump to `0.16.0` alongside `nuxie_flutter_platform_interface` `^0.16.0` and `nuxie_flutter_native` `^0.16.0`, targeting `nuxie-ios` `0.16.0` and `nuxie-android` `0.16.0` (`nux` `0.18.0`, strict `PRMP` v37 / wire v7 standalone bundle floor).
+- Inherit native `0.16.0` runtime updates including preview live-swap fixes, custom data and signed customer identity proof runtime support, and CI/build improvements.
+
 ## [0.15.0]
 
 - Bump to `0.15.0` alongside `nuxie_flutter_platform_interface` `^0.15.0` and `nuxie_flutter_native` `^0.15.0`, targeting `nuxie-ios` `0.15.0` and `nuxie-android` `0.15.0` (`nux` `0.17.0`, C-API ABI v5, strict `PRMP` v36 standalone bundle format).
