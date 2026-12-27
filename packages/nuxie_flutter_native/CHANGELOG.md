@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.0]
+
+- Bump to `0.16.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.16.0`, and pin `nuxie-ios` `0.16.0` (`2f59535ac2a6`) and `nuxie-android` `0.16.0` (`69c6ac7827a9`), advancing the embedded runtime to `nux` `0.18.0` (`nux-apple-v0.18.0` / `nux-android-v0.18.0`, strict `PRMP` v37 / wire v7 standalone bundle floor).
+- Adopt native `0.15.1` / `0.16.0` runtime updates across iOS and Android: preview `Show` sync-ordering and live-swap teardown fixes, SDK custom data and signed customer identity proof runtime support, Scene3d/Luau audio routing, and `NuxMachine` component artboard and transition improvements.
+
 ## [0.15.0]
 
 - Bump to `0.15.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.15.0`, and pin `nuxie-ios` `0.15.0` (`e66aa593a13e`) and `nuxie-android` `0.15.0` (`e8edf8b787b6`), keeping `nux` `0.17.0` (`nux-apple-v0.17.0` / `nux-android-v0.17.0`, C-API ABI v5, strict `PRMP` v36).

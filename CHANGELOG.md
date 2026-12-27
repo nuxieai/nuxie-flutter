@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0]
+
+- Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.16.0` (bridge contract v5) and pin `nuxie-ios` `0.16.0` (`2f59535ac2a6`) and `nuxie-android` `0.16.0` (`69c6ac7827a9`).
+- Adopt the `nux` `0.18.0` embedded runtime (`nux-apple-v0.18.0` / `nux-android-v0.18.0`) and native SDK `0.16.0` updates across iOS and Android:
+  - **Breaking standalone bundle format change (`PRMP` v36 -> v37, wire v7 floor):** standalone `.nux` bundles built for `0.15.x` (`planFormat: 36`) or earlier pre-v37 formats are rejected by native manifest and binary-header validation. Rebuild standalone bundles with a `PRMP` v37-compatible `nux` compiler (`0.18.0+`), re-sign signed bundles, and increment the bundle `version` when anti-rollback protection is enabled.
+  - Brings in native `0.15.1` / `0.16.0` preview live-swap fixes (deferring `Show` push commands until post-change sync publishes the updated Draft catalog, keeping the open preview visible until replacement download completes, and serializing modal teardown before presenting the replacement).
+  - Brings in native runtime support for SDK custom data (`sdk_public_read`, live `GET /v1/custom-data`) and in-memory signed customer identity proofs (`X-Nuxie-Identity-Proof`), alongside Scene3d/Luau audio routing and `NuxMachine` component artboard materialization and transition improvements.
+- CI and build tooling improvements: reuse validated native SDK bundles across protected CI and release jobs on the same agent, use the Bazel repository cache for digest-pinned `rules_flutter`, and restrict Flutter SDK precaching to supported platform artifacts.
+
 ## [0.15.0]
 
 - Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.15.0`, advance bridge contract to v5, and pin `nuxie-ios` `0.15.0` (`e66aa593a13e`) and `nuxie-android` `0.15.0` (`e8edf8b787b6`).
