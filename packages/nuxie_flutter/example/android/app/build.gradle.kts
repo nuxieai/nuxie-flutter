@@ -45,5 +45,5 @@ flutter {
 
 
 dependencies {
-    implementation("ai.nuxie:nuxie-android:0.16.0")
+    implementation("ai.nuxie:nuxie-android:0.17.0")
 }
