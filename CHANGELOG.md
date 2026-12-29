@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.0]
+
+- Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.17.0` (bridge contract v5) and pin `nuxie-ios` `0.17.0` (`a1f1b651e87f`) and `nuxie-android` `0.17.0` (`691dc594c63e`).
+- Adopt the `nux` `0.19.0` embedded runtime (`nux-apple-v0.19.0` / `nux-android-v0.19.0`) and native SDK `0.17.0` updates across iOS and Android:
+  - **Breaking standalone bundle format change (`PRMP` v37 -> v44, wire v8 floor):** standalone `.nux` bundles built for `0.16.x` (`planFormat: 37`) or earlier pre-v44 formats are rejected by native manifest and binary-header validation. Rebuild standalone bundles with a `PRMP` v44-compatible `nux` compiler (`0.19.0+`), re-sign signed bundles, and increment the bundle `version` when anti-rollback protection is enabled.
+  - Advances the embedded Primer / `nux` runtime with named slots & `has_slot`, `match` variant destructuring, resource `retry`, `append` list mutations, and anchored overlays & declarative focus.
+  - Brings in native Wave 6B anchored overlay hit-test yielding and declarative focus/blur plumbing, native presentation settlement (`nux_machine_presentation_settled`), the iOS store ownership recovery fix, and Android custom-data SQLite resilience fixes.
+
 ## [0.16.0]
 
 - Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.16.0` (bridge contract v5) and pin `nuxie-ios` `0.16.0` (`2f59535ac2a6`) and `nuxie-android` `0.16.0` (`69c6ac7827a9`).

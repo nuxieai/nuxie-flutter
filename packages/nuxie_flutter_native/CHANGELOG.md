@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.0]
+
+- Bump to `0.17.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.17.0`, and pin `nuxie-ios` `0.17.0` (`a1f1b651e87f`) and `nuxie-android` `0.17.0` (`691dc594c63e`), advancing the embedded runtime to `nux` `0.19.0` (`nux-apple-v0.19.0` / `nux-android-v0.19.0`, strict `PRMP` v44 / wire v8 standalone bundle floor).
+- Adopt native `0.17.0` runtime updates across iOS and Android: named slots & `has_slot`, `match` variant destructuring, resource `retry`, `append` list mutations, anchored overlays & declarative focus (including Wave 6B hit-test yielding and focus/blur plumbing), native presentation settlement (`nux_machine_presentation_settled`), the iOS store ownership recovery fix, and Android custom-data SQLite resilience fixes.
+
 ## [0.16.0]
 
 - Bump to `0.16.0`, align dependency constraint with `nuxie_flutter_platform_interface` `^0.16.0`, and pin `nuxie-ios` `0.16.0` (`2f59535ac2a6`) and `nuxie-android` `0.16.0` (`69c6ac7827a9`), advancing the embedded runtime to `nux` `0.18.0` (`nux-apple-v0.18.0` / `nux-android-v0.18.0`, strict `PRMP` v37 / wire v7 standalone bundle floor).
