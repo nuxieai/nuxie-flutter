@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.18.0]
+
+- Bump to `0.18.0` alongside `nuxie_flutter_platform_interface` `^0.18.0` and `nuxie_flutter_native` `^0.18.0`, targeting `nuxie-ios` `0.18.0` and `nuxie-android` `0.18.0` (`nux` `0.20.0`).
+- Inherit native `0.18.0` runtime updates including Android TalkBack semantic accessibility, Android live-synthesized Luau audio (`Audio.start(...)`), Wave A `passiveStoreSync` coexistence & Wave E sync migration directives, and `nux` `0.20.0` rendering and Primer improvements.
+
 ## [0.17.0]
 
 - Bump to `0.17.0` alongside `nuxie_flutter_platform_interface` `^0.17.0` and `nuxie_flutter_native` `^0.17.0`, targeting `nuxie-ios` `0.17.0` and `nuxie-android` `0.17.0` (`nux` `0.19.0`, strict `PRMP` v44 / wire v8 standalone bundle floor).
