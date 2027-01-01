@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0]
+
+- Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.18.0` (bridge contract v5) and pin `nuxie-ios` `0.18.0` (`793ca4daec77`) and `nuxie-android` `0.18.0` (`b754d0be31d7`).
+- Adopt the `nux` `0.20.0` embedded runtime (`nux-apple-v0.20.0` / `nux-android-v0.20.0`) and native SDK `0.18.0` updates across iOS and Android:
+  - Android TalkBack semantic accessibility for engine-drawn Experiences and live-synthesized Luau audio (`Audio.start(...)`) via AAudio/AudioTrack.
+  - Wave A `passiveStoreSync` coexistence & Adapty adapter support and Wave E sync migration directives & opt-in remote `billingAuthority`.
+  - Embedded `nux` `0.20.0` improvements: direct-to-screen leading shaders, static leaf box filter & shader caches, Primer-native instance overrides, preview route jump, and native `appId` verification on identity-bound v1 manifests.
+
 ## [0.17.0]
 
 - Bump `nuxie_flutter`, `nuxie_flutter_platform_interface`, `nuxie_flutter_native`, `nuxie_flutter_bloc`, and `nuxie_flutter_riverpod` to `0.17.0` (bridge contract v5) and pin `nuxie-ios` `0.17.0` (`a1f1b651e87f`) and `nuxie-android` `0.17.0` (`691dc594c63e`).
